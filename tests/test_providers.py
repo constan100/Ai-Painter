@@ -68,7 +68,7 @@ def test_openverse_license_requires_real_cc_url_and_creator_for_by():
 
 
 def test_openverse_maps_allowed_public_domain_to_candidate(tmp_path):
-    settings = replace(load_settings(), provider_scan_limit=10)
+    settings = replace(load_settings(), provider_scan_limit=10, license_gate=True)
 
     def handler(request):
         assert request.url.host == "api.openverse.org"
@@ -139,7 +139,7 @@ def test_openverse_wikimedia_index_title_can_come_from_original_image_url():
 
 
 def test_artic_api_uses_no_key_but_sends_requested_user_agent_header(tmp_path):
-    settings = replace(load_settings(), provider_scan_limit=10)
+    settings = replace(load_settings(), provider_scan_limit=10, license_gate=True)
     seen_header = {}
 
     def handler(request):
@@ -188,7 +188,7 @@ def test_artic_api_uses_no_key_but_sends_requested_user_agent_header(tmp_path):
 
 
 def test_cleveland_maps_cc0_print_and_rejects_non_cc0(tmp_path):
-    settings = replace(load_settings(), provider_scan_limit=10)
+    settings = replace(load_settings(), provider_scan_limit=10, license_gate=True)
 
     def handler(request):
         assert request.url.host == "openaccess-api.clevelandart.org"
@@ -231,7 +231,7 @@ def test_cleveland_maps_cc0_print_and_rejects_non_cc0(tmp_path):
 
 
 def test_met_v1_1_search_reads_dimensions_without_an_api_key(tmp_path):
-    settings = replace(load_settings(), provider_scan_limit=3)
+    settings = replace(load_settings(), provider_scan_limit=3, license_gate=True)
     buffer = io.BytesIO()
     Image.new("RGB", (900, 1200), (120, 90, 60)).save(buffer, format="JPEG")
     jpeg = buffer.getvalue()

@@ -37,6 +37,7 @@ DISPLAY_NAMES = {
     "met": "The Met",
     "artic": "Art Institute of Chicago",
     "cleveland": "Cleveland Museum of Art",
+    "nasa": "NASA Image Library",
 }
 
 PROVIDER_ALIASES = {
@@ -52,6 +53,8 @@ PROVIDER_ALIASES = {
     "art-institute": "artic",
     "cleveland": "cleveland",
     "cma": "cleveland",
+    "nasa": "nasa",
+    "nasa-images": "nasa",
 }
 
 
@@ -317,6 +320,36 @@ def _openverse_license(item: dict[str, Any], settings: Settings, *, title: str, 
 _CC0_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
 
 
+def _ignored_license(
+    provider_label: str,
+    *,
+    title: str,
+    source_page: str,
+    artist: str = "",
+    credit: str = "",
+    source_note: str = "",
+) -> LicenseAssessment:
+    """Candidate-shaped placeholder for inspiration-only mode.
+
+    License metadata is not gated in this branch. The source URL is still kept
+    for provenance/audit; the generated painting never copies source pixels.
+    """
+    return _assessment(
+        allowed=True,
+        reason="not evaluated: inspiration-only mode",
+        license_id="not-evaluated",
+        license_name="Not evaluated",
+        license_url=None,
+        artist=artist,
+        credit=credit,
+        title=title,
+        source_page_url=source_page,
+        attribution_required=False,
+        usage_terms=source_note or f"{provider_label} source used only as inspiration",
+        line=f"{artist or provider_label} - {title} - inspiration source only - {source_page}",
+    )
+
+
 def _museum_cc0(
     provider_label: str,
     *,
@@ -483,17 +516,19 @@ def search_wikimedia_commons(
                     "SearXNG Commons engines returned few/no file pages; supplementing with Openverse's Wikimedia source"
                 )
                 for page_number in (1, 2):
+                    openverse_params: dict[str, Any] = {
+                        "q": query,
+                        "page_size": 20,
+                        "page": page_number,
+                        "size": "large",
+                        "source": "wikimedia",
+                    }
+                    if settings.license_gate:
+                        openverse_params["license"] = "cc0,pdm,by"
                     openverse = _get_json(
                         client,
                         "https://api.openverse.org/v1/images/",
-                        {
-                            "q": query,
-                            "license": "cc0,pdm,by",
-                            "page_size": 20,
-                            "page": page_number,
-                            "size": "large",
-                            "source": "wikimedia",
-                        },
+                        openverse_params,
                         settings=settings,
                         logger=logger,
                         requests=outcome.requests,
@@ -605,16 +640,18 @@ def search_openverse(
         page_size = 20
         page = 1
         while len(outcome.candidates) < settings.provider_scan_limit and page <= 4:
+            openverse_params: dict[str, Any] = {
+                "q": query,
+                "page_size": page_size,
+                "page": page,
+                "mature": "false",
+            }
+            if settings.license_gate:
+                openverse_params["license"] = "cc0,pdm,by"
             payload = _get_json(
                 client,
                 "https://api.openverse.org/v1/images/",
-                {
-                    "q": query,
-                    "license": "cc0,pdm,by",
-                    "page_size": page_size,
-                    "page": page,
-                    "mature": "false",
-                },
+                openverse_params,
                 settings=settings,
                 logger=logger,
                 requests=outcome.requests,
@@ -739,7 +776,7 @@ def search_met(
             except ProviderError as exc:
                 outcome.notes.append(str(exc))
                 continue
-            if not obj.get("isPublicDomain"):
+            if settings.license_gate and not obj.get("isPublicDomain"):
                 outcome.notes.append(f"Met object {object_id} skipped: isPublicDomain is not true")
                 continue
             image_url = str(obj.get("primaryImage") or "").strip()
@@ -766,6 +803,24 @@ def search_met(
                 ]
                 if part
             )
+            if settings.license_gate:
+                license_assessment = _museum_cc0(
+                    "The Met",
+                    title=title,
+                    source_page=source_page,
+                    artist=artist,
+                    credit=credit,
+                    evidence="isPublicDomain=true in the Open Access object record",
+                )
+            else:
+                license_assessment = _ignored_license(
+                    "The Met",
+                    title=title,
+                    source_page=source_page,
+                    artist=artist,
+                    credit=credit,
+                    source_note=f"Met object {object_id}; isPublicDomain={obj.get('isPublicDomain')}; inspiration only",
+                )
             outcome.candidates.append(
                 _candidate(
                     provider=provider,
@@ -785,14 +840,7 @@ def search_met(
                         plain_text(obj.get("objectName")),
                         plain_text(obj.get("department")),
                     ],
-                    license_assessment=_museum_cc0(
-                        "The Met",
-                        title=title,
-                        source_page=source_page,
-                        artist=artist,
-                        credit=credit,
-                        evidence="isPublicDomain=true in the Open Access object record",
-                    ),
+                    license_assessment=license_assessment,
                     query=query,
                     allow_artwork=True,
                 )
@@ -816,15 +864,17 @@ def search_artic(
     headers = {"AIC-User-Agent": settings.user_agent}
     client = client or _default_client(settings, headers)
     try:
+        artic_params: dict[str, Any] = {
+            "q": query,
+            "limit": settings.provider_scan_limit,
+            "fields": "id,title,image_id,is_public_domain,thumbnail,artist_display,medium_display,classification_title,date_display",
+        }
+        if settings.license_gate:
+            artic_params["query[term][is_public_domain]"] = "true"
         payload = _get_json(
             client,
             "https://api.artic.edu/api/v1/artworks/search",
-            {
-                "q": query,
-                "limit": settings.provider_scan_limit,
-                "query[term][is_public_domain]": "true",
-                "fields": "id,title,image_id,is_public_domain,thumbnail,artist_display,medium_display,classification_title,date_display",
-            },
+            artic_params,
             settings=settings,
             logger=logger,
             requests=outcome.requests,
@@ -833,7 +883,9 @@ def search_artic(
         )
         iiif = str((payload.get("config") or {}).get("iiif_url") or "https://www.artic.edu/iiif/2").rstrip("/")
         for item in payload.get("data") or []:
-            if not isinstance(item, dict) or item.get("is_public_domain") is not True:
+            if not isinstance(item, dict):
+                continue
+            if settings.license_gate and item.get("is_public_domain") is not True:
                 continue
             image_id = str(item.get("image_id") or "").strip()
             if not image_id:
@@ -862,6 +914,24 @@ def search_artic(
                 ]
                 if part
             )
+            if settings.license_gate:
+                license_assessment = _museum_cc0(
+                    "Art Institute of Chicago",
+                    title=title,
+                    source_page=source_page,
+                    artist=artist,
+                    credit="Art Institute of Chicago Open Access",
+                    evidence="is_public_domain=true in the Artworks API",
+                )
+            else:
+                license_assessment = _ignored_license(
+                    "Art Institute of Chicago",
+                    title=title,
+                    source_page=source_page,
+                    artist=artist,
+                    credit="Art Institute of Chicago Open Access",
+                    source_note=f"Artwork {artwork_id}; is_public_domain={item.get('is_public_domain')}; inspiration only",
+                )
             outcome.candidates.append(
                 _candidate(
                     provider=provider,
@@ -877,20 +947,13 @@ def search_artic(
                     provider_item_id=artwork_id,
                     description=description,
                     categories=[plain_text(item.get("classification_title"))],
-                    license_assessment=_museum_cc0(
-                        "Art Institute of Chicago",
-                        title=title,
-                        source_page=source_page,
-                        artist=artist,
-                        credit="Art Institute of Chicago Open Access",
-                        evidence="is_public_domain=true in the Artworks API",
-                    ),
+                    license_assessment=license_assessment,
                     query=query,
                     allow_artwork=True,
                     request_headers=headers,
                 )
             )
-        outcome.notes.append(f"Art Institute returned {len(outcome.candidates)} public-domain candidates")
+        outcome.notes.append(f"Art Institute returned {len(outcome.candidates)} candidates")
     finally:
         if owns_client:
             client.close()
@@ -908,10 +971,17 @@ def search_cleveland(
     owns_client = client is None
     client = client or _default_client(settings)
     try:
+        cleveland_params: dict[str, Any] = {
+            "q": query,
+            "has_image": "1",
+            "limit": settings.provider_scan_limit,
+        }
+        if settings.license_gate:
+            cleveland_params["cc0"] = "1"
         payload = _get_json(
             client,
             "https://openaccess-api.clevelandart.org/api/artworks/",
-            {"q": query, "cc0": "1", "has_image": "1", "limit": settings.provider_scan_limit},
+            cleveland_params,
             settings=settings,
             logger=logger,
             requests=outcome.requests,
@@ -921,7 +991,7 @@ def search_cleveland(
         for item in payload.get("data") or []:
             if not isinstance(item, dict):
                 continue
-            if str(item.get("share_license_status") or "").upper() != "CC0":
+            if settings.license_gate and str(item.get("share_license_status") or "").upper() != "CC0":
                 continue
             images = item.get("images") if isinstance(item.get("images"), dict) else {}
             chosen_images = images.get("print") if isinstance(images.get("print"), dict) else images.get("web")
@@ -948,6 +1018,24 @@ def search_cleveland(
                 ]
                 if part
             )
+            if settings.license_gate:
+                license_assessment = _museum_cc0(
+                    "Cleveland Museum of Art",
+                    title=title,
+                    source_page=source_page,
+                    artist=artist,
+                    credit=credit,
+                    evidence="share_license_status=CC0 in the Open Access API record",
+                )
+            else:
+                license_assessment = _ignored_license(
+                    "Cleveland Museum of Art",
+                    title=title,
+                    source_page=source_page,
+                    artist=artist,
+                    credit=credit,
+                    source_note=f"Cleveland object {artwork_id}; share_license_status={item.get('share_license_status')}; inspiration only",
+                )
             outcome.candidates.append(
                 _candidate(
                     provider=provider,
@@ -967,19 +1055,121 @@ def search_cleveland(
                         plain_text(item.get("technique")),
                         plain_text(item.get("collection")),
                     ],
-                    license_assessment=_museum_cc0(
-                        "Cleveland Museum of Art",
-                        title=title,
-                        source_page=source_page,
-                        artist=artist,
-                        credit=credit,
-                        evidence="share_license_status=CC0 in the Open Access API record",
-                    ),
+                    license_assessment=license_assessment,
                     query=query,
                     allow_artwork=True,
                 )
             )
-        outcome.notes.append(f"Cleveland returned {len(outcome.candidates)} CC0 candidates")
+        outcome.notes.append(f"Cleveland returned {len(outcome.candidates)} candidates")
+    finally:
+        if owns_client:
+            client.close()
+    return outcome
+
+
+def search_nasa(
+    query: str,
+    settings: Settings,
+    logger: RunLogger,
+    client: httpx.Client | None = None,
+) -> ProviderOutcome:
+    provider = "nasa"
+    outcome = ProviderOutcome(provider_id=provider, display_name=DISPLAY_NAMES[provider])
+    owns_client = client is None
+    client = client or _default_client(settings)
+    try:
+        payload = _get_json(
+            client,
+            "https://images-api.nasa.gov/search",
+            {
+                "q": query,
+                "media_type": "image",
+                "page_size": max(1, min(settings.provider_scan_limit, 100)),
+            },
+            settings=settings,
+            logger=logger,
+            requests=outcome.requests,
+            provider=provider,
+            label="nasa_search",
+        )
+        collection = payload.get("collection") if isinstance(payload.get("collection"), dict) else {}
+        for item in collection.get("items") or []:
+            if not isinstance(item, dict):
+                continue
+            data_list = item.get("data") if isinstance(item.get("data"), list) else []
+            data = data_list[0] if data_list and isinstance(data_list[0], dict) else {}
+            nasa_id = str(data.get("nasa_id") or "").strip()
+            if not nasa_id or data.get("media_type", "image") != "image":
+                continue
+            links = [
+                link
+                for link in (item.get("links") or [])
+                if isinstance(link, dict)
+                and link.get("render") == "image"
+                and link.get("href")
+            ]
+            preview_links = [link for link in links if link.get("rel") == "preview"]
+            canonical_links = [link for link in links if link.get("rel") == "canonical"]
+            best_link = max(
+                canonical_links or links,
+                key=lambda link: (as_int(link.get("width")) or 0) * (as_int(link.get("height")) or 0),
+                default=None,
+            )
+            if not isinstance(best_link, dict):
+                continue
+            image_url = str(best_link.get("href") or "").replace("http://", "https://", 1)
+            if not image_url:
+                continue
+            width = as_int(best_link.get("width")) or 0
+            height = as_int(best_link.get("height")) or 0
+            if width <= 0 or height <= 0:
+                dimensions = _image_dimensions(client, image_url, settings)
+                if dimensions is None:
+                    continue
+                width, height = dimensions
+            preview = preview_links[0] if preview_links else best_link
+            thumbnail_url = str(preview.get("href") or image_url).replace("http://", "https://", 1)
+            title = plain_text(data.get("title")) or f"NASA image {nasa_id}"
+            source_page = f"https://images.nasa.gov/details/{nasa_id}"
+            artist = plain_text(data.get("photographer") or data.get("secondary_creator") or data.get("center"))
+            keywords = [plain_text(word) for word in (data.get("keywords") or []) if plain_text(word)]
+            description = " ".join(
+                part
+                for part in [
+                    title,
+                    plain_text(data.get("description")),
+                    plain_text(data.get("secondary_creator")),
+                    " ".join(keywords),
+                ]
+                if part
+            )
+            outcome.candidates.append(
+                _candidate(
+                    provider=provider,
+                    index=len(outcome.candidates) + 1,
+                    title=title,
+                    source_page_url=source_page,
+                    image_url=image_url,
+                    thumbnail_url=thumbnail_url,
+                    inspection_url=image_url,
+                    mime=_mime_for(image_url),
+                    width=width,
+                    height=height,
+                    provider_item_id=nasa_id,
+                    description=description,
+                    categories=keywords,
+                    license_assessment=_ignored_license(
+                        "NASA Image Library",
+                        title=title,
+                        source_page=source_page,
+                        artist=artist,
+                        credit="NASA",
+                        source_note=f"NASA asset {nasa_id}; inspiration only",
+                    ),
+                    query=query,
+                )
+            )
+        outcome.notes.append(f"NASA returned {len(outcome.candidates)} image candidates")
     finally:
         if owns_client:
             client.close()
@@ -992,6 +1182,7 @@ SEARCHERS: dict[str, Callable[..., ProviderOutcome]] = {
     "met": search_met,
     "artic": search_artic,
     "cleveland": search_cleveland,
+    "nasa": search_nasa,
 }
 
 

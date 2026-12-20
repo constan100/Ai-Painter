@@ -4,7 +4,7 @@ import argparse
 import sys
 from typing import Sequence
 
-from .multi_pipeline import run_multi_source_pipeline
+from .inspiration_pipeline import run_inspiration_pipeline
 from .pipeline import PipelineFailure, run_pipeline
 from .providers import parse_source_ids
 
@@ -13,9 +13,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="painter-loop",
         description=(
-            "Give a subject (or let the local LLM propose photo ideas). Search several "
-            "key-free open-license sources, choose one reference per source, then paint "
-            "the winners in parallel with Hydrogen Brush."
+            "Give a subject (or let the local LLM propose ideas). Gather inspiration from "
+            "key-free sources, write a new scene brief per source, generate an original "
+            "reference locally, then paint the generated references in parallel."
         ),
     )
     parser.add_argument(
@@ -60,7 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--sources",
         default=None,
         metavar="LIST",
-        help="comma-separated sources: wikimedia_commons,openverse,met,artic,cleveland (aliases: commons,met,aic,cma)",
+        help="comma-separated inspiration sources: wikimedia_commons,openverse,met,artic,cleveland,nasa (aliases: commons,met,aic,cma)",
     )
     parser.add_argument(
         "--parallel",
@@ -131,7 +131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.single_source:
             result = run_pipeline(args.theme, **common)
         else:
-            result = run_multi_source_pipeline(
+            result = run_inspiration_pipeline(
                 args.theme,
                 concurrency=args.parallel,
                 source_ids=sources,
@@ -142,6 +142,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Run directory: {exc.run_dir}", file=sys.stderr)
         print(f"Run log: {exc.run_dir / 'run.log'}", file=sys.stderr)
         return 2
+    if result.get("schema") == "painter_inspiration_result_v1":
+        print("\nCOMPLETED" if result.get("status") == "completed" else f"\n{str(result.get('status')).upper()}")
+        print(f"Subject:        {result.get('subject') or result.get('theme')}")
+        print(f"Gallery:        {result.get('artifacts', {}).get('live_html')}")
+        print(f"Imagegen log:   {result.get('artifacts', {}).get('imagegen_log')}")
+        print(f"Run log:        {result.get('artifacts', {}).get('run_log')}")
+        print(f"Result JSON:    {result.get('artifacts', {}).get('result_json')}")
+        paintings = result.get("paintings") or []
+        for index, painting in enumerate(paintings, start=1):
+            print(f"\nPainting {index}/{len(paintings)} — {painting.get('provider')}")
+            print(f"  Generated ref: {painting.get('generated_reference')}")
+            print(f"  Seed:          {painting.get('seed')}")
+            print(f"  Title:         {painting.get('title')}")
+            print(f"  Final PNG:     {painting.get('final_png')}")
+            print(f"  Project ORA:   {painting.get('painted_ora')}")
+            print(f"  Inspired by:   {len(painting.get('reference_urls') or [])} source reference(s)")
+        summary = result.get("summary") or {}
+        print(
+            f"\nOriginal references painted: {summary.get('completed_paintings', len(paintings))}/"
+            f"{summary.get('selected_sources', len(paintings))} with "
+            f"{summary.get('parallel_workers', 0)} parallel worker(s). "
+            f"Imagegen device: {summary.get('imagegen_device')}."
+        )
+        if summary.get("failed_sources"):
+            print(f"Failed sources: {', '.join(summary['failed_sources'])}")
+        if summary.get("skipped_sources"):
+            print(f"Skipped sources: {', '.join(summary['skipped_sources'])}")
+        return 0
     if result.get("schema") == "painter_multi_source_result_v1":
         print("\nCOMPLETED" if result.get("status") == "completed" else f"\n{str(result.get('status')).upper()}")
         print(f"Subject:        {result.get('subject') or result.get('theme')}")

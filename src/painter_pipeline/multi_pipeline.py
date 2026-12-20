@@ -127,7 +127,10 @@ def _paint_source(
     slug = source_state["provider_id"]
     source_dir = Path(source_state["source_dir"])
     child_logger = RunLogger(source_dir, echo=False)
-    reference_path = Path(source_state["download"]["reference_path"])
+    reference_path = Path(
+        source_state.get("painting_reference_path")
+        or source_state["download"]["reference_path"]
+    )
     started = time.monotonic()
     viewer.set_worker_status(slug, "painting", elapsed_s=0.0)
     logger.event(

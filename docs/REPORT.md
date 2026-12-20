@@ -2,24 +2,92 @@
 
 ## Result
 
-The current branch default is a multi-source parallel flow: a typed subject is
-searched on five key-free sources, each source contributes up to five eligible
-references, the local VLM chooses one winner per source, and the winners are
-painted concurrently behind one SSE gallery. The earlier single-source flow is
-still available with `--single-source`.
+The current branch (`version-inspiration-generator`) changes the default to an
+**unlicensed, text-brief-driven inspiration flow**. Six key-free sources supply up
+to five reference thumbnails each. The local VLM turns those ideas into a new scene
+brief, SDXL-Turbo creates two new text-only candidates per source, and
+originality/quality gates select one reference to paint. Generated references,
+not source photos, are handed to Hydrogen Brush in parallel.
 
-The new multi-source orchestration is covered by unit and mocked-concurrency
-tests plus a live provider-only smoke check. A full five-source live painting
-batch has not been run on this branch yet. The most recent completed painting
-sample, [runs/hd-live-sample](../runs/hd-live-sample), was produced by the earlier
-single-source flow.
+The inspiration flow is covered by 59 unit tests and one real end-to-end run
+(one source, 640 px). The previous license-gated multi-source branch remains in
+the parent commit, and the earlier single-source flow is still available with
+`--single-source`.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Multi-source parallel flow (current branch)
+## Inspiration-generator branch (current)
+
+### Policy change
+
+- `PAINTER_LICENSE_GATE` defaults to `false`. License IDs, share-alike flags, and
+  attribution requirements are descriptive metadata only and no longer reject a
+  candidate. `license_id="not-evaluated"` identifies the inspiration placeholder.
+- Openverse queries omit the license allowlist. The Met, Art Institute, and
+  Cleveland adapters no longer require public-domain/CC0 flags, and NASA is enabled
+  as a sixth source. Library of Congress remains omitted because automated access
+  hit a Cloudflare challenge.
+- Technical filtering is retained: readable MIME type, minimum dimensions/pixels,
+  aspect ratio, and rejection of logos/maps/other text-heavy material. Museum
+  records retain `allow_artwork=true`.
+- `PAINTER_LICENSE_GATE=true` re-enables the old provider metadata allowlist where
+  it exists. Legacy `--single-source` still enforces its original license check.
+
+### Original-image synthesis pipeline
+
+1. Search providers return raw candidates; `inspiration_pipeline.py` filters,
+   deduplicates by URL/SHA-1, keeps at most five per source, and saves only their
+   thumbnails. No source original is saved as a generation/painting input. The Met
+   adapter transiently fetches originals in memory to read dimensions.
+2. `inspiration.create_inspiration_brief()` sends thumbnails and metadata to the
+   local VLM. The prompt forbids recreating any single image and requests a new
+   arrangement, setting, viewpoint, lighting, palette, mood, details, image prompt,
+   and negative prompt. The validated result is saved as `sources/<source>/brief.json`.
+3. Jobs passed to `scripts/imagegen_worker.py` contain only prompt, negative prompt,
+   seed, size, steps, guidance, and output path. There is no image input, img2img,
+   reference tensor, or source pixels in the diffusion call path.
+4. The isolated `.tools/imagegen-venv` uses PyTorch 2.10 CUDA and diffusers 0.43.
+   SDXL-Turbo is cached in `.cache/huggingface` (~6.9 GB). `scripts/setup-imagegen.ps1`
+   installs the runtime and downloads the ungated model; `setup.ps1` invokes it.
+5. On Windows, `image_generation.LMStudioLease` queries `lms ps --json`, unloads the
+   loaded LLM to free VRAM, runs the worker (`device=auto`), and reloads the LLM in
+   a `finally` block. Without sufficient VRAM the worker falls back to CPU.
+6. Each generated PNG is compared to the source thumbnails using 64-bit dHash;
+   Hamming distance <= 10 is rejected as a near-copy. The VLM quality pass sees the
+   remaining generated candidates, can reject anatomy/perspective defects, text,
+   signatures, logos, or poor composition, and picks the best candidate (or null).
+7. The chosen generated image becomes `sources/<source>/download/reference.png`.
+   Its sidecar records `origin=ai_generated_from_text_brief`,
+   `source_pixels_used_by_generator=false`, and `source_pixels_used_by_painter=false`.
+   The existing parallel painter/gallery path then paints and displays it.
+
+### Live verification
+
+- **GPU model worker:** a text-only smoke job produced an 896 × 672 PNG on CUDA in
+  17.6 seconds after model load (SDXL-Turbo, 2 steps). The LLM was unloaded and
+  restored successfully.
+- **End-to-end inspiration run:** run
+  `20261220-224829-a-weathered-lighthouse-on-a-rocky-coast-at` (local, untracked)
+  searched The Met; 5 candidates were discovered, 3 passed technical filters and
+  became inspiration references. The VLM wrote the brief *The Sentinel of Cobalt
+  Tides*. Two 896 × 672 candidates generated on CUDA in a 26.078-second worker batch
+  (pipeline load 5.6 s; 16.016 s first image; 0.688 s second image). Both passed the
+  similarity gate. The VLM selected `generated_1`; its nearest-reference dHash
+  distance was **29/64** against a threshold of 10. Hydrogen Brush then painted a
+  **640 × 480** `final.png` in **77.109 seconds**, SHA-256
+  `9bf26141ffe4e9daeb291d67c81286eb4c48d79935c5a3dcc954ce5b1a8df8fb`.
+  The total run was 21:48:29Z–21:53:49Z. Afterward `lms ps --json` showed the LLM
+  loaded again.
+- **Not yet live-tested:** a multi-source batch with two or more simultaneous real
+  paintings. Parallelism and gallery behavior are covered by mocked orchestration and
+  HTTP/SSE tests; the one-source run exercised the real VLM, diffusion, quality gate,
+  Docker painting, export, and LLM restore.
+
+
+## Parent-branch multi-source flow (license-gated history)
 
 ### Source adapters
 
@@ -355,7 +423,17 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **55 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **59 passed** (`uv run pytest -q`).
+- Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
+  perceptual hashing, and a mocked two-source flow proving generator jobs are
+  text-only and generated references reach the painters.
+- Real image generator: SDXL-Turbo on RTX 5070 CUDA; one 896 × 672 candidate in
+  17.6 seconds (2 steps), and a two-candidate batch in 26.078 seconds including
+  5.6 seconds pipeline load. The LLM GPU lease unloaded and restored
+  `gemma4-12b-qat-uncensored-hauhaucs-balanced`.
+- Real inspiration run: one Met source, three inspiration references, two
+  generated candidates, VLM winner distance 29/64, final 640 × 480 PNG, paint
+  duration 77.109 s, status completed.
 - Windows sharing regression: the preview/state writer now retries transient
   rename denials from host-side reads. Unit tests cover successful retry, exhausted
   retries, and non-retryable I/O errors.

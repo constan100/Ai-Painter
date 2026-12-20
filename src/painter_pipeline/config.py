@@ -113,12 +113,30 @@ class Settings:
     provider_scan_limit: int
     multi_candidates_per_source: int
     multi_paint_concurrency: int
+    license_gate: bool
+    imagegen_backend: str
+    imagegen_model: str
+    imagegen_device: str
+    imagegen_steps: int
+    imagegen_guidance: float
+    imagegen_candidates: int
+    imagegen_similarity_threshold: int
+    imagegen_max_side: int
+    imagegen_timeout_s: int
+    imagegen_manage_llm: bool
+    imagegen_python: Path
+    imagegen_worker: Path
+    imagegen_cache_dir: Path
+    lms_exe: str
 
     def to_public_dict(self) -> dict:
         data = asdict(self)
         data["workspace"] = str(self.workspace)
         data["hydrogen_dir"] = str(self.hydrogen_dir)
         data["runs_dir"] = str(self.runs_dir)
+        data["imagegen_python"] = str(self.imagegen_python)
+        data["imagegen_worker"] = str(self.imagegen_worker)
+        data["imagegen_cache_dir"] = str(self.imagegen_cache_dir)
         data["search_mcp_command"] = list(self.search_mcp_command)
         data["fetch_mcp_command"] = list(self.fetch_mcp_command)
         data["multi_sources"] = list(self.multi_sources)
@@ -220,11 +238,35 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
             part.strip()
             for part in env.get(
                 "PAINTER_MULTI_SOURCES",
-                "wikimedia_commons,openverse,met,artic,cleveland",
+                "wikimedia_commons,openverse,met,artic,cleveland,nasa",
             ).split(",")
             if part.strip()
         ),
         provider_scan_limit=_int(env, "PAINTER_PROVIDER_SCAN_LIMIT", 30),
         multi_candidates_per_source=_int(env, "PAINTER_MULTI_CANDIDATES_PER_SOURCE", 5),
         multi_paint_concurrency=_int(env, "PAINTER_MULTI_PAINT_CONCURRENCY", 4),
+        license_gate=_bool(env, "PAINTER_LICENSE_GATE", False),
+        imagegen_backend=env.get("PAINTER_IMAGEGEN_BACKEND", "diffusers").strip().lower(),
+        imagegen_model=env.get("PAINTER_IMAGEGEN_MODEL", "stabilityai/sdxl-turbo"),
+        imagegen_device=env.get("PAINTER_IMAGEGEN_DEVICE", "auto").strip().lower(),
+        imagegen_steps=_int(env, "PAINTER_IMAGEGEN_STEPS", 2),
+        imagegen_guidance=_float(env, "PAINTER_IMAGEGEN_GUIDANCE", 0.0),
+        imagegen_candidates=_int(env, "PAINTER_IMAGEGEN_CANDIDATES", 2),
+        imagegen_similarity_threshold=_int(env, "PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD", 10),
+        imagegen_max_side=_int(env, "PAINTER_IMAGEGEN_MAX_SIDE", 896),
+        imagegen_timeout_s=_int(env, "PAINTER_IMAGEGEN_TIMEOUT_S", 3600),
+        imagegen_manage_llm=_bool(env, "PAINTER_IMAGEGEN_MANAGE_LLM", True),
+        imagegen_python=Path(
+            env.get(
+                "PAINTER_IMAGEGEN_PYTHON",
+                workspace / ".tools" / "imagegen-venv" / "Scripts" / "python.exe",
+            )
+        ).resolve(),
+        imagegen_worker=Path(
+            env.get("PAINTER_IMAGEGEN_WORKER", workspace / "scripts" / "imagegen_worker.py")
+        ).resolve(),
+        imagegen_cache_dir=Path(
+            env.get("PAINTER_IMAGEGEN_CACHE_DIR", workspace / ".cache" / "huggingface")
+        ).resolve(),
+        lms_exe=env.get("PAINTER_LMS_EXE", "lms"),
     )

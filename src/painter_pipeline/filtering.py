@@ -132,10 +132,12 @@ def _matches(patterns: Iterable[str], blob: str) -> list[str]:
     ]
 
 
-def evaluate_suitability(candidate: Candidate, settings: Settings) -> Candidate:
+def evaluate_suitability(
+    candidate: Candidate, settings: Settings, *, enforce_license: bool = True
+) -> Candidate:
     reasons: list[str] = []
     flags: list[str] = []
-    if not candidate.license.allowed:
+    if enforce_license and not candidate.license.allowed:
         reasons.append(f"license: {candidate.license.reason}")
 
     mime = (candidate.mime or "").lower()
@@ -191,8 +193,16 @@ def evaluate_suitability(candidate: Candidate, settings: Settings) -> Candidate:
     return candidate
 
 
-def filter_candidates(candidates: list[Candidate], settings: Settings) -> tuple[list[Candidate], list[Candidate]]:
-    assessed = [evaluate_suitability(candidate, settings) for candidate in candidates]
+def filter_candidates(
+    candidates: list[Candidate],
+    settings: Settings,
+    *,
+    enforce_license: bool = True,
+) -> tuple[list[Candidate], list[Candidate]]:
+    assessed = [
+        evaluate_suitability(candidate, settings, enforce_license=enforce_license)
+        for candidate in candidates
+    ]
     approved = [candidate for candidate in assessed if candidate.approved]
     rejected = [candidate for candidate in assessed if not candidate.approved]
     approved.sort(key=lambda c: (-c.heuristic_score, c.first_seen_order))

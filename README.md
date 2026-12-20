@@ -2,32 +2,46 @@
 
 An external, local-first orchestration layer for:
 
-**typed subject -> key-free open-license sources -> up to five references per source -> one VLM winner per source -> high-resolution watermark gate -> parallel oil paintings -> combined live gallery**
+**typed subject -> six key-free inspiration sources -> up to five references per source -> VLM writes a new scene brief -> local SDXL-Turbo generates original references -> similarity + VLM quality gates -> parallel oil paintings -> combined live gallery**
 
-The Hydrogen Brush checkout in this workspace is the dependency. This project does
-not change its rendering or physics code. It supplies the missing "search and
-choose" layer, verifies licensing before the local model sees a candidate, and
-paints through an instrumented runner that uses the same engine. The upstream
-`examples.oil_from_blank` entry point remains untouched and runnable.
+The Hydrogen Brush checkout in this workspace is the rendering dependency. This
+branch uses web images only as loose inspiration: it never hands a source photo
+to the image generator or the painter. A VLM writes a fresh scene brief, a local
+text-to-image model creates a new reference, and Hydrogen Brush paints that
+generated image. The upstream `examples.oil_from_blank` entry point remains
+untouched and runnable.
 
 ## Verified environment
 
 - Windows (PowerShell), Docker Desktop with Linux containers.
-- NVIDIA RTX 5070 is present, but this Hydrogen Brush path renders on CPU.
+- NVIDIA RTX 5070 (12 GB) is used for SDXL-Turbo generation. Hydrogen Brush itself
+  still renders on CPU.
 - Local OpenAI-compatible endpoint: `http://localhost:1235/v1`.
 - Local model: `gemma4-12b-qat-uncensored-hauhaucs-balanced`.
-- The loaded model accepts image inputs; VLM selection was tested and is the default.
-- New sources need no API keys: Wikimedia Commons, Openverse, The Met, Art
-  Institute of Chicago, and Cleveland Museum of Art. Openverse's anonymous API is
-  rate-limited; if throttled, that source is skipped and the others continue.
-- The original Commons-only path still uses `mcp-searxng` 2.14.0 over stdio, with
+- The loaded model accepts image inputs and writes the scene briefs and final
+  generated-image quality checks.
+- Inspiration sources need no API keys: Wikimedia Commons, Openverse, The Met,
+  Art Institute of Chicago, Cleveland Museum of Art, and NASA Image Library.
+  Openverse's anonymous API is rate-limited; if throttled, that source is skipped
+  and the others continue.
+- Local image generator: `stabilityai/sdxl-turbo` via Hugging Face diffusers in an
+  isolated `.tools/imagegen-venv` environment. On this PC the pipeline temporarily
+  unloads LM Studio's LLM to free VRAM, generates on CUDA, then reloads the LLM.
+- The legacy Commons-only path (`--single-source`) still uses `mcp-searxng`
+  2.14.0 over stdio, with
   `SEARXNG_URL=http://localhost:8080`. The new Commons provider uses the official
   MediaWiki API directly and falls back to SearXNG/Openverse discovery when
   Wikimedia search is busy.
-- Fetch: `uvx mcp-server-fetch` over stdio, tool `fetch` (`mcp-fetch` 2026.12.18).
-  The Search MCP's built-in `web_url_read` is the fallback.
+- Fetch evidence via `uvx mcp-server-fetch` is kept for the legacy Commons-only
+  flow (`--single-source`). The inspiration flow records source URLs in
+  `brief.json` and does not fetch source-page evidence.
 - Hydrogen Brush: `COVID-19godie/hydrogen-brush-public`, commit
   `df505643b4f69a1bb475aa829e673706a04aea34`.
+- Latest inspiration smoke run:
+  `runs/20261220-224829-a-weathered-lighthouse-on-a-rocky-coast-at` (local,
+  untracked). One Met inspiration set produced two original SDXL candidates; the
+  VLM selected one and Hydrogen Brush painted it at 640 × 480 in 77 seconds. The
+  generated reference passed the 64-bit similarity check at distance 29/64.
 - Previous single-source high-resolution sample:
   [runs/hd-live-sample](runs/hd-live-sample). This run chose the public-domain *Loon Lighthouse Sunapee* for the idea
   “Stormy Lighthouse on a Jagged Cliff.” It produced a 1411 × 1600
@@ -76,39 +90,56 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 4. Compiles Hydrogen Brush's two unchanged native helpers for Linux:
    `engine/_mypaint_bridge.c` and `engine/_ink_brush.cpp`.
 5. Imports the native engine and checks that upstream tracked files are clean.
+6. Creates `.tools/imagegen-venv`, installs CUDA PyTorch + diffusers, and downloads
+   `stabilityai/sdxl-turbo` into `.cache/huggingface`. Skip this only with
+   `.\scripts\setup.ps1 -SkipImageGen`.
 
 On Windows, setup also raises the integrity label of `.venv` and uv's downloaded
 Python under `.tools/python` to Medium. Those directories can inherit a Low label
 from the workspace; a Low-integrity process cannot open Docker Desktop's named pipe.
 
-The first setup needs internet access for packages. Runtime needs Docker Desktop
-running, SearXNG reachable at `http://localhost:8080`, and Bionic's model endpoint
-reachable at `http://localhost:1235/v1`.
+The first setup downloads several GB for the image generator. Runtime needs
+Docker Desktop running, Bionic's model endpoint reachable at
+`http://localhost:1235/v1`, and LM Studio's `lms` CLI available for the temporary
+GPU lease. SearXNG at `http://localhost:8080` is needed only by the legacy
+`--single-source` flow or the Commons search fallback.
 
 ## Direct subject flow (default)
 
 1. Run `uv run painter-loop "a lighthouse on a rocky cliff at dusk"`.
-2. The subject is searched directly against each selected source: Wikimedia
-   Commons, Openverse, The Met, Art Institute of Chicago, and Cleveland Museum
-   of Art. No source requires an API key.
-3. Each source's candidates go through license and suitability checks. Up to
-   **five eligible references per source** are kept. Images already chosen for an
-   earlier source are deduplicated by URL or SHA-1 and do not consume a slot.
-4. The local VLM sees the thumbnail shortlist from each source and chooses one
-   winner per source. A dedicated 1280 px watermark/signature check runs on that
-   winner; if it is flagged, the VLM chooses again from that source's remaining
-   references.
-5. Fetch evidence is recorded, then the chosen image is downloaded, converted to
-   the reference PNG, and handed to Hydrogen Brush. Up to **four paintings run in
-   parallel** by default; extra winners queue.
-6. One combined localhost gallery opens in the browser. Each source gets its own
-   card with reference, live painting, brush marker, progress, and final links.
-7. Per-source files remain under `runs/<run-id>/sources/<source>/`. The combined
-   `result.json`, `live.html`, and `run.log` are at the run root.
+2. The subject is searched against Wikimedia Commons, Openverse, The Met, Art
+   Institute of Chicago, Cleveland Museum of Art, and NASA Image Library. None
+   requires an API key.
+3. **License gating is off on this branch by default** (`PAINTER_LICENSE_GATE=false`).
+   Source licenses and attribution are not checked or enforced. Technical
+   suitability is still checked: readable image, MIME type, minimum dimensions,
+   sensible aspect ratio, and not mainly text/logo/map material.
+4. Up to **five unique inspiration references per source** are kept. Cross-source
+   duplicates are removed by normalized URL or SHA-1. The reference thumbnails are
+   saved, but no source original is saved as a painting input or passed to the
+   painter. The Met adapter transiently fetches an original to measure dimensions
+   and discards those bytes.
+5. The local VLM looks at those thumbnails and writes an **original scene brief**:
+   new subject arrangement, setting, composition, viewpoint, lighting, palette,
+   mood, details, an image prompt, and a negative prompt. The prompt explicitly
+   tells the VLM not to reproduce any supplied image.
+6. The isolated SDXL-Turbo worker generates **two new text-only candidates** per
+   source using different seeds. It receives only the written prompt and settings;
+   no reference image, img2img input, depth map, or source pixels are sent to it.
+7. A 64-bit perceptual difference hash compares each generated image with that
+   source's reference thumbnails. Near-copies are rejected. The VLM then reviews
+   the acceptable generated candidates and chooses the most paint-worthy one;
+   candidates with visible text/signatures, broken structure, or poor composition
+   can be rejected.
+8. The chosen generated image becomes `sources/<source>/download/reference.png` and
+   is handed to Hydrogen Brush. Up to **four paintings run in parallel** by default.
+9. One combined localhost gallery shows the generated reference and live painting
+   for each source. Per-source files are under `runs/<run-id>/sources/<source>/`;
+   `imagegen_*.json|log`, `result.json`, `live.html`, and `run.log` are at the root.
 
-If a source is unavailable, rate-limited, returns no eligible candidates, or its
-selection fails, the other sources continue. The run succeeds if at least one
-painting completes.
+If a source fails, is rate-limited, has no suitable inspiration, produces no
+acceptable generation, or the VLM rejects both generated candidates, that source is
+skipped. Other sources continue. There is **no fallback to painting a source photo**.
 
 General flags:
 
@@ -119,7 +150,7 @@ General flags:
 --resolution PIXELS    maximum painted side; default 1600 (900 = old size)
 --sources LIST         select comma-separated sources (see the lookup list below)
 --parallel N           maximum simultaneous paintings (default 4)
---mode text|vlm        override reference selection mode for this run
+--mode text|vlm        legacy per-image selection mode; inspiration mode uses the VLM throughout
 --quiet                write logs without console event output
 --single-source        use the earlier Commons-only single-painting flow
 --show-config          print effective non-secret settings
@@ -137,22 +168,24 @@ Source names for `--sources`:
 
 | Name | Alias | Content |
 |---|---|---|
-| `wikimedia_commons` | `commons` | Enormous photo library with explicit Commons license metadata |
-| `openverse` | — | Aggregated CC media, mainly non-Wikimedia sources here; anonymous API can be rate-limited |
+| `wikimedia_commons` | `commons` | Enormous photo library; direct API + SearXNG/Openverse discovery fallbacks |
+| `openverse` | — | Aggregated media, mainly non-Wikimedia sources here; anonymous API can be rate-limited |
 | `met` | — | The Met Open Access; mostly artworks and objects |
-| `artic` | `aic` | Art Institute of Chicago public-domain artworks |
-| `cleveland` | `cma` | Cleveland Museum of Art CC0 artworks |
+| `artic` | `aic` | Art Institute of Chicago artworks |
+| `cleveland` | `cma` | Cleveland Museum of Art artworks |
+| `nasa` | — | NASA Image Library: Earth, space, missions, and some creative photography |
 
-The three museum APIs mostly return artworks rather than photographs. Those
-providers mark records as artwork references so the general "non-photographic"
-rejection does not exclude them; logos, maps, text-heavy material, and unclear
-licenses remain rejected.
+The museum sources mostly return artworks rather than modern photographs. NASA
+usually has public-domain imagery, but its API lacks a reliable per-image license
+field; this branch no longer treats that as a blocker because the result is
+generated from a new brief rather than copied. Content relevance can vary widely,
+especially for non-visual museum queries.
 
 ## Idea-picker mode
 
 With no subject argument, the local text model still proposes five numbered
 ideas, exactly as before. Typing a number selects its search query and then runs
-the same multi-source parallel flow.
+the same inspiration-generation and parallel-paint flow.
 
 ```powershell
 uv run painter-loop
@@ -167,19 +200,21 @@ is still available through `--single-source` for comparison.
 | Stage | Implementation | Result |
 |---|---|---|
 | Subject | The quoted CLI argument; if omitted, `generate_ideas()` / `prompt_for_idea()` in [ideas.py](src/painter_pipeline/ideas.py) asks for one idea number | A subject/search query for every source |
-| Search | `search_provider()` in [providers.py](src/painter_pipeline/providers.py) queries five key-free APIs | Per-source candidate metadata and raw request records |
-| Filter + dedupe | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) and `candidate_identity_keys()`; then take at most five | Five unique shortlisted references per source |
-| Choose per source | `choose_candidate()` in [selection.py](src/painter_pipeline/selection.py) sends that source's ≤5 thumbnails to the local VLM | One validated source winner, scores, and rationale |
-| Watermark gate | `verify_candidate_watermark()` in [watermark.py](src/painter_pipeline/watermark.py) sends a larger 1280 px image to the VLM for a dedicated signature/watermark check | Flagged candidate is removed; the VLM selects again from remaining candidates |
-| Fetch audit | Fetch MCP `uvx mcp-server-fetch`, tool `fetch` | Source-page evidence saved as `fetch_evidence.json` |
-| Download | `download_selected()` in [download.py](src/painter_pipeline/download.py) | Original bytes, SHA-1 check, prepared RGB PNG, and `reference.json` sidecar |
-| Paint in parallel | `run_multi_source_pipeline()` in [multi_pipeline.py](src/painter_pipeline/multi_pipeline.py) submits winners to a thread pool; each worker calls `paint_with_hydrogen()` → [oil_live_runner.py](src/painter_pipeline/oil_live_runner.py) | One Docker oil painting per completed winner; default pool of four |
+| Search | `search_provider()` in [providers.py](src/painter_pipeline/providers.py) queries six key-free APIs | Per-source candidate metadata and raw request records |
+| Filter + dedupe | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) with `enforce_license=False`, then URL/SHA-1 dedupe and at most five | Unique inspiration references per source; no source original saved as a painting input |
+| VLM brief | `create_inspiration_brief()` in [inspiration.py](src/painter_pipeline/inspiration.py) receives up to five thumbnails and writes `brief.json` | New original scene brief plus text-only image prompt |
+| Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL-Turbo | Two new text-only candidates per source |
+| Originality + quality | `compare_generated_to_references()` (64-bit dHash) and `choose_generated_candidate()` | Near-copies rejected; VLM selects best generated candidate or rejects all |
+| Paint in parallel | `run_inspiration_pipeline()` in [inspiration_pipeline.py](src/painter_pipeline/inspiration_pipeline.py) submits chosen generated refs to a thread pool; each worker calls `paint_with_hydrogen()` | One Docker oil painting per source; default pool of four |
 | Combined live view | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py) | One localhost SSE gallery with per-source reference, painting, marker, progress, and finals |
 | Export | `finalize_png_export()` in [exporting.py](src/painter_pipeline/exporting.py) inside each worker | Per-source `final.png`; converts non-PNG output or extracts an ORA merged image if needed |
 
-Everything after the license lookup, source-page fetch, and selected-image download
-runs locally. Thumbnails and full images are sent only to the local model endpoint.
-No cloud model, cloud storage, or generated-image service is used.
+Thumbnails are sent only to the local VLM endpoint for inspiration analysis. The
+image-generation worker gets text prompts only. SDXL, the LLM, and the painter all
+run locally; no cloud image service is used. If you re-enable
+`PAINTER_LICENSE_GATE=true`, the provider metadata allowlist is applied again for
+the APIs that expose explicit license fields; NASA still uses the not-evaluated
+placeholder.
 
 ## Live painting view and gallery
 
@@ -319,37 +354,40 @@ and reference-image selection**. Painting uses Hydrogen Brush's deterministic
 engine through the instrumented runner. No Hydrogen Brush core code was changed
 to add an LLM.
 
-## Selection modes and exact prompt
+## Legacy per-image selection prompts
 
-Default: VLM (`PAINTER_SELECTION_MODE=vlm`). The orchestrator fetches up to six
-downscaled candidate thumbnails and sends them as data URLs to the local model
-endpoint. The local model was verified to accept image input. Text-only mode sends
-metadata only. License decisions are never delegated to the model.
+These prompts are used by the earlier single-image flow (`--single-source`) and the
+older licensed multi-source module. The default inspiration flow instead uses
+[inspiration_brief_system.txt](src/painter_pipeline/prompts/inspiration_brief_system.txt),
+[inspiration_brief_user.txt](src/painter_pipeline/prompts/inspiration_brief_user.txt),
+[generated_quality_system.txt](src/painter_pipeline/prompts/generated_quality_system.txt),
+and [generated_quality_user.txt](src/painter_pipeline/prompts/generated_quality_user.txt).
 
-Idea generation is always text-only. `--mode` controls the reference-selection
-stage after you choose an idea.
+The following applies only to the legacy `--single-source` flow. Its default is
+VLM (`PAINTER_SELECTION_MODE=vlm`): it fetches up to six downscaled candidate
+thumbnails and sends them as data URLs to the local model endpoint. Text-only mode
+sends metadata only. License decisions in that flow are never delegated to the
+model.
 
-After the VLM picks a reference, the orchestrator runs a separate watermark check
-on a larger (1280 px) copy of that image. The check explicitly covers all four
-corners for signatures, logos, captions, or credit stamps. If it flags the
-candidate, that ID is removed from the candidate list and the VLM is asked to
-choose again from the remaining approved images. The first check caught a green
-corner signature that the smaller selection thumbnail had missed.
+In the legacy flow, after the VLM picks a reference, the orchestrator runs a
+separate watermark check on a larger (1280 px) copy. If flagged, that ID is removed
+and the VLM chooses again. The inspiration flow instead checks the **generated**
+candidates and never paints the source photo.
 
 ```powershell
-# VLM selection (default)
-uv run painter-loop "still life with pears and a copper pot" --mode vlm
+# Legacy VLM selection (default for the legacy flow)
+uv run painter-loop "still life with pears and a copper pot" --single-source --mode vlm
 
 # Text-only selection
-uv run painter-loop "still life with pears and a copper pot" --mode text
+uv run painter-loop "still life with pears and a copper pot" --single-source --mode text
 
 # These also work with the idea picker (no theme argument)
-uv run painter-loop --mode vlm
-uv run painter-loop --mode text
+uv run painter-loop --single-source --mode vlm
+uv run painter-loop --single-source --mode text
 
 # Persistent environment for the current shell instead of the flag
 $env:PAINTER_SELECTION_MODE = "text"
-uv run painter-loop "still life with pears and a copper pot"
+uv run painter-loop "still life with pears and a copper pot" --single-source
 Remove-Item Env:PAINTER_SELECTION_MODE
 ```
 
@@ -395,34 +433,35 @@ non-empty rationale, and `watermark_or_overlay_risk: false`. A mismatch causes a
 bounded retry with the validation error as feedback; the pipeline never silently
 accepts a different or unsafe URL.
 
-## License policy
+## Inspiration mode, source use, and similarity
 
-Default allowlist:
+This branch intentionally changes the policy of the new default flow:
 
-- **CC0** public-domain dedication.
-- **Public domain** where Commons gives a `pd`/`pd-*` identifier, a matching
-  "Public domain" short name, and `Copyrighted=false`.
-- **CC BY** with an explicit version/id, a `creativecommons.org/licenses/by/` URL,
-  and usable artist or credit attribution.
+- `PAINTER_LICENSE_GATE` defaults to **`false`**. License and attribution checks do
+  not reject inspiration candidates. Openverse queries omit the license allowlist,
+  and the museum providers no longer require public-domain/CC0 flags.
+- Source URLs and titles are still recorded in `brief.json` and the generated
+  reference sidecar for provenance. License fields, when providers return them,
+  become descriptive metadata only.
+- The default flow saves **only thumbnails** as inspiration. Those thumbnails go to
+  the local VLM to inspire a new text brief. No source original is saved, and no
+  source raster is passed to SDXL or Hydrogen Brush. The Met adapter does
+  transiently fetch originals in memory to measure their dimensions.
+- The image-generation worker receives a JSON list containing prompt, negative
+  prompt, dimensions, seed, steps, guidance, and output path. It has no reference
+  image input code path.
+- Each generated image is compared with the source thumbnails by 64-bit dHash.
+  `PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD=10` rejects images with a Hamming distance
+  at or below ten bits. This is a near-copy heuristic, not a legal originality
+  test or proof that no similarity remains.
+- The VLM quality pass can reject generated images with visible text, signatures,
+  logos, frames, anatomical errors, or poor composition. If every candidate is
+  rejected, that source fails; the pipeline never silently paints a web photo.
 
-Rejected by default: CC BY-SA and other share-alike licenses, CC BY-NC, CC BY-ND,
-GFDL/FAL and other unknown licenses, missing IDs, license-URL mismatches, missing
-attribution for CC BY, and any candidate with non-empty `Restrictions` metadata.
-Search snippets and model output are not trusted as license evidence. The official
-Commons `imageinfo` `extmetadata` is the source for the decision.
-
-To opt into CC BY-SA for a run (attribution and share-alike obligations remain):
-
-```powershell
-$env:PAINTER_ALLOW_SHAREALIKE = "true"
-uv run painter-loop "a lighthouse on a rocky coast at sunset" --mode text
-Remove-Item Env:PAINTER_ALLOW_SHAREALIKE
-```
-
-The sidecar records `license_id`, `license_name`, `license_url`,
-`attribution_required`, cleaned `artist`/`credit`, a ready-to-use attribution line,
-and `usage_terms`. This is metadata hygiene, not legal advice. Keep the attribution
-with any redistribution of a CC-BY image.
+Setting `PAINTER_LICENSE_GATE=true` re-enables the old conservative provider
+allowlist where explicit metadata exists. Legacy `--single-source` still uses the
+old license gate regardless. The license decision and rights to use or publish any
+result remain the operator's responsibility; this is not legal advice.
 
 ## Configuration
 
@@ -444,10 +483,24 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_FETCH_MCP_COMMAND` | `uvx` | Executable for Bionic's Fetch MCP |
 | `PAINTER_FETCH_MCP_ARGS` | `["mcp-server-fetch"]` | JSON array of Fetch MCP arguments |
 | `PAINTER_FETCH_TIMEOUT_S` | `90` | Fetch MCP page-read timeout |
-| `PAINTER_MULTI_SOURCES` | `wikimedia_commons,openverse,met,artic,cleveland` | Default source order for the direct-subject flow |
+| `PAINTER_MULTI_SOURCES` | `wikimedia_commons,openverse,met,artic,cleveland,nasa` | Default source order for the direct-subject inspiration flow |
 | `PAINTER_PROVIDER_SCAN_LIMIT` | `30` | Raw candidates/API records inspected per source before filtering |
 | `PAINTER_MULTI_CANDIDATES_PER_SOURCE` | `5` | Maximum eligible unique thumbnails sent to the VLM per source |
 | `PAINTER_MULTI_PAINT_CONCURRENCY` | `4` | Maximum simultaneous Hydrogen Brush containers |
+| `PAINTER_LICENSE_GATE` | `false` | When false, source license/attribution does not reject a candidate; technical filters remain |
+| `PAINTER_IMAGEGEN_BACKEND` | `diffusers` | Local image-generation backend |
+| `PAINTER_IMAGEGEN_MODEL` | `stabilityai/sdxl-turbo` | Text-to-image model downloaded by setup |
+| `PAINTER_IMAGEGEN_DEVICE` | `auto` | `auto`, `cuda`, or `cpu`; auto uses CUDA when at least 8 GiB VRAM is free |
+| `PAINTER_IMAGEGEN_STEPS` | `2` | SDXL-Turbo inference steps per candidate |
+| `PAINTER_IMAGEGEN_GUIDANCE` | `0.0` | SDXL-Turbo guidance scale |
+| `PAINTER_IMAGEGEN_CANDIDATES` | `2` | Text-only candidates generated per source before quality selection |
+| `PAINTER_IMAGEGEN_MAX_SIDE` | `896` | Long side of generated reference images |
+| `PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD` | `10` | Reject generated candidates at or below this dHash Hamming distance |
+| `PAINTER_IMAGEGEN_TIMEOUT_S` | `3600` | Local generation worker timeout |
+| `PAINTER_IMAGEGEN_MANAGE_LLM` | `true` | Temporarily unload LM Studio's LLM for VRAM, then restore it |
+| `PAINTER_IMAGEGEN_PYTHON` / `PAINTER_IMAGEGEN_WORKER` | `.tools\imagegen-venv\Scripts\python.exe` / `scripts\imagegen_worker.py` | Isolated generator runtime and worker |
+| `PAINTER_IMAGEGEN_CACHE_DIR` | `.cache\huggingface` | Project-local Hugging Face model cache |
+| `PAINTER_LMS_EXE` | `lms` | LM Studio CLI used for the GPU lease |
 | `PAINTER_ALLOW_SHAREALIKE` | `false` | Permit explicit CC BY-SA when `true` |
 | `PAINTER_MIN_SHORT_EDGE` | `800` | Minimum width/height short edge in pixels |
 | `PAINTER_MIN_PIXELS` | `1000000` | Minimum pixel count |
@@ -456,7 +509,7 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_TEXT_SHORTLIST` | `12` | Maximum metadata records in text mode |
 | `PAINTER_SELECTION_MAX_TOKENS` | `4096` | First-attempt completion budget; retry doubles it (capped at 8192) |
 | `PAINTER_SELECTION_ATTEMPTS` | `3` | Bounded JSON-repair attempts |
-| `PAINTER_WATERMARK_CHECK` | `true` | Run the dedicated high-resolution watermark/signature check |
+| `PAINTER_WATERMARK_CHECK` | `true` | Legacy source-image watermark check used by the old selection flow |
 | `PAINTER_WATERMARK_CHECK_WIDTH` | `1280` | Max side of the inspection image sent to the VLM |
 | `PAINTER_WATERMARK_CHECK_ATTEMPTS` | `2` | Bounded retries for a valid watermark verdict |
 | `PAINTER_LLM_TIMEOUT_S` | `300` | Per-request read timeout |
@@ -493,27 +546,36 @@ budget was raised to 4096 after observing that behavior.
 
 ## Outputs and logs
 
-Every run gets a unique directory under `runs/`. The default multi-source layout
-contains a top-level orchestrator log/result plus one directory per source:
+Every run gets a unique directory under `runs/`. The default inspiration layout
+contains a top-level orchestrator log/result, image-generation records, and one
+directory per source:
 
 ```text
 runs/<run-id>/
   run.log                       parallel-run events and source outcomes
   events.jsonl                  structured top-level events
   live.html                     combined gallery; static completed snapshot at end
-  result.json                   sources, shortlists, winners, paintings, errors
+  result.json                   sources, briefs, generated candidates, final paintings, errors
+  imagegen_jobs.json            exact text-only prompts, seeds, dimensions, steps, output paths
+  imagegen_results.json         worker device/model/version and per-job results
+  imagegen_worker.log           diffusion runtime, timing, warnings, and FATAL/success lines
   [ideas.json, ideas_prompt.txt, idea_selection.json when the idea picker is used]
   sources/
-    <source>/                   openverse, met, artic, cleveland, wikimedia_commons
-      run.log, events.jsonl      selection/download/paint events for this source
+    <source>/                   openverse, met, artic, cleveland, nasa, wikimedia_commons
+      run.log, events.jsonl      brief/generation/selection/paint events for this source
       provider_search.json       requests, response counts, provider notes
       candidates.json            all inspected candidates, filter decisions, shortlist
-      thumbs/                    up to five prepared VLM inputs for this source
-      selection*.txt|json         per-source VLM prompt, response, validated winner
-      watermark_check_*.json      high-resolution watermark verdict for this source
-      watermark_checks/           inspection JPEG used for that verdict
-      fetch_evidence.json         Fetch MCP evidence for the selected page
-      download/                   original bytes, reference.png, reference.json
+      thumbs/                    up to five inspiration thumbnails (never sent to the painter)
+      inspiration_prompt.txt      exact VLM brief prompt (image bytes omitted)
+      inspiration_response_attempt*.json
+      brief.json                 original scene brief + reference URLs
+      generated/candidate_*.png  text-only diffusion outputs from different seeds
+      generated/thumbs/          downscaled candidates sent to the VLM quality check
+      generated_selection_prompt.txt
+      generated_selection_response_attempt*.json
+      generated_selection.json   VLM winner (or null) + scores/problems
+      download/reference.png     chosen AI-generated image converted to RGB PNG for painting
+      download/reference.json    origin=ai_generated, brief, seed, references, similarity
       hydrogen/                   oil.png, oil.ora, stats.json, passes
       preview/state.json          latest frame sequence, stage, brush marker
       live.jpg                    latest compressed stroke-preview frame
@@ -561,10 +623,12 @@ runs/<run-id>/
   result.json                   machine-readable final summary (or failure record)
 ```
 
-Per-source logs record every license/filter decision, shortlist, selected winner,
-attribution, rationale, download hash checks, paint command, and output
-verification. The top-level `run.log` records which sources were searched,
-selected, skipped, or failed, and which paintings completed.
+Per-source logs record inspiration references, brief creation, generation outcomes,
+similarity checks, quality selection, paint command, and output verification. The
+reference sidecar explicitly records `source_pixels_used_by_generator=false` and
+`source_pixels_used_by_painter=false`. The top-level `run.log` records which sources
+were searched, briefed, generated, selected, skipped, or failed, and which
+paintings completed.
 
 ## Tests and verification
 
@@ -572,19 +636,31 @@ selected, skipped, or failed, and which paintings completed.
 uv run pytest -q
 ```
 
-The 55 unit tests cover idea generation and validation, numbered input handling,
+The 59 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
 PNG/ORA export, plus the high-resolution watermark gate, automatic re-selection
 after a flagged candidate, retry-safe preview writes during host reads, provider
 license mapping (Openverse/Met/Art Institute/Cleveland), per-source shortlist and
-deduplication, mocked parallel painting, and the combined SSE gallery.
+deduplication, mocked parallel painting, the combined SSE gallery, original scene
+brief validation, deterministic generation sizes/seeds, perceptual-hash near-copy
+detection, and a mocked two-source inspiration flow proving text-only jobs reach
+the generator and generated references reach the painters.
 
-A provider-only smoke check confirmed live API results from all five sources.
+A provider-only smoke check confirmed live API results from all six sources.
 Openverse's anonymous quota was reached during repeated testing, so that source
 may be skipped until the quota resets; the other sources continue automatically.
-No full live multi-source painting has been recorded yet.
+
+A real one-source end-to-end inspiration run completed on this branch:
+`runs/20261220-224829-a-weathered-lighthouse-on-a-rocky-coast-at` (local,
+untracked). The VLM created *The Sentinel of Cobalt Tides* from three Met
+inspiration references. SDXL-Turbo generated two 896 × 672 candidates on CUDA in
+26 seconds, the VLM selected `generated_1`, and the chosen image scored 29/64 hash
+bits from the closest reference (threshold 10). Hydrogen Brush painted it at
+640 × 480 in 77 seconds, and the LLM was reloaded after generation. A separate
+single-image test confirmed an 896 × 672 generated painting reference in 17.6
+seconds on the RTX 5070.
 
 The [high-resolution live sample](runs/hd-live-sample) is a real completed run of
 the earlier single-source flow: 1600 px output, the localhost SSE viewer,
@@ -601,23 +677,43 @@ hashes, and checks.
   1600 px) and downscales them to 720 px. The marker follows the newest planned
   stroke's path and approximate width. Hydrogen Brush's trial rounds can briefly
   show strokes that are later undone if the keep check rejects them.
-- **Idea generation is a proposal, not a guarantee.** The model does not generate
-  images or verify that a license-safe reference exists. If no source yields an
-  acceptable reference, the run stops and reports it instead of switching ideas.
-- **Source coverage is intentionally key-free and license-checked.** Only sources
-  with explicit per-item license metadata are included. Openverse's anonymous API
-  is rate-limited; Wikimedia's built-in search can be busy (the provider falls
-  back to SearXNG/Openverse discovery). NASA was not added because its media
-  responses do not provide per-image open-license metadata; Library of Congress
-  blocked automated API access in testing. A throttled source is reported and
-  skipped rather than allowed to stop the other paintings.
+- **Idea generation is a proposal, not a guarantee.** The model writes the text
+  brief, and SDXL-Turbo makes the reference images. If a source yields no usable
+  brief, no acceptable generated candidate, or the VLM rejects them, the source is
+  skipped; no source photo is used as fallback.
+- **Source coverage is key-free, not exhaustive.** Six providers are included and
+  none requires a key. Openverse's anonymous API is rate-limited; Wikimedia's
+  built-in search can be busy (the provider falls back to SearXNG/Openverse
+  discovery). Library of Congress blocked automated API access in testing and is
+  still omitted. A throttled or unavailable source is reported and skipped.
 - **Museum sources are mostly artworks.** The Met, Art Institute of Chicago, and
   Cleveland Museum of Art APIs generally return paintings, drawings, prints, or
-  photographs rather than modern stock photos. They are included as painting
-  references; Wikimedia and Openverse provide the photo-heavy sources.
+  photographs rather than modern stock photos. NASA can return space, mission, or
+  unrelated creative imagery. Wikimedia and Openverse are the photo-heavy sources.
+  Result relevance varies by query.
+- **SDXL-Turbo is fast, not perfect.** References are generated at up to 896 px
+  with two steps. It can add stray signatures or text, distort objects, ignore
+  parts of the prompt, or produce weak anatomy. The VLM quality pass is fallible.
+  A generated candidate is a painting reference, not a guarantee of artistic or
+  factual correctness.
+- **The similarity check is a heuristic.** A 64-bit perceptual difference hash at
+  threshold ten catches exact or near-identical layouts. It cannot measure
+  semantic similarity, style influence, or legal originality. Keep references and
+  generated seeds logged; review output before publishing.
+- **The default is not license-safe.** `PAINTER_LICENSE_GATE=false` means copyright
+  and attribution metadata does not block inspiration or generated output.
+  Source originals are not saved as painting inputs by the default flow, but
+  thumbnails are used locally and source links are retained; the Met dimension
+  probe downloads an original transiently. You are responsible for how you use or
+  publish the result. This is not legal advice.
+- **The GPU lease depends on LM Studio.** The generator needs roughly 8 GiB free
+  VRAM. When `PAINTER_IMAGEGEN_MANAGE_LLM=true`, the pipeline unloads the LLM with
+  `lms`, generates, and reloads it. An interrupted run can leave the LLM unloaded;
+  reopen it in LM Studio before the next run. Without enough VRAM, the worker
+  falls back to CPU, which is much slower.
 - **No automatic Bionic tool registration.** Bionic's `/v1/chat/completions` is a
   raw inference endpoint: a direct call did not attach MCP tools. This CLI performs
-  source APIs, watermarks, fetch evidence, and local model calls itself. To have
+  source APIs, local model calls, diffusion, and painting itself. To have
   Bionic's agent initiate runs, expose
   `uv run painter-loop` as a terminal/tool (or register an MCP wrapper) in Bionic.
   Until then, a person starts the command (and optionally enters an idea number).
@@ -630,15 +726,10 @@ hashes, and checks.
   from upstream sources, but does not alter the tracked checkout. Painting is CPU
   only in this image.
 - **Vision is helpful, not infallible.** VLM mode uses downscaled thumbnails; it can
-  miss small watermarks or make subjective misjudgements. Text mode cannot visually
-  detect watermarks or added borders and relies on metadata plus the model's
-  instructions. The dedicated 1280 px watermark check is an additional guard, not a
-  guarantee. Review the chosen image before publishing.
-- **License metadata depends on each source.** The filter is conservative and
-  checks machine-readable fields; it cannot discover hidden third-party rights.
-  Recorded attribution must be preserved for CC-BY images. This is not legal
-  advice.
-- **First-run downloads.** Setup fetched the local runtime image, libmypaint packages,
-  the MCP npm package, and Python dependencies. After setup, only source API/page
-  reads, selected image downloads, fetch evidence, and local endpoint traffic
-  occur.
+  miss small generated signatures or make subjective misjudgements. The legacy
+  `--single-source` path still has the old 1280 px watermark check and license
+  policy.
+- **First-run downloads are large.** Setup fetches the Docker runtime, PyTorch CUDA,
+  diffusers, and the ~6.9 GB SDXL-Turbo model into project-local ignored folders.
+  After setup, the default flow talks to source APIs, the local LLM, the local
+  diffusion worker, and Docker; no cloud image generation is used.
