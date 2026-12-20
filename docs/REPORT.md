@@ -2,17 +2,86 @@
 
 ## Result
 
-The local pipeline now has an interactive default: the text model proposes five
-numbered photo ideas, one number is typed, and search -> license filter -> local
-VLM choice -> high-resolution watermark gate -> download -> live stroke-preview
-painting -> final PNG export runs automatically. The default output is 1600 px.
-The current verified run is copied to
-[runs/hd-live-sample](../runs/hd-live-sample).
+The current branch default is a multi-source parallel flow: a typed subject is
+searched on five key-free sources, each source contributes up to five eligible
+references, the local VLM chooses one winner per source, and the winners are
+painted concurrently behind one SSE gallery. The earlier single-source flow is
+still available with `--single-source`.
+
+The new multi-source orchestration is covered by unit and mocked-concurrency
+tests plus a live provider-only smoke check. A full five-source live painting
+batch has not been run on this branch yet. The most recent completed painting
+sample, [runs/hd-live-sample](../runs/hd-live-sample), was produced by the earlier
+single-source flow.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
+
+## Multi-source parallel flow (current branch)
+
+### Source adapters
+
+| Source | API / discovery | Access | License gate |
+|---|---|---|---|
+| Wikimedia Commons | MediaWiki API; SearXNG and Openverse Wikimedia-index fallback | No key | Existing explicit Commons extmetadata allowlist |
+| Openverse | `api.openverse.org/v1/images` | No key; anonymous rate-limited | Only CC0, PDM, and CC BY with matching Creative Commons URL; CC BY requires creator |
+| The Met | `/public/collection/v1.1/search` then `/objects/<id>` | No key | `isPublicDomain=true`; Open Access CC0 |
+| Art Institute of Chicago | `/api/v1/artworks/search` + IIIF | No key; sends requested `AIC-User-Agent` header | `is_public_domain=true`; Open Access CC0 |
+| Cleveland Museum of Art | Open Access `/api/artworks/` | No key | `share_license_status=CC0` |
+
+NASA was not enabled: its image API returns no per-image open-license field, so
+accepting it would weaken the explicit-license rule. Library of Congress returned
+a Cloudflare challenge in testing. Wikimedia's Cirrus search intermittently
+returned `cirrussearch-too-busy-error`; the Commons adapter falls back to SearXNG
+Commons queries, then to Openverse's Wikimedia index, then reads license facts from
+the official Commons API. Openverse's Wikimedia mirrors are excluded from the
+Openverse pool so they do not crowd out five genuinely new references. When the
+anonymous Openverse quota was exhausted during probing, its adapter failed fast
+with the retry-after hint; other sources continue and the batch can still complete.
+
+### Selection, deduplication, and parallel painting
+
+- `providers.py` maps API records to `Candidate`, preserving provider item ID,
+  reference page, image URL, thumbnail, high-resolution inspection URL, license
+  evidence, and dimensions. The Met adapter reads original dimensions from the
+  public image. The Art Institute adapter uses a capped 2400 px IIIF image so a
+  canvas over 6000 px is not needlessly downloaded.
+- `filtering.py` keeps the existing photo-suitability rules. Museum records carry
+  `allow_artwork=true`, allowing painting/drawing categories from museum APIs while
+  still rejecting maps, logos, text-heavy material, unclear licenses, bad MIME,
+  low resolution, and extreme aspect ratios.
+- `multi_pipeline.py` filters each source, then removes cross-source duplicates by
+  normalized source/image URL and provider SHA-1. It takes at most five approved
+  unique candidates per source and sends that source's thumbnails to
+  `choose_candidate()`. The existing per-source high-resolution watermark gate
+  remains active.
+- Winners are downloaded into `sources/<source>/download/` and submitted to a
+  `ThreadPoolExecutor`. Each worker calls the existing
+  `paint_with_hydrogen()` and `finalize_png_export()` with its own run directory,
+  Docker container name, log, preview state, ORA, and final PNG. Default pool size
+  is four; extra winners wait.
+- `gallery_viewer.py` serves one localhost page with one card per source. SSE
+  updates only card state, image frames, brush marker, progress, status, and final
+  links. At the end it writes a static combined `live.html`.
+
+### Verification status
+
+- **55 unit tests passed**, including nine provider API/mapping tests, a full
+  two-source orchestration test with a thread barrier proving both painters run
+  concurrently, a source-failure continuation test, and an actual gallery HTTP/SSE
+  test.
+- **Live provider-only smoke:** for `lighthouse`, the raw candidate counts were
+  Commons 30, Openverse 30, The Met 6, Art Institute 29, Cleveland 9. After the
+  provider license/suitability checks, before deduplication, Commons had 28
+  approved, Openverse 28, The Met 6, Art Institute 25, and Cleveland 8. This
+  preceded the final Openverse Wikimedia-mirror exclusion and the anonymous quota
+  exhaustion.
+- The CLI was exercised through `--help`; no live LLM selection, Docker paint, or
+  multi-painting batch was run for this branch. The previous run and screenshot
+  remain labeled as earlier single-source evidence.
+
 
 ## Hydrogen Brush findings
 
@@ -159,7 +228,7 @@ The source download is also preserved as
 [download/source.jpg](../runs/sample/download/source.jpg), SHA-256
 `2ee9059843a6b3e2311a6ce040dd83a652ae31a19662f3536c402b4169abe9e1`.
 
-## Current default-flow run — 1600 px, SSE viewer, stroke preview
+## Previous single-source run — 1600 px, SSE viewer, stroke preview
 
 Run ID: `20261220-211057-photo-ideas` (copied to
 [runs/hd-live-sample](../runs/hd-live-sample)). The run started at 20:10:57Z and
@@ -286,7 +355,7 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **40 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **55 passed** (`uv run pytest -q`).
 - Windows sharing regression: the preview/state writer now retries transient
   rename denials from host-side reads. Unit tests cover successful retry, exhausted
   retries, and non-retryable I/O errors.
@@ -310,9 +379,10 @@ Model rationale:
   clients itself. To have Bionic's agent start the loop autonomously, expose
   `uv run painter-loop` through a Bionic terminal/code tool or register a
   thin MCP wrapper. This was not added to Bionic's configuration.
-- The interactive section needs one typed number. The requested subject is not
-  silently replaced if it has no license-safe candidate; the run stops with the
-  reason and artifacts instead.
+- The no-subject idea picker needs one typed number. A quoted subject skips it.
+  The requested subject is never silently replaced; individual sources that yield
+  no valid candidate are skipped, and the run stops only if no source produces a
+  painting.
 - Stroke animation is sampled: compressed 720 px preview frames are emitted at a
   target 10 fps (6.37 fps average measured), not one frame per dab. The brush
   marker follows the newest planned stroke's approximate path/width. Temporary
@@ -323,12 +393,16 @@ Model rationale:
   mounts, a reader can briefly make the rename fail with `PermissionError`; the
   writer now retries for a short bounded period. This addresses a sharing race
   observed during live viewing without changing the painter or browser logic.
-- Search results vary between runs because they come from live SearXNG engines.
-  Some engines can be rate-limited or return degraded results; the pipeline logs
-  failures and tries alternate planned queries. A run fails closed if no candidate
-  passes the filters.
-- Eligibility is intentionally limited to Wikimedia Commons File pages, which keeps
-  license verification machine-checkable at the cost of search breadth.
+- Source APIs and search engines can be rate-limited or unavailable. Openverse's
+  anonymous quota can stop that source until reset; Wikimedia's search can be busy
+  (with fallbacks); SEarXNG engines returned CAPTCHA/degraded responses during
+  testing. These failures are logged and the other sources continue.
+- Source coverage is limited to APIs that provide explicit per-image licenses.
+  NASA lacks per-image license metadata; Library of Congress blocked automated
+  access in testing. The Met/AIC/Cleveland sources mostly return artworks (often
+  old drawings or paintings) rather than contemporary stock photos. That is useful
+  for painting references but gives a different character from the photo-heavy
+  sources.
 - The local model sometimes uses its whole completion budget for hidden reasoning
   or emits a duplicated quote before a JSON key. The orchestrator has bounded
   retries (default 3 attempts, starting at 4,096 tokens), doubles the token budget,
@@ -341,7 +415,7 @@ Model rationale:
   thumbnail missed, and flagged candidates are excluded before re-selection.
   This is still a model-based guard, not a guarantee. Text-only mode cannot
   visually inspect watermarks at all, though the separate watermark gate still
-  runs when enabled. Keep attribution when redistributing CC-BY images. Commons
+  runs when enabled. Keep attribution when redistributing CC-BY images. Source
   metadata and this filter are not a legal guarantee.
 - Windows setup uses Docker Desktop because upstream's engine paths target macOS;
   painting is CPU-only in that container. The workspace venv may inherit a Low
@@ -353,9 +427,11 @@ Model rationale:
 ```powershell
 cd C:\Users\mehdi\Desktop\Painter
 .\scripts\setup.ps1
-uv run painter-loop
-# or keep using a known theme:
 uv run painter-loop "a lighthouse on a rocky coast at sunset"
+# or let the local model propose numbered ideas first:
+uv run painter-loop
+# earlier Commons-only single-painting flow:
+uv run painter-loop "a lighthouse on a rocky coast at sunset" --single-source
 ```
 
 Use `uv run painter-loop --mode text` or

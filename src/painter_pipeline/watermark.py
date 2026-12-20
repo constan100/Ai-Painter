@@ -42,13 +42,14 @@ def _inspection_image(
     destination: Path,
     logger: RunLogger,
 ) -> tuple[Path, str | None]:
-    urls: list[str | None] = []
-    try:
-        info = commons.fetch_imageinfo([candidate.title], thumb_width=settings.watermark_check_width).get(candidate.title)
-        if info and info.get("thumburl"):
-            urls.append(str(info["thumburl"]))
-    except Exception as exc:
-        logger.event("watermark_preview_warning", f"high-resolution Commons thumbnail failed: {exc}", candidate_id=candidate.id)
+    urls: list[str | None] = [candidate.inspection_url]
+    if candidate.provider == "wikimedia_commons":
+        try:
+            info = commons.fetch_imageinfo([candidate.title], thumb_width=settings.watermark_check_width).get(candidate.title)
+            if info and info.get("thumburl"):
+                urls.append(str(info["thumburl"]))
+        except Exception as exc:
+            logger.event("watermark_preview_warning", f"high-resolution Commons thumbnail failed: {exc}", candidate_id=candidate.id)
     urls.extend([candidate.image_url, candidate.thumbnail_url])
     seen: set[str] = set()
     used_url: str | None = None
@@ -63,7 +64,7 @@ def _inspection_image(
                 continue
             seen.add(url)
             try:
-                response = client.get(url)
+                response = client.get(url, headers=candidate.request_headers or None)
                 if response.status_code == 200 and response.content:
                     data = response.content
                     used_url = url
@@ -191,4 +192,3 @@ def verify_candidate_watermark(
             last_error = exc
             logger.event("watermark_check_attempt_rejected", f"id={candidate.id} attempt={attempt}: {exc}", candidate_id=candidate.id)
     raise WatermarkCheckError(f"watermark check failed for {candidate.id}: {last_error}")
-

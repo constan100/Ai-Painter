@@ -109,6 +109,10 @@ class Settings:
     open_viewer: bool
     viewer_refresh_s: float
     viewer_linger_s: float
+    multi_sources: tuple[str, ...]
+    provider_scan_limit: int
+    multi_candidates_per_source: int
+    multi_paint_concurrency: int
 
     def to_public_dict(self) -> dict:
         data = asdict(self)
@@ -117,6 +121,7 @@ class Settings:
         data["runs_dir"] = str(self.runs_dir)
         data["search_mcp_command"] = list(self.search_mcp_command)
         data["fetch_mcp_command"] = list(self.fetch_mcp_command)
+        data["multi_sources"] = list(self.multi_sources)
         data["api_key_present"] = bool(self.api_key)
         data.pop("api_key", None)
         return data
@@ -211,4 +216,15 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         open_viewer=_bool(env, "PAINTER_OPEN_VIEWER", True),
         viewer_refresh_s=_float(env, "PAINTER_VIEWER_REFRESH_S", 0.12),
         viewer_linger_s=_float(env, "PAINTER_VIEWER_LINGER_S", 1.5),
+        multi_sources=tuple(
+            part.strip()
+            for part in env.get(
+                "PAINTER_MULTI_SOURCES",
+                "wikimedia_commons,openverse,met,artic,cleveland",
+            ).split(",")
+            if part.strip()
+        ),
+        provider_scan_limit=_int(env, "PAINTER_PROVIDER_SCAN_LIMIT", 30),
+        multi_candidates_per_source=_int(env, "PAINTER_MULTI_CANDIDATES_PER_SOURCE", 5),
+        multi_paint_concurrency=_int(env, "PAINTER_MULTI_PAINT_CONCURRENCY", 4),
     )

@@ -2,7 +2,7 @@
 
 An external, local-first orchestration layer for:
 
-**local-LLM photo ideas -> your numbered choice -> license-safe search -> VLM choice -> live painting -> PNG export**
+**typed subject -> key-free open-license sources -> up to five references per source -> one VLM winner per source -> high-resolution watermark gate -> parallel oil paintings -> combined live gallery**
 
 The Hydrogen Brush checkout in this workspace is the dependency. This project does
 not change its rendering or physics code. It supplies the missing "search and
@@ -17,14 +17,19 @@ paints through an instrumented runner that uses the same engine. The upstream
 - Local OpenAI-compatible endpoint: `http://localhost:1235/v1`.
 - Local model: `gemma4-12b-qat-uncensored-hauhaucs-balanced`.
 - The loaded model accepts image inputs; VLM selection was tested and is the default.
-- Search: `mcp-searxng` 2.14.0 over stdio, with `SEARXNG_URL=http://localhost:8080`.
-  This is the same SearXNG instance and MCP package shown in Bionic's Search entry.
+- New sources need no API keys: Wikimedia Commons, Openverse, The Met, Art
+  Institute of Chicago, and Cleveland Museum of Art. Openverse's anonymous API is
+  rate-limited; if throttled, that source is skipped and the others continue.
+- The original Commons-only path still uses `mcp-searxng` 2.14.0 over stdio, with
+  `SEARXNG_URL=http://localhost:8080`. The new Commons provider uses the official
+  MediaWiki API directly and falls back to SearXNG/Openverse discovery when
+  Wikimedia search is busy.
 - Fetch: `uvx mcp-server-fetch` over stdio, tool `fetch` (`mcp-fetch` 2026.12.18).
   The Search MCP's built-in `web_url_read` is the fallback.
 - Hydrogen Brush: `COVID-19godie/hydrogen-brush-public`, commit
   `df505643b4f69a1bb475aa829e673706a04aea34`.
-- High-resolution live sample: [runs/hd-live-sample](runs/hd-live-sample). This
-  default-flow run chose the public-domain *Loon Lighthouse Sunapee* for the idea
+- Previous single-source high-resolution sample:
+  [runs/hd-live-sample](runs/hd-live-sample). This run chose the public-domain *Loon Lighthouse Sunapee* for the idea
   “Stormy Lighthouse on a Jagged Cliff.” It produced a 1411 × 1600
   [final.png](runs/hd-live-sample/final.png) with 2,025 stroke-preview frames
   (6.37 fps average) through the localhost SSE viewer.
@@ -44,10 +49,17 @@ Run from PowerShell in the workspace root:
 ```powershell
 cd C:\Users\mehdi\Desktop\Painter
 .\scripts\setup.ps1
+uv run painter-loop "a lighthouse on a rocky cliff at dusk"
+```
+
+Or use no subject to have the local text model propose numbered ideas first:
+
+```powershell
 uv run painter-loop
 ```
 
-With no theme argument, the default interactive flow starts.
+Both paths use the new multi-source flow by default. `--single-source` preserves
+the earlier Commons-only single-painting flow.
 
 If PowerShell refuses to run the script, use:
 
@@ -73,23 +85,30 @@ The first setup needs internet access for packages. Runtime needs Docker Desktop
 running, SearXNG reachable at `http://localhost:8080`, and Bionic's model endpoint
 reachable at `http://localhost:1235/v1`.
 
-## Interactive flow (default)
+## Direct subject flow (default)
 
-1. Run `uv run painter-loop` from the workspace root.
-2. The local model proposes five numbered photo ideas. Each shows a title, the
-   scene, why it is rewarding to paint, difficulty 1–5, and the search query.
-3. Type the number you like and press Enter. Invalid input asks again.
-4. Everything else is automatic: MCP search, license/suitability filtering,
-   local-VLM reference choice, a dedicated high-resolution watermark check
-   (with automatic re-selection if flagged), Fetch MCP evidence, download with
-   hash checks, and Hydrogen Brush painting.
-5. A localhost live page opens in the default browser. Only the painting image,
-   brush marker, progress text, and status update. There is no whole-page reload.
-6. The final PNG path, project path, and a static `live.html` snapshot remain when
-   the run finishes.
+1. Run `uv run painter-loop "a lighthouse on a rocky cliff at dusk"`.
+2. The subject is searched directly against each selected source: Wikimedia
+   Commons, Openverse, The Met, Art Institute of Chicago, and Cleveland Museum
+   of Art. No source requires an API key.
+3. Each source's candidates go through license and suitability checks. Up to
+   **five eligible references per source** are kept. Images already chosen for an
+   earlier source are deduplicated by URL or SHA-1 and do not consume a slot.
+4. The local VLM sees the thumbnail shortlist from each source and chooses one
+   winner per source. A dedicated 1280 px watermark/signature check runs on that
+   winner; if it is flagged, the VLM chooses again from that source's remaining
+   references.
+5. Fetch evidence is recorded, then the chosen image is downloaded, converted to
+   the reference PNG, and handed to Hydrogen Brush. Up to **four paintings run in
+   parallel** by default; extra winners queue.
+6. One combined localhost gallery opens in the browser. Each source gets its own
+   card with reference, live painting, brush marker, progress, and final links.
+7. Per-source files remain under `runs/<run-id>/sources/<source>/`. The combined
+   `result.json`, `live.html`, and `run.log` are at the run root.
 
-The run stops cleanly if the chosen idea has no license-safe candidate. It does
-not silently substitute a different idea.
+If a source is unavailable, rate-limited, returns no eligible candidates, or its
+selection fails, the other sources continue. The run succeeds if at least one
+painting completes.
 
 General flags:
 
@@ -98,77 +117,96 @@ General flags:
 --idea-number N        preselect idea N instead of typing (automation/tests)
 --no-browser           start the localhost viewer but do not open a browser
 --resolution PIXELS    maximum painted side; default 1600 (900 = old size)
+--sources LIST         select comma-separated sources (see the lookup list below)
+--parallel N           maximum simultaneous paintings (default 4)
 --mode text|vlm        override reference selection mode for this run
 --quiet                write logs without console event output
+--single-source        use the earlier Commons-only single-painting flow
 --show-config          print effective non-secret settings
 ```
 
 Example:
 
 ```powershell
-uv run painter-loop --ideas 7
+uv run painter-loop "a weathered rowboat on a misty lake"
+uv run painter-loop "a lighthouse on a cliff" --sources commons,met,aic --parallel 3
+uv run painter-loop "a still life with pears" --resolution 900 --no-browser
 ```
 
-## Known-theme mode (optional)
+Source names for `--sources`:
+
+| Name | Alias | Content |
+|---|---|---|
+| `wikimedia_commons` | `commons` | Enormous photo library with explicit Commons license metadata |
+| `openverse` | — | Aggregated CC media, mainly non-Wikimedia sources here; anonymous API can be rate-limited |
+| `met` | — | The Met Open Access; mostly artworks and objects |
+| `artic` | `aic` | Art Institute of Chicago public-domain artworks |
+| `cleveland` | `cma` | Cleveland Museum of Art CC0 artworks |
+
+The three museum APIs mostly return artworks rather than photographs. Those
+providers mark records as artwork references so the general "non-photographic"
+rejection does not exclude them; logos, maps, text-heavy material, and unclear
+licenses remain rejected.
+
+## Idea-picker mode
+
+With no subject argument, the local text model still proposes five numbered
+ideas, exactly as before. Typing a number selects its search query and then runs
+the same multi-source parallel flow.
 
 ```powershell
-uv run painter-loop "a lighthouse on a rocky coast at sunset"
+uv run painter-loop
+uv run painter-loop --ideas 7 --idea-number 1   # non-interactive idea choice
 ```
 
-Supplying a quoted theme skips idea generation and runs the original one-shot
-flow. Interactive and theme modes both use the same search -> filter -> choose ->
-download -> paint pipeline after the subject is known.
-
-Change the theme by changing the quoted search text. The orchestrator removes
-common stopwords and creates short Commons-scoped queries, for example:
-
-```text
-site:commons.wikimedia.org "File:" lighthouse rocky coast sunset photograph
-```
-
-It first uses `searxng_web_search` from the MCP server. If too few File pages are
-found, it tries the other planned queries (including an `intitle:` query that can
-return Commons category pages). Candidate image pages are restricted to Wikimedia
-Commons `File:` namespaces so that license facts can be read from official
-structured metadata instead of vague search snippets.
+The older Commons-only behavior, including the original SearXNG query planner,
+is still available through `--single-source` for comparison.
 
 ## How the loop works
 
 | Stage | Implementation | Result |
 |---|---|---|
-| Ideas | `generate_ideas()` in [ideas.py](src/painter_pipeline/ideas.py) calls the local text model | Five numbered, search-ready photo ideas |
-| Your choice | `prompt_for_idea()` in [ideas.py](src/painter_pipeline/ideas.py) | One typed number; nothing else is asked |
-| Search | `discover_candidates()` in [search.py](src/painter_pipeline/search.py) calls MCP `searxng_web_search`, then the official Commons `imageinfo` API | Candidate metadata and license evidence |
-| Filter | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) | Only explicit CC0, public-domain, or CC-BY candidates that pass size/format/aspect/tag checks |
-| Choose | `choose_candidate()` in [selection.py](src/painter_pipeline/selection.py) calls the local `/v1/chat/completions` endpoint | One validated candidate ID, URL, license, scores, and rationale |
+| Subject | The quoted CLI argument; if omitted, `generate_ideas()` / `prompt_for_idea()` in [ideas.py](src/painter_pipeline/ideas.py) asks for one idea number | A subject/search query for every source |
+| Search | `search_provider()` in [providers.py](src/painter_pipeline/providers.py) queries five key-free APIs | Per-source candidate metadata and raw request records |
+| Filter + dedupe | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) and `candidate_identity_keys()`; then take at most five | Five unique shortlisted references per source |
+| Choose per source | `choose_candidate()` in [selection.py](src/painter_pipeline/selection.py) sends that source's ≤5 thumbnails to the local VLM | One validated source winner, scores, and rationale |
 | Watermark gate | `verify_candidate_watermark()` in [watermark.py](src/painter_pipeline/watermark.py) sends a larger 1280 px image to the VLM for a dedicated signature/watermark check | Flagged candidate is removed; the VLM selects again from remaining candidates |
-| Fetch audit | Fetch MCP `uvx mcp-server-fetch`, tool `fetch`; fallback `web_url_read` | Source-page evidence saved as `fetch_evidence.json` |
+| Fetch audit | Fetch MCP `uvx mcp-server-fetch`, tool `fetch` | Source-page evidence saved as `fetch_evidence.json` |
 | Download | `download_selected()` in [download.py](src/painter_pipeline/download.py) | Original bytes, SHA-1 check, prepared RGB PNG, and `reference.json` sidecar |
-| Paint | `paint_with_hydrogen()` runs [oil_live_runner.py](src/painter_pipeline/oil_live_runner.py) on Hydrogen Brush's unchanged engine in Docker | High-resolution `hydrogen/oil.png`, `oil.ora`, `stats.json`, scaled passes |
-| Live view | `LivePaintingView` in [viewer.py](src/painter_pipeline/viewer.py) | Localhost SSE page: partial painting/progress updates, stroke frames, brush marker |
-| Export | `finalize_png_export()` in [exporting.py](src/painter_pipeline/exporting.py) | `final.png` always exists; converts non-PNG output or extracts an ORA merged image if needed |
+| Paint in parallel | `run_multi_source_pipeline()` in [multi_pipeline.py](src/painter_pipeline/multi_pipeline.py) submits winners to a thread pool; each worker calls `paint_with_hydrogen()` → [oil_live_runner.py](src/painter_pipeline/oil_live_runner.py) | One Docker oil painting per completed winner; default pool of four |
+| Combined live view | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py) | One localhost SSE gallery with per-source reference, painting, marker, progress, and finals |
+| Export | `finalize_png_export()` in [exporting.py](src/painter_pipeline/exporting.py) inside each worker | Per-source `final.png`; converts non-PNG output or extracts an ORA merged image if needed |
 
 Everything after the license lookup, source-page fetch, and selected-image download
 runs locally. Thumbnails and full images are sent only to the local model endpoint.
 No cloud model, cloud storage, or generated-image service is used.
 
-## Live painting view
+## Live painting view and gallery
 
-![Completed live viewer](docs/live-viewer-final.png)
+![Completed single-source live viewer](docs/live-viewer-final.png)
+
+The default multi-source run uses `GalleryPaintingView` in
+[gallery_viewer.py](src/painter_pipeline/gallery_viewer.py). One page shows one
+card per selected source: provider, chosen reference, painting image, brush
+marker, stage/progress, source URL, license, and final links. The screenshot above
+is the earlier single-source page, which still uses the same per-painting design.
+The legacy `--single-source` flow uses `LivePaintingView` in
+[viewer.py](src/painter_pipeline/viewer.py).
 
 The viewer is a tiny localhost server-sent-events app. It opens automatically in
 the default browser when painting starts, unless `--no-browser` or
 `PAINTER_OPEN_VIEWER=false` is used. Nothing is exposed beyond `127.0.0.1`.
 
 It does **not** reload the whole document. JavaScript receives state events and
-updates only:
+updates only each card's:
 
 - the painting `<img>` when a new stroke frame arrives;
 - a colored brush marker animated along the newest stroke's normalized path;
 - the stage line, elapsed time, progress `<pre>`, chosen URL/license, and final
   result links.
 
-The reference image and page layout are never replaced.
+The reference image and page layout are never replaced. Painting cards change as
+their own worker reports frames or finishes.
 
 The instrumented runner calls the engine's existing capture hook while
 `draw_brush_strokes()` is still running. A preview is rendered from cached layers
@@ -182,10 +220,13 @@ width. It is a visual guide rather than a per-bristle dab simulation. A trial ro
 may briefly appear and then revert if Hydrogen Brush's keep/undo check rejects
 it.
 
-`live.jpg` is the newest preview frame and can be opened in an external image
-viewer (reload manually). At completion the server sends the final PNG to the
-page, writes a static `live.html` snapshot, and copies `final.png` to `live.png`.
-The server then closes; `live.html` remains as a normal file.
+Each source has `sources/<source>/live.jpg` (newest preview frame) and
+`sources/<source>/preview/state.json`. At completion the gallery writes a static
+`live.html` snapshot containing relative links to each source's final PNG, ORA,
+and logs. The server then closes. `live.html` remains as a normal file.
+
+The original single-source flow still writes its preview files at the run root.
+At completion it also copies `final.png` to `live.png`.
 
 Preview files are replaced atomically. Because a host read can briefly block a
 rename on a Windows bind mount, the writer retries transient `PermissionError`
@@ -205,6 +246,12 @@ seconds at 900. The final 1411 × 1600 sample took 326 seconds of painting (435
 seconds for the whole run including idea generation, model selection, and checks).
 Timing depends on image shape, hardware load, and preview quality. The local LLM
 does not spend more time thinking; the CPU brush engine does more work.
+
+Multi-source painting uses a thread pool of four workers by default. Winners
+paint in separate Docker containers concurrently; any extra winners wait for a
+free slot. Wall time depends on CPU contention and the slowest winner, not on the
+sum of individual paint times. `--parallel N` or
+`PAINTER_MULTI_PAINT_CONCURRENCY` changes the pool size.
 
 ## Hydrogen Brush entry point and art director
 
@@ -397,6 +444,10 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_FETCH_MCP_COMMAND` | `uvx` | Executable for Bionic's Fetch MCP |
 | `PAINTER_FETCH_MCP_ARGS` | `["mcp-server-fetch"]` | JSON array of Fetch MCP arguments |
 | `PAINTER_FETCH_TIMEOUT_S` | `90` | Fetch MCP page-read timeout |
+| `PAINTER_MULTI_SOURCES` | `wikimedia_commons,openverse,met,artic,cleveland` | Default source order for the direct-subject flow |
+| `PAINTER_PROVIDER_SCAN_LIMIT` | `30` | Raw candidates/API records inspected per source before filtering |
+| `PAINTER_MULTI_CANDIDATES_PER_SOURCE` | `5` | Maximum eligible unique thumbnails sent to the VLM per source |
+| `PAINTER_MULTI_PAINT_CONCURRENCY` | `4` | Maximum simultaneous Hydrogen Brush containers |
 | `PAINTER_ALLOW_SHAREALIKE` | `false` | Permit explicit CC BY-SA when `true` |
 | `PAINTER_MIN_SHORT_EDGE` | `800` | Minimum width/height short edge in pixels |
 | `PAINTER_MIN_PIXELS` | `1000000` | Minimum pixel count |
@@ -427,7 +478,7 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_DOCKER_IMAGE` | `painter-hydrogen-brush:local` | Local engine image |
 | `PAINTER_HYDROGEN_DIR` | `.\hydrogen-brush-public` | Unmodified checkout path |
 | `PAINTER_RUNS_DIR` | `.\runs` | Run artifact root |
-| `PAINTER_USER_AGENT` | local pipeline identifier | Wikimedia/HTTP User-Agent; use a contact for heavy use |
+| `PAINTER_USER_AGENT` | local pipeline identifier | HTTP User-Agent and the requested `AIC-User-Agent` header |
 | `PAINTER_FETCH_SOURCE_PAGE` | `true` | Call the Fetch MCP for selected page evidence |
 | `PAINTER_RESULTS_PER_QUERY` | `15` | MCP search results requested |
 | `PAINTER_MAX_CANDIDATES` | `18` | Maximum discovered File pages enriched |
@@ -442,7 +493,36 @@ budget was raised to 4096 after observing that behavior.
 
 ## Outputs and logs
 
-Every run gets a unique directory under `runs/`. Important files:
+Every run gets a unique directory under `runs/`. The default multi-source layout
+contains a top-level orchestrator log/result plus one directory per source:
+
+```text
+runs/<run-id>/
+  run.log                       parallel-run events and source outcomes
+  events.jsonl                  structured top-level events
+  live.html                     combined gallery; static completed snapshot at end
+  result.json                   sources, shortlists, winners, paintings, errors
+  [ideas.json, ideas_prompt.txt, idea_selection.json when the idea picker is used]
+  sources/
+    <source>/                   openverse, met, artic, cleveland, wikimedia_commons
+      run.log, events.jsonl      selection/download/paint events for this source
+      provider_search.json       requests, response counts, provider notes
+      candidates.json            all inspected candidates, filter decisions, shortlist
+      thumbs/                    up to five prepared VLM inputs for this source
+      selection*.txt|json         per-source VLM prompt, response, validated winner
+      watermark_check_*.json      high-resolution watermark verdict for this source
+      watermark_checks/           inspection JPEG used for that verdict
+      fetch_evidence.json         Fetch MCP evidence for the selected page
+      download/                   original bytes, reference.png, reference.json
+      hydrogen/                   oil.png, oil.ora, stats.json, passes
+      preview/state.json          latest frame sequence, stage, brush marker
+      live.jpg                    latest compressed stroke-preview frame
+      paint_stdout.log            engine stdout for this painting
+      final.png                   canonical final PNG for this source
+      result.json                 per-source summary (ready/completed/failed)
+```
+
+The legacy Commons-only `--single-source` flow keeps the flat run layout:
 
 ```text
 runs/<run-id>/
@@ -481,10 +561,10 @@ runs/<run-id>/
   result.json                   machine-readable final summary (or failure record)
 ```
 
-`run.log` records the MCP tool used, every license decision and filter rejection,
-the selected candidate, license, attribution, rationale, download hash checks, the
-paint command, and output verification. The final `selected` and `run_completed`
-lines contain the chosen URL, license, and rationale.
+Per-source logs record every license/filter decision, shortlist, selected winner,
+attribution, rationale, download hash checks, paint command, and output
+verification. The top-level `run.log` records which sources were searched,
+selected, skipped, or failed, and which paintings completed.
 
 ## Tests and verification
 
@@ -492,16 +572,23 @@ lines contain the chosen URL, license, and rationale.
 uv run pytest -q
 ```
 
-The 40 unit tests cover idea generation and validation, numbered input handling,
+The 55 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
 PNG/ORA export, plus the high-resolution watermark gate, automatic re-selection
-after a flagged candidate, and retry-safe preview writes during host reads.
+after a flagged candidate, retry-safe preview writes during host reads, provider
+license mapping (Openverse/Met/Art Institute/Cleveland), per-source shortlist and
+deduplication, mocked parallel painting, and the combined SSE gallery.
 
-The current [high-resolution live sample](runs/hd-live-sample) is a real completed
-default-flow run: 1600 px output, the localhost SSE viewer, stroke-preview frames,
-and the moving brush marker. The earlier
+A provider-only smoke check confirmed live API results from all five sources.
+Openverse's anonymous quota was reached during repeated testing, so that source
+may be skipped until the quota resets; the other sources continue automatically.
+No full live multi-source painting has been recorded yet.
+
+The [high-resolution live sample](runs/hd-live-sample) is a real completed run of
+the earlier single-source flow: 1600 px output, the localhost SSE viewer,
+stroke-preview frames, and the moving brush marker. The earlier
 [interactive sample](runs/interactive-sample) and
 [theme-mode sample](runs/sample) remain available. See
 [docs/REPORT.md](docs/REPORT.md) for exact candidates, licenses, rationales,
@@ -515,19 +602,25 @@ hashes, and checks.
   stroke's path and approximate width. Hydrogen Brush's trial rounds can briefly
   show strokes that are later undone if the keep check rejects them.
 - **Idea generation is a proposal, not a guarantee.** The model does not generate
-  images or verify that a license-safe photo exists. If your chosen idea yields no
+  images or verify that a license-safe reference exists. If no source yields an
   acceptable reference, the run stops and reports it instead of switching ideas.
-- **Search coverage is intentionally narrow.** Only Wikimedia Commons File pages
-  are eligible so that license metadata can be machine-verified. The SearXNG
-  upstream engines can be rate-limited or return CAPTCHA/degraded results; failed
-  queries are logged and alternate queries are tried. If nothing passes the
-  license filter, the run fails rather than choosing an unclear image.
+- **Source coverage is intentionally key-free and license-checked.** Only sources
+  with explicit per-item license metadata are included. Openverse's anonymous API
+  is rate-limited; Wikimedia's built-in search can be busy (the provider falls
+  back to SearXNG/Openverse discovery). NASA was not added because its media
+  responses do not provide per-image open-license metadata; Library of Congress
+  blocked automated API access in testing. A throttled source is reported and
+  skipped rather than allowed to stop the other paintings.
+- **Museum sources are mostly artworks.** The Met, Art Institute of Chicago, and
+  Cleveland Museum of Art APIs generally return paintings, drawings, prints, or
+  photographs rather than modern stock photos. They are included as painting
+  references; Wikimedia and Openverse provide the photo-heavy sources.
 - **No automatic Bionic tool registration.** Bionic's `/v1/chat/completions` is a
   raw inference endpoint: a direct call did not attach MCP tools. This CLI performs
-  search and fetch itself using the same MCP packages and uses the local model for
-  ideas and selection. To have Bionic's agent initiate runs, expose
+  source APIs, watermarks, fetch evidence, and local model calls itself. To have
+  Bionic's agent initiate runs, expose
   `uv run painter-loop` as a terminal/tool (or register an MCP wrapper) in Bionic.
-  Until then, a person starts the command and enters the idea number.
+  Until then, a person starts the command (and optionally enters an idea number).
 - **No Art Director in the current Hydrogen Brush checkout.** The prose describes
   the experiment, but there is no LLM client or art-director configuration to wire.
   Idea generation and reference selection use the local model; painting is
@@ -541,9 +634,11 @@ hashes, and checks.
   detect watermarks or added borders and relies on metadata plus the model's
   instructions. The dedicated 1280 px watermark check is an additional guard, not a
   guarantee. Review the chosen image before publishing.
-- **License metadata depends on Commons.** The filter is conservative and checks
-  machine-readable fields; it cannot discover hidden third-party rights. Recorded
-  attribution must be preserved for CC-BY images. This is not legal advice.
+- **License metadata depends on each source.** The filter is conservative and
+  checks machine-readable fields; it cannot discover hidden third-party rights.
+  Recorded attribution must be preserved for CC-BY images. This is not legal
+  advice.
 - **First-run downloads.** Setup fetched the local runtime image, libmypaint packages,
-  the MCP npm package, and Python dependencies. After setup, only search, Commons
-  API/page reads, the selected image download, and local endpoint traffic occur.
+  the MCP npm package, and Python dependencies. After setup, only source API/page
+  reads, selected image downloads, fetch evidence, and local endpoint traffic
+  occur.

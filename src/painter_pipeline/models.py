@@ -43,6 +43,11 @@ class Candidate:
     heuristic_notes: list[str] = field(default_factory=list)
     approved: bool = False
     filter_reasons: list[str] = field(default_factory=list)
+    provider: str = "wikimedia_commons"
+    provider_item_id: str = ""
+    inspection_url: str | None = None
+    allow_artwork: bool = False
+    request_headers: dict[str, str] = field(default_factory=dict)
 
     @property
     def aspect_ratio(self) -> float:
@@ -67,6 +72,11 @@ class Candidate:
             "first_seen_order": self.first_seen_order,
             "heuristic_score": self.heuristic_score,
             "heuristic_notes": self.heuristic_notes,
+            "provider": self.provider,
+            "provider_item_id": self.provider_item_id,
+            "inspection_url": self.inspection_url,
+            "allow_artwork": self.allow_artwork,
+            "request_headers": self.request_headers,
         }
         if include_assessment:
             data["approved"] = self.approved
@@ -95,6 +105,6 @@ class Candidate:
             "description": description,
             "categories": self.categories[:max_categories],
             "metadata_heuristic_score": self.heuristic_score,
+            "provider": self.provider,
         }
         return payload
-

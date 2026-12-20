@@ -81,6 +81,34 @@ NON_PAINTING_TERMS = (
     "calligraphy",
 )
 _NON_PAINTING_RE = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in NON_PAINTING_TERMS) + r")\b", re.I)
+ARTWORK_REFERENCE_TERMS = frozenset(
+    {
+        "drawing",
+        "drawings",
+        "illustration",
+        "illustrations",
+        "engraving",
+        "engravings",
+        "etching",
+        "etchings",
+        "lithograph",
+        "lithographs",
+        "painting",
+        "paintings",
+        "watercolor",
+        "watercolour",
+        "woodcut",
+        "woodcuts",
+        "cartoon",
+        "cartoons",
+        "comics",
+        "sketch",
+        "sketches",
+        "collage",
+        "collages",
+        "calligraphy",
+    }
+)
 _WATERMARK_RE = re.compile(r"\bwatermark(?:ed|s)?\b", re.I)
 _SOFT_NEGATIVE_RE = re.compile(
     r"\b(blurry|out of focus|underexposed|overexposed|noisy|low quality|motion blur|washed out|degraded|bad quality)\b",
@@ -126,6 +154,8 @@ def evaluate_suitability(candidate: Candidate, settings: Settings) -> Candidate:
 
     title_and_categories = " ".join([candidate.title, *candidate.categories])
     bad_matches = sorted(set(m.lower() for m in _matches(NON_PAINTING_TERMS, title_and_categories)))
+    if candidate.allow_artwork:
+        bad_matches = [term for term in bad_matches if term not in ARTWORK_REFERENCE_TERMS]
     if bad_matches:
         reasons.append("non-photographic or text-heavy tag: " + ", ".join(bad_matches))
     watermark_matches = sorted(set(m.lower() for m in _WATERMARK_RE.findall(title_and_categories + " " + candidate.description)))
