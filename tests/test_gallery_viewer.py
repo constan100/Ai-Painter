@@ -172,3 +172,57 @@ def test_gallery_serves_combined_page_sse_and_per_card_files(tmp_path):
         view.finish(error="test cleanup")
     assert view._closed and not view._server_thread.is_alive()
     assert "Stopped" in (tmp_path / "live.html").read_text(encoding="utf-8")
+
+
+def test_gallery_shows_board_ideas_style_prompt_and_output_links(tmp_path):
+    cards = [_card(tmp_path, "concept_1", "Concept 1")]
+    idea_path = tmp_path / "sources" / "met" / "thumbs" / "met-c001.jpg"
+    idea_path.parent.mkdir(parents=True)
+    Image.new("RGB", (80, 60), (130, 110, 90)).save(idea_path)
+    cards[0].update(
+        {
+            "style": "moody",
+            "seed": 4242,
+            "prompt": "An original quiet harbor at blue hour with warm lantern reflections.",
+            "inspiration_items": [
+                {
+                    "title": "Reference idea",
+                    "source_url": "https://example.test/source",
+                    "image_path": str(idea_path),
+                }
+            ],
+        }
+    )
+    for name in ("contact-sheet.jpg", "paintings.zip", "inspiration_board.html"):
+        (tmp_path / name).write_bytes(b"artifact")
+    view = GalleryPaintingView(
+        tmp_path,
+        "moody harbor",
+        cards,
+        RunLogger(tmp_path, echo=False),
+        open_browser=False,
+        linger_s=0,
+    )
+    live = view._live_page()
+    assert '/idea/concept_1/0' in live
+    assert "Scene brief prompt" in live
+    assert "An original quiet harbor" in live
+    view.set_worker_status("concept_1", "completed", elapsed_s=12.0)
+    result = {
+        "artifacts": {
+            "result_json": str(tmp_path / "result.json"),
+            "run_log": str(tmp_path / "run.log"),
+            "contact_sheet": str(tmp_path / "contact-sheet.jpg"),
+            "output_zip": str(tmp_path / "paintings.zip"),
+            "inspiration_board_html": str(tmp_path / "inspiration_board.html"),
+        }
+    }
+    (tmp_path / "result.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "run.log").write_text("run\n", encoding="utf-8")
+    view.finish(result=result)
+    static = (tmp_path / "live.html").read_text(encoding="utf-8")
+    assert "Style:</strong> moody" in static
+    assert "Seed:</strong> 4242" in static
+    assert "sources/met/thumbs/met-c001.jpg" in static
+    assert "contact-sheet.jpg" in static and "paintings.zip" in static
+    assert "inspiration_board.html" in static

@@ -105,6 +105,10 @@ def create_inspiration_brief(
     prepared_images: list[tuple[Candidate, Path]],
     run_dir: Path,
     logger: RunLogger,
+    *,
+    style: str = "expressive painterly oil study",
+    aspect: str = "auto",
+    variation_note: str = "",
 ) -> dict[str, Any]:
     """Ask the VLM for a new scene brief using several references only as inspiration."""
     system = _read_prompt("inspiration_brief_system.txt").strip()
@@ -122,20 +126,28 @@ def create_inspiration_brief(
     )
     user = (
         template.replace("<<SUBJECT>>", subject)
+        .replace("<<STYLE>>", style)
+        .replace("<<ASPECT>>", "art director chooses" if aspect == "auto" else aspect)
+        .replace("<<VARIATION>>", variation_note or "independent variation")
         .replace("<<SOURCE>>", source_label)
         .replace("<<REFERENCES_JSON>>", reference_json)
         .replace("<<IMAGE_NOTE>>", image_note)
         .strip()
     )
-    attached = [
-        {
-            "candidate_id": candidate.id,
-            "prepared_path": path.relative_to(run_dir).as_posix(),
-            "source_url": candidate.thumbnail_url or candidate.source_page_url,
-            "sha256": sha256_file(path),
-        }
-        for candidate, path in prepared_images
-    ]
+    attached = []
+    for candidate, path in prepared_images:
+        try:
+            prepared_path = path.resolve().relative_to(run_dir.resolve()).as_posix()
+        except ValueError:
+            prepared_path = str(path.resolve())
+        attached.append(
+            {
+                "candidate_id": candidate.id,
+                "prepared_path": prepared_path,
+                "source_url": candidate.thumbnail_url or candidate.source_page_url,
+                "sha256": sha256_file(path),
+            }
+        )
     base_content: list[dict[str, Any]] = [{"type": "text", "text": user}]
     for candidate, path in prepared_images:
         base_content.append({"type": "text", "text": f"Reference {candidate.id} thumbnail:"})
@@ -149,7 +161,8 @@ def create_inspiration_brief(
     )
     logger.event(
         "inspiration_brief_started",
-        f"source={source_label} references={len(references)} thumbnails={len(prepared_images)} model={settings.vlm_model}",
+        f"source={source_label} references={len(references)} thumbnails={len(prepared_images)} "
+        f"style={style!r} aspect={aspect} model={settings.vlm_model}",
         source=source_label,
         references=len(references),
         thumbnails=len(prepared_images),
@@ -201,6 +214,9 @@ def create_inspiration_brief(
             payload = extract_json_object(result.content)
             repair_notes = payload.pop("_json_repair_notes", None)
             brief = validate_brief(payload)
+            brief["style"] = style.strip() or "expressive painterly oil study"
+            if aspect in {"landscape", "portrait", "square"}:
+                brief["aspect"] = aspect
             record = {
                 "schema": "painter_inspiration_brief_v1",
                 "created_at": utc_now(),
@@ -208,6 +224,8 @@ def create_inspiration_brief(
                 "attempts": attempt,
                 "subject": subject,
                 "provider": source_label,
+                "style": brief["style"],
+                "variation": variation_note,
                 "reference_ids": [candidate.id for candidate in references],
                 "reference_urls": [candidate.source_page_url for candidate in references],
                 "reference_thumbnails": [item["prepared_path"] for item in attached],
@@ -218,7 +236,8 @@ def create_inspiration_brief(
             write_json(run_dir / "brief.json", record)
             logger.event(
                 "inspiration_brief_ready",
-                f"title={brief['title']!r} aspect={brief['aspect']} prompt_words={brief.get('_word_count')} attempts={attempt}",
+                f"title={brief['title']!r} style={brief['style']!r} aspect={brief['aspect']} "
+                f"prompt_words={brief.get('_word_count')} attempts={attempt}",
                 title=brief["title"],
                 aspect=brief["aspect"],
                 attempts=attempt,

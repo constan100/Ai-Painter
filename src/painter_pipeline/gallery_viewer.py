@@ -44,6 +44,14 @@ h1 { margin:0; font-size:24px; font-weight:650; }
 .detail-grid { display:grid; grid-template-columns:minmax(100px,1fr) minmax(160px,1.2fr); gap:10px; margin-top:10px; align-items:start; }
 .detail-grid img { width:100%; display:block; border-radius:7px; background:#0b1014; }
 pre { margin:0; max-height:190px; overflow:auto; white-space:pre-wrap; color:#cfdbe6; font:12px/1.5 Consolas,monospace; }
+.ideas { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px; }
+.idea { width:76px; margin:0; color:var(--muted); font-size:10px; line-height:1.25; overflow-wrap:anywhere; }
+.idea img { display:block; width:76px; height:58px; object-fit:cover; border-radius:6px; background:#0b1014; border:1px solid var(--line); }
+.idea span { display:block; margin-top:3px; max-height:26px; overflow:hidden; }
+.brief-meta { margin:11px 0 0; display:grid; gap:3px; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.brief-meta strong { color:var(--text); font-weight:600; }
+.prompt-text { margin-top:7px; white-space:pre-wrap; color:#cfdbe6; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.downloads .links { margin-top:7px; }
 .source-line { margin-top:9px; overflow-wrap:anywhere; }
 a { color:var(--accent); }
 .links { display:flex; flex-wrap:wrap; gap:12px; margin-top:10px; font-size:13px; }
@@ -74,6 +82,10 @@ _GALLERY_PAGE = r"""<!doctype html>
     <div class="meta" id="summaryText">Waiting for painting jobs to start.</div>
     <div class="links"><a href="/result.json" target="_blank" rel="noopener">result.json</a></div>
   </section>
+  <section class="summary-card downloads" id="downloadsCard" style="display:none">
+    <h2>Outputs</h2>
+    <div class="links" id="outputLinks"></div>
+  </section>
 </main>
 <script>
 (function () {
@@ -81,6 +93,9 @@ _GALLERY_PAGE = r"""<!doctype html>
   const overallStatus = document.getElementById('overallStatus');
   const overallElapsed = document.getElementById('elapsed');
   const summaryText = document.getElementById('summaryText');
+  const downloadsCard = document.getElementById('downloadsCard');
+  const outputLinks = document.getElementById('outputLinks');
+  let lastOutputs = '';
   const lastSeq = {};
   const progressText = {};
   const markerToken = {};
@@ -192,6 +207,21 @@ _GALLERY_PAGE = r"""<!doctype html>
     overallStatus.textContent = state.overall_status === 'finished' ? 'Completed' : (state.overall_status === 'stopped' ? 'Stopped' : 'Painting');
     if (typeof state.total_elapsed_s === 'number') overallElapsed.textContent = Math.round(state.total_elapsed_s) + 's';
     summaryText.textContent = state.summary_text || '';
+    const outputs = state.output_links || [];
+    const outputsKey = JSON.stringify(outputs);
+    if (outputsKey !== lastOutputs) {
+      lastOutputs = outputsKey;
+      outputLinks.textContent = '';
+      outputs.forEach(function (item) {
+        const a = document.createElement('a');
+        a.textContent = item.label;
+        a.href = item.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        outputLinks.appendChild(a);
+      });
+      downloadsCard.style.display = outputs.length ? 'block' : 'none';
+    }
   }
   const es = new EventSource('/events');
   es.onmessage = function (event) {
@@ -262,6 +292,27 @@ class _GalleryHandler(BaseHTTPRequestHandler):
                     self._send(404, "text/plain; charset=utf-8", b"unknown painting\n")
                 else:
                     self._send_file(Path(card["work_dir"]) / "final.png", "image/png")
+            elif path.startswith("/idea/"):
+                remainder = path[len("/idea/") :]
+                slug, _separator, index_text = remainder.rpartition("/")
+                idea_path = None
+                if slug:
+                    try:
+                        idea_path = viewer._idea_path(unquote(slug), int(index_text))
+                    except ValueError:
+                        idea_path = None
+                if idea_path is None:
+                    self._send(404, "text/plain; charset=utf-8", b"unknown inspiration image\n")
+                else:
+                    self._send_file(idea_path, "image/jpeg")
+            elif path == "/contact-sheet.jpg":
+                self._send_file(viewer.run_dir / "contact-sheet.jpg", "image/jpeg")
+            elif path == "/paintings.zip":
+                self._send_file(viewer.run_dir / "paintings.zip", "application/zip")
+            elif path == "/inspiration_board.html":
+                self._send_file(viewer.run_dir / "inspiration_board.html", "text/html; charset=utf-8")
+            elif path == "/run.log":
+                self._send_file(viewer.run_dir / "run.log", "text/plain; charset=utf-8")
             elif path == "/result.json":
                 self._send_file(viewer.run_dir / "result.json", "application/json; charset=utf-8")
             elif path == "/health":
@@ -384,6 +435,37 @@ class GalleryPaintingView:
         except OSError:
             return ""
 
+    def _idea_path(self, slug: str, index: int) -> Path | None:
+        card = self._card(slug)
+        if card is None:
+            return None
+        items = card.get("inspiration_items") or []
+        if index < 0 or index >= len(items):
+            return None
+        value = items[index].get("image_path") if isinstance(items[index], dict) else None
+        if not value:
+            return None
+        path = Path(str(value))
+        return path if path.is_file() else None
+
+    def _output_links(self, *, relative: bool = False) -> list[dict[str, str]]:
+        result = self._result if isinstance(self._result, dict) else {}
+        artifacts = result.get("artifacts") if isinstance(result.get("artifacts"), dict) else {}
+        options = [
+            ("Contact sheet", "contact_sheet", "contact-sheet.jpg", "/contact-sheet.jpg"),
+            ("Download bundle (ZIP)", "output_zip", "paintings.zip", "/paintings.zip"),
+            ("Inspiration board", "inspiration_board_html", "inspiration_board.html", "/inspiration_board.html"),
+            ("result.json", "result_json", "result.json", "/result.json"),
+            ("run.log", "run_log", "run.log", "/run.log"),
+        ]
+        links: list[dict[str, str]] = []
+        for label, key, filename, url in options:
+            value = artifacts.get(key)
+            if not value or not Path(str(value)).is_file():
+                continue
+            links.append({"label": label, "url": filename if relative else url})
+        return links
+
     def _card_state(self, card: dict[str, Any]) -> dict[str, Any]:
         slug = str(card["slug"])
         with self._lock:
@@ -442,6 +524,7 @@ class GalleryPaintingView:
             "total_elapsed_s": round(time.monotonic() - self._started, 1),
             "summary_text": summary,
             "result_json_url": "/result.json",
+            "output_links": self._output_links(),
             "error": self._error,
         }
 
@@ -475,6 +558,30 @@ class GalleryPaintingView:
 
     def _card_skeleton(self, card: dict[str, Any]) -> str:
         slug = str(card["slug"])
+        ideas = []
+        for index, item in enumerate(card.get("inspiration_items") or []):
+            if not isinstance(item, dict):
+                continue
+            ideas.append(
+                f'<a class="idea" href="{_esc(item.get("source_url", "#"))}" target="_blank" rel="noopener">'
+                f'<img src="/idea/{_esc(slug)}/{index}" alt="{_esc(item.get("title", "Source idea"))}" loading="lazy">'
+                f'<span>{_esc(item.get("title", "Source idea"))}</span></a>'
+            )
+        ideas_html = f'<div class="ideas">{"".join(ideas)}</div>' if ideas else ""
+        style_text = card.get("style") or ""
+        seed_text = card.get("seed")
+        meta_bits = []
+        if style_text:
+            meta_bits.append(f"<div><strong>Style:</strong> {_esc(style_text)}</div>")
+        if seed_text is not None:
+            meta_bits.append(f"<div><strong>Seed:</strong> {_esc(seed_text)}</div>")
+        brief_meta = f'<div class="brief-meta">{"".join(meta_bits)}</div>' if meta_bits else ""
+        prompt_text = str(card.get("prompt") or "").strip()
+        prompt_html = (
+            f'<details class="details"><summary>Scene brief prompt</summary><div class="prompt-text">{_esc(prompt_text)}</div></details>'
+            if prompt_text
+            else ""
+        )
         return f"""
 <article class="card job" data-slot="{_esc(slug)}">
   <div class="job-head"><div><div class="source">{_esc(card.get('provider', slug))}</div><h2 class="job-title">{_esc(card.get('title', ''))}</h2></div><span class="badge queued" data-role="badge">Queued</span></div>
@@ -485,6 +592,9 @@ class GalleryPaintingView:
   <details class="details"><summary>Reference and progress</summary>
     <div class="detail-grid"><img data-role="reference" src="/reference/{_esc(slug)}" alt="Reference from {_esc(card.get('provider', slug))}" loading="lazy"><pre data-role="progress">Waiting for the first paint output...</pre></div>
   </details>
+  {ideas_html}
+  {brief_meta}
+  {prompt_html}
   <div class="meta source-line" data-role="sourceLine">{_esc(card.get('source_url', ''))}</div>
   <div class="links" data-role="links" hidden><a href="/final/{_esc(slug)}" target="_blank" rel="noopener">final.png</a><a href="/result.json" target="_blank" rel="noopener">result.json</a></div>
 </article>"""
@@ -528,6 +638,28 @@ class GalleryPaintingView:
                     progress_html = f'<details class="details"><summary>Progress</summary><pre>{_esc(chr(10).join(lines))}</pre></details>'
                 except OSError:
                     pass
+            idea_parts = []
+            for item in card.get("inspiration_items") or []:
+                if not isinstance(item, dict) or not item.get("image_path"):
+                    continue
+                rel_idea = self._relative_path(Path(str(item["image_path"])))
+                idea_parts.append(
+                    f'<a class="idea" href="{_esc(item.get("source_url", "#"))}" target="_blank" rel="noopener">'
+                    f'<img src="{_esc(rel_idea)}" alt="{_esc(item.get("title", "Source idea"))}" loading="lazy">'
+                    f'<span>{_esc(item.get("title", "Source idea"))}</span></a>'
+                )
+            ideas_html = f'<div class="ideas">{"".join(idea_parts)}</div>' if idea_parts else ""
+            meta_bits = []
+            if card.get("style"):
+                meta_bits.append(f"<div><strong>Style:</strong> {_esc(card['style'])}</div>")
+            if card.get("seed") is not None:
+                meta_bits.append(f"<div><strong>Seed:</strong> {_esc(card['seed'])}</div>")
+            brief_meta = f'<div class="brief-meta">{"".join(meta_bits)}</div>' if meta_bits else ""
+            prompt_html = (
+                f'<details class="details"><summary>Scene brief prompt</summary><div class="prompt-text">{_esc(card.get("prompt"))}</div></details>'
+                if card.get("prompt")
+                else ""
+            )
             links = [f'<a href="{_esc(rel_dir)}/run.log">run.log</a>']
             if (work_dir / "result.json").is_file():
                 links.append(f'<a href="{_esc(rel_dir)}/result.json">result.json</a>')
@@ -544,6 +676,9 @@ class GalleryPaintingView:
   <div class="canvas-wrap">{image}</div>
   <div class="stage-note" style="color:{'#ffb29d' if status == 'failed' else 'var(--accent)'}">{stage}</div>
   {progress_html}
+  {ideas_html}
+  {brief_meta}
+  {prompt_html}
   <div class="meta source-line">{_esc(card.get('source_url', ''))}</div>
   <div class="links">{''.join(links)}</div>
 </article>"""
@@ -553,13 +688,22 @@ class GalleryPaintingView:
             summary = f"Run stopped: {_esc(error)}"
         else:
             summary = _esc(state.get("summary_text", ""))
+        output_links = self._output_links(relative=True)
+        output_html = (
+            '<div class="links">'
+            + "".join(f'<a href="{_esc(item["url"])}">{_esc(item["label"])}</a>' for item in output_links)
+            + "</div>"
+            if output_links
+            else ""
+        )
         return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_esc(self.theme)} - parallel painting snapshot</title><style>{_GALLERY_CSS}</style></head>
 <body><main>
-  <header><div><h1>{_esc(self.theme)}</h1><div class="meta">run: {_esc(self.run_dir.name)} · {len(self.cards)} sources</div></div><div><span class="status">{overall_text}</span></div></header>
+  <header><div><h1>{_esc(self.theme)}</h1><div class="meta">run: {_esc(self.run_dir.name)} · {len(self.cards)} concepts</div></div><div><span class="status">{overall_text}</span></div></header>
   <div class="gallery">{''.join(blocks)}</div>
   <section class="summary-card"><h2>Parallel run</h2><div class="meta">{summary}</div><div class="links"><a href="result.json">result.json</a><a href="run.log">run.log</a></div></section>
+  <section class="summary-card downloads"><h2>Outputs</h2>{output_html}</section>
 </main></body></html>
 """
 
@@ -568,6 +712,12 @@ class GalleryPaintingView:
             return work_dir.resolve().relative_to(self.run_dir.resolve()).as_posix()
         except ValueError:
             return work_dir.as_posix()
+
+    def _relative_path(self, path: Path) -> str:
+        try:
+            return path.resolve().relative_to(self.run_dir.resolve()).as_posix()
+        except ValueError:
+            return path.as_posix()
 
     def finish(self, *, result: dict[str, Any] | None = None, error: str | None = None) -> None:
         if self._finished:

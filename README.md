@@ -2,13 +2,14 @@
 
 An external, local-first orchestration layer for:
 
-**typed subject -> six key-free inspiration sources -> up to five references per source -> VLM writes a new scene brief -> local SDXL-Turbo generates original references -> similarity + VLM quality gates -> parallel oil paintings -> combined live gallery**
+**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL-Turbo generates original references -> similarity + VLM quality gates -> parallel oil paintings -> gallery with board, contact sheet, and download ZIP**
 
 The Hydrogen Brush checkout in this workspace is the rendering dependency. This
 branch uses web images only as loose inspiration: it never hands a source photo
-to the image generator or the painter. A VLM writes a fresh scene brief, a local
-text-to-image model creates a new reference, and Hydrogen Brush paints that
-generated image. The upstream `examples.oil_from_blank` entry point remains
+to the image generator or the painter. Reference thumbnails go onto one shared
+board; a VLM writes fresh cross-source concept briefs in the chosen style, a local
+text-to-image model creates new references, and Hydrogen Brush paints those
+generated images. The upstream `examples.oil_from_blank` entry point remains
 untouched and runnable.
 
 ## Verified environment
@@ -37,11 +38,14 @@ untouched and runnable.
   `brief.json` and does not fetch source-page evidence.
 - Hydrogen Brush: `COVID-19godie/hydrogen-brush-public`, commit
   `df505643b4f69a1bb475aa829e673706a04aea34`.
-- Latest inspiration smoke run:
-  `runs/20261220-224829-a-weathered-lighthouse-on-a-rocky-coast-at` (local,
-  untracked). One Met inspiration set produced two original SDXL candidates; the
-  VLM selected one and Hydrogen Brush painted it at 640 × 480 in 77 seconds. The
-  generated reference passed the 64-bit similarity check at distance 29/64.
+- Latest shared-board smoke run:
+  `runs/20261221-001205-a-quiet-harbor-with-sailboats-at-blue-hour` (local,
+  untracked). Two sources put 6 references on the board. Two cross-source concepts
+  with style **moody cinematic** produced 4 SDXL candidates; the selected pair
+  passed similarity checks at 35/64 and 30/64 and painted in parallel at
+  640 × 480 in about 67 seconds each. The run includes a contact sheet, board page,
+  and 20-file ZIP. A real re-roll, `concept_1_v2`, regenerated and repainted a new
+  variant (seed 1314225481, similarity 34/64, 68 seconds).
 - Previous single-source high-resolution sample:
   [runs/hd-live-sample](runs/hd-live-sample). This run chose the public-domain *Loon Lighthouse Sunapee* for the idea
   “Stormy Lighthouse on a Jagged Cliff.” It produced a 1411 × 1600
@@ -72,8 +76,19 @@ Or use no subject to have the local text model propose numbered ideas first:
 uv run painter-loop
 ```
 
-Both paths use the new multi-source flow by default. `--single-source` preserves
+Both paths use the new shared-board concept flow by default. `--single-source` preserves
 the earlier Commons-only single-painting flow.
+
+For the point-and-click Studio:
+
+```powershell
+uv run painter-loop --ui
+# or: uv run painter-loop --ui --no-browser
+```
+
+It opens `http://127.0.0.1:8765/` with subject, source, style, aspect, concept,
+resolution, and parallel controls; Stop and per-concept Re-roll buttons; and a
+history of completed runs. Only one job runs at a time; the server is local-only.
 
 If PowerShell refuses to run the script, use:
 
@@ -109,37 +124,50 @@ GPU lease. SearXNG at `http://localhost:8080` is needed only by the legacy
 1. Run `uv run painter-loop "a lighthouse on a rocky cliff at dusk"`.
 2. The subject is searched against Wikimedia Commons, Openverse, The Met, Art
    Institute of Chicago, Cleveland Museum of Art, and NASA Image Library. None
-   requires an API key.
+   requires an API key. Up to five suitable references per source go onto a
+   **shared inspiration board** (`inspiration_board.json` / `.html`).
 3. **License gating is off on this branch by default** (`PAINTER_LICENSE_GATE=false`).
    Source licenses and attribution are not checked or enforced. Technical
    suitability is still checked: readable image, MIME type, minimum dimensions,
    sensible aspect ratio, and not mainly text/logo/map material.
-4. Up to **five unique inspiration references per source** are kept. Cross-source
-   duplicates are removed by normalized URL or SHA-1. The reference thumbnails are
-   saved, but no source original is saved as a painting input or passed to the
-   painter. The Met adapter transiently fetches an original to measure dimensions
-   and discards those bytes.
-5. The local VLM looks at those thumbnails and writes an **original scene brief**:
-   new subject arrangement, setting, composition, viewpoint, lighting, palette,
-   mood, details, an image prompt, and a negative prompt. The prompt explicitly
-   tells the VLM not to reproduce any supplied image.
-6. The isolated SDXL-Turbo worker generates **two new text-only candidates** per
-   source using different seeds. It receives only the written prompt and settings;
-   no reference image, img2img input, depth map, or source pixels are sent to it.
-7. A 64-bit perceptual difference hash compares each generated image with that
-   source's reference thumbnails. Near-copies are rejected. The VLM then reviews
-   the acceptable generated candidates and chooses the most paint-worthy one;
-   candidates with visible text/signatures, broken structure, or poor composition
-   can be rejected.
-8. The chosen generated image becomes `sources/<source>/download/reference.png` and
-   is handed to Hydrogen Brush. Up to **four paintings run in parallel** by default.
-9. One combined localhost gallery shows the generated reference and live painting
-   for each source. Per-source files are under `runs/<run-id>/sources/<source>/`;
-   `imagegen_*.json|log`, `result.json`, `live.html`, and `run.log` are at the root.
+4. Cross-source duplicates are removed by normalized URL or SHA-1. The board keeps
+   the ranked reference thumbnails; no source original is saved as a painting input
+   or passed to the painter. The Met adapter transiently fetches an original to
+   measure dimensions and discards those bytes.
+5. The board is split into **cross-source concept bundles**. A concept normally
+   combines 1–3 references from different sources; with fewer sources or a small
+   board it gracefully reuses unused references from the available sources.
+   `--concepts N` sets the count; default `0` chooses up to four concepts (or one
+   per available source when fewer than four sources contribute).
+6. For each concept, the local VLM writes a new **original scene brief** in the
+   requested `--style` and `--aspect`: subject arrangement, setting, composition,
+   viewpoint, lighting, palette, mood, details, image prompt, and negative prompt.
+   The prompt explicitly forbids reproducing any supplied image. The concept
+   variation text tells the VLM to make each concept distinct.
+7. The isolated SDXL-Turbo worker generates **two text-only candidates per concept**
+   using different seeds. It receives only the styled prompt and settings; no
+   reference image, img2img input, depth map, or source pixels are sent to it.
+8. A 64-bit perceptual difference hash compares each generated image with its
+   concept bundle's reference thumbnails. Near-copies are rejected. The VLM then
+   reviews acceptable candidates for painting quality and style adherence and
+   chooses the best; it can reject all.
+9. The chosen generated image becomes
+   `concepts/<concept_id>/download/reference.png` and is handed to Hydrogen Brush.
+   Up to **four concepts run in parallel** by default. Each concept gets a
+   `concepts/<concept_id>/final.png` and its own `hydrogen/oil.ora`.
+10. The localhost gallery shows the generated reference, live painting, brush
+    marker, source-idea thumbnails, style, seed, scene prompt, and final links.
+    It also links the [shared board](src/painter_pipeline/output_tools.py), contact
+    sheet, `paintings.zip`, result JSON, and run log.
+11. Completed concepts in the Studio have **Re-roll & repaint** buttons. That path
+    reuses the saved brief and reference bundle, generates new seeds, reruns the
+    gates, and paints a variant under `concepts/<concept>/variants/vN/` without
+    repeating searches.
 
 If a source fails, is rate-limited, has no suitable inspiration, produces no
-acceptable generation, or the VLM rejects both generated candidates, that source is
-skipped. Other sources continue. There is **no fallback to painting a source photo**.
+acceptable generation, or the VLM rejects both generated candidates, that concept
+is skipped. Other concepts continue. There is **no fallback to painting a source
+photo**.
 
 General flags:
 
@@ -150,6 +178,10 @@ General flags:
 --resolution PIXELS    maximum painted side; default 1600 (900 = old size)
 --sources LIST         select comma-separated sources (see the lookup list below)
 --parallel N           maximum simultaneous paintings (default 4)
+--style STYLE          visual style, e.g. moody, cinematic, impressionist, minimalist, vibrant
+--aspect MODE          auto, landscape, portrait, or square
+--concepts N           number of cross-source concepts; 0 = automatic
+--ui                   open the local interactive Studio (start/stop/re-roll/history)
 --mode text|vlm        legacy per-image selection mode; inspiration mode uses the VLM throughout
 --quiet                write logs without console event output
 --single-source        use the earlier Commons-only single-painting flow
@@ -162,6 +194,8 @@ Example:
 uv run painter-loop "a weathered rowboat on a misty lake"
 uv run painter-loop "a lighthouse on a cliff" --sources commons,met,aic --parallel 3
 uv run painter-loop "a still life with pears" --resolution 900 --no-browser
+uv run painter-loop "a lantern-lit harbor at dusk" --style "moody cinematic" --aspect landscape --concepts 2
+uv run painter-loop --ui
 ```
 
 Source names for `--sources`:
@@ -200,14 +234,17 @@ is still available through `--single-source` for comparison.
 | Stage | Implementation | Result |
 |---|---|---|
 | Subject | The quoted CLI argument; if omitted, `generate_ideas()` / `prompt_for_idea()` in [ideas.py](src/painter_pipeline/ideas.py) asks for one idea number | A subject/search query for every source |
+| Style + aspect | `--style`, `--aspect`, `--concepts` (or Studio form controls) | Creative brief inputs for every concept |
 | Search | `search_provider()` in [providers.py](src/painter_pipeline/providers.py) queries six key-free APIs | Per-source candidate metadata and raw request records |
 | Filter + dedupe | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) with `enforce_license=False`, then URL/SHA-1 dedupe and at most five | Unique inspiration references per source; no source original saved as a painting input |
-| VLM brief | `create_inspiration_brief()` in [inspiration.py](src/painter_pipeline/inspiration.py) receives up to five thumbnails and writes `brief.json` | New original scene brief plus text-only image prompt |
-| Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL-Turbo | Two new text-only candidates per source |
+| Shared board | `_plan_concept_bundles()` in [inspiration_pipeline.py](src/painter_pipeline/inspiration_pipeline.py) mixes ranked references across sources | `inspiration_board.json`, browsable `.html`, 1–3 refs per concept |
+| VLM brief | `create_inspiration_brief()` in [inspiration.py](src/painter_pipeline/inspiration.py) receives a concept bundle and writes `brief.json` | New original scene brief with style, aspect, and a text-only image prompt |
+| Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL-Turbo | Two new text-only candidates per concept |
 | Originality + quality | `compare_generated_to_references()` (64-bit dHash) and `choose_generated_candidate()` | Near-copies rejected; VLM selects best generated candidate or rejects all |
-| Paint in parallel | `run_inspiration_pipeline()` in [inspiration_pipeline.py](src/painter_pipeline/inspiration_pipeline.py) submits chosen generated refs to a thread pool; each worker calls `paint_with_hydrogen()` | One Docker oil painting per source; default pool of four |
-| Combined live view | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py) | One localhost SSE gallery with per-source reference, painting, marker, progress, and finals |
-| Export | `finalize_png_export()` in [exporting.py](src/painter_pipeline/exporting.py) inside each worker | Per-source `final.png`; converts non-PNG output or extracts an ORA merged image if needed |
+| Paint in parallel | Concept states from `run_inspiration_pipeline()` go to a thread pool; each worker calls `paint_with_hydrogen()` | One Docker oil painting per concept; default pool of four |
+| Gallery + outputs | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py), [output_tools.py](src/painter_pipeline/output_tools.py) | Per-concept reference/ideas/prompt, live frames, contact sheet, board page, `paintings.zip` |
+| Interactive Studio | `StudioManager` / `serve_studio()` in [studio.py](src/painter_pipeline/studio.py), with [reroll.py](src/painter_pipeline/reroll.py) | Form, stop, run history, re-roll and repaint one saved concept |
+| Export | `finalize_png_export()` in [exporting.py](src/painter_pipeline/exporting.py) inside each worker | Per-concept `final.png`; converts non-PNG output or extracts an ORA merged image if needed |
 
 Thumbnails are sent only to the local VLM endpoint for inspiration analysis. The
 image-generation worker gets text prompts only. SDXL, the LLM, and the painter all
@@ -220,13 +257,15 @@ placeholder.
 
 ![Completed single-source live viewer](docs/live-viewer-final.png)
 
-The default multi-source run uses `GalleryPaintingView` in
+The default run uses `GalleryPaintingView` in
 [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py). One page shows one
-card per selected source: provider, chosen reference, painting image, brush
-marker, stage/progress, source URL, license, and final links. The screenshot above
-is the earlier single-source page, which still uses the same per-painting design.
-The legacy `--single-source` flow uses `LivePaintingView` in
-[viewer.py](src/painter_pipeline/viewer.py).
+card per concept: concept number, generated title, painting image, brush marker,
+stage/progress, generated reference, style, seed, the full scene prompt, and the
+**source idea thumbnails** used from the shared board. Each card links its final
+PNG, ORA, and logs. Output links cover the contact sheet, `paintings.zip`, the
+browsable inspiration board, `result.json`, and `run.log`. The screenshot above is
+the earlier single-source page; the legacy `--single-source` flow still uses
+`LivePaintingView` in [viewer.py](src/painter_pipeline/viewer.py).
 
 The viewer is a tiny localhost server-sent-events app. It opens automatically in
 the default browser when painting starts, unless `--no-browser` or
@@ -255,10 +294,11 @@ width. It is a visual guide rather than a per-bristle dab simulation. A trial ro
 may briefly appear and then revert if Hydrogen Brush's keep/undo check rejects
 it.
 
-Each source has `sources/<source>/live.jpg` (newest preview frame) and
-`sources/<source>/preview/state.json`. At completion the gallery writes a static
-`live.html` snapshot containing relative links to each source's final PNG, ORA,
-and logs. The server then closes. `live.html` remains as a normal file.
+Each concept has `concepts/<concept>/live.jpg` (newest preview frame) and
+`concepts/<concept>/preview/state.json`. At completion the gallery writes a static
+`live.html` snapshot containing relative links to each concept's final PNG, ORA,
+ideas, prompt, and logs plus the root contact sheet, ZIP, and board. The server then
+closes. `live.html` remains as a normal file.
 
 The original single-source flow still writes its preview files at the run root.
 At completion it also copies `final.png` to `live.png`.
@@ -267,6 +307,34 @@ Preview files are replaced atomically. Because a host read can briefly block a
 rename on a Windows bind mount, the writer retries transient `PermissionError`
 denials for a short bounded period instead of failing the painting. A unit test
 simulates that sharing violation and verifies the retry.
+
+## Interactive Studio
+
+```powershell
+uv run painter-loop --ui
+```
+
+This starts a local control page at `http://127.0.0.1:8765/` and opens it in the
+default browser unless `--no-browser` is used. The page lets you:
+
+- type the subject;
+- choose any of the six inspiration sources;
+- enter a free-form style or choose a suggestion (`moody`, `cinematic`,
+  `impressionist`, `minimalist`, `vibrant`, and more);
+- choose aspect, concept count, painting resolution, and parallel paint limit;
+- start a run and watch its log plus the current gallery URL;
+- stop the active job (the Studio kills the pipeline process tree and active
+  `painter-loop-*` Docker containers for that run);
+- see completed runs and concepts with final images;
+- press **Re-roll & repaint** on a completed concept. This runs
+  [reroll.py](src/painter_pipeline/reroll.py), reuses the saved concept brief and
+  reference set, generates new seeds, reruns similarity and VLM quality gates, and
+  paints a variant under `concepts/<concept>/variants/vN/`. Search and brief
+  writing are not repeated. The original painting stays intact.
+
+Only one Studio job runs at a time. The Studio server itself is single-user and
+binds `127.0.0.1`; it serves run files through a path-checked `/files/` route.
+Use `PAINTER_STUDIO_HOST` / `PAINTER_STUDIO_PORT` to change the address.
 
 ## Resolution and paint time
 
@@ -488,12 +556,16 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_MULTI_CANDIDATES_PER_SOURCE` | `5` | Maximum eligible unique thumbnails sent to the VLM per source |
 | `PAINTER_MULTI_PAINT_CONCURRENCY` | `4` | Maximum simultaneous Hydrogen Brush containers |
 | `PAINTER_LICENSE_GATE` | `false` | When false, source license/attribution does not reject a candidate; technical filters remain |
+| `PAINTER_STYLE` | `expressive painterly oil study` | Default free-form style; `--style` overrides |
+| `PAINTER_IMAGEGEN_ASPECT` | `auto` | `auto`, `landscape`, `portrait`, or `square`; `--aspect` overrides |
+| `PAINTER_CONCEPT_COUNT` | `0` | Cross-source concepts to make; 0 = automatic (up to four) |
+| `PAINTER_STUDIO_HOST` / `PAINTER_STUDIO_PORT` | `127.0.0.1` / `8765` | Local Studio bind address |
 | `PAINTER_IMAGEGEN_BACKEND` | `diffusers` | Local image-generation backend |
 | `PAINTER_IMAGEGEN_MODEL` | `stabilityai/sdxl-turbo` | Text-to-image model downloaded by setup |
 | `PAINTER_IMAGEGEN_DEVICE` | `auto` | `auto`, `cuda`, or `cpu`; auto uses CUDA when at least 8 GiB VRAM is free |
 | `PAINTER_IMAGEGEN_STEPS` | `2` | SDXL-Turbo inference steps per candidate |
 | `PAINTER_IMAGEGEN_GUIDANCE` | `0.0` | SDXL-Turbo guidance scale |
-| `PAINTER_IMAGEGEN_CANDIDATES` | `2` | Text-only candidates generated per source before quality selection |
+| `PAINTER_IMAGEGEN_CANDIDATES` | `2` | Text-only candidates generated per concept before quality selection |
 | `PAINTER_IMAGEGEN_MAX_SIDE` | `896` | Long side of generated reference images |
 | `PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD` | `10` | Reject generated candidates at or below this dHash Hamming distance |
 | `PAINTER_IMAGEGEN_TIMEOUT_S` | `3600` | Local generation worker timeout |
@@ -546,26 +618,34 @@ budget was raised to 4096 after observing that behavior.
 
 ## Outputs and logs
 
-Every run gets a unique directory under `runs/`. The default inspiration layout
-contains a top-level orchestrator log/result, image-generation records, and one
-directory per source:
+Every run gets a unique directory under `runs/`. The default shared-board layout
+contains a top-level log/result, board files, image-generation records, output
+tools, a directory per search source, and a directory per concept:
 
 ```text
 runs/<run-id>/
   run.log                       parallel-run events and source outcomes
   events.jsonl                  structured top-level events
   live.html                     combined gallery; static completed snapshot at end
-  result.json                   sources, briefs, generated candidates, final paintings, errors
+  result.json                   sources, board summary, concepts, variants, final paintings, errors
+  inspiration_board.json        ranked references, per-source groups, concept assignments
+  inspiration_board.html        browsable board with thumbnails and source links
+  contact-sheet.jpg             labeled overview of completed concept paintings
+  paintings.zip                 finals, generated refs, briefs, ORAs, board, result, logs, README
   imagegen_jobs.json            exact text-only prompts, seeds, dimensions, steps, output paths
   imagegen_results.json         worker device/model/version and per-job results
   imagegen_worker.log           diffusion runtime, timing, warnings, and FATAL/success lines
   [ideas.json, ideas_prompt.txt, idea_selection.json when the idea picker is used]
   sources/
     <source>/                   openverse, met, artic, cleveland, nasa, wikimedia_commons
-      run.log, events.jsonl      brief/generation/selection/paint events for this source
+      run.log, events.jsonl      search and shortlist events for this source
       provider_search.json       requests, response counts, provider notes
       candidates.json            all inspected candidates, filter decisions, shortlist
-      thumbs/                    up to five inspiration thumbnails (never sent to the painter)
+      thumbs/                    up to five board thumbnails (never sent directly to the painter)
+      result.json                source search summary
+  concepts/
+    concept_1/                  one cross-source painting concept
+      run.log, events.jsonl      brief/generation/quality/paint events
       inspiration_prompt.txt      exact VLM brief prompt (image bytes omitted)
       inspiration_response_attempt*.json
       brief.json                 original scene brief + reference URLs
@@ -580,8 +660,14 @@ runs/<run-id>/
       preview/state.json          latest frame sequence, stage, brush marker
       live.jpg                    latest compressed stroke-preview frame
       paint_stdout.log            engine stdout for this painting
-      final.png                   canonical final PNG for this source
-      result.json                 per-source summary (ready/completed/failed)
+      final.png                   canonical final PNG for this concept
+      result.json                 per-concept summary (ready/completed/failed)
+      variants/
+        v2/                       re-roll variant: generated candidates, reference, paint, final
+          brief.json              copied saved brief
+          download/reference.png  new generated reference
+          hydrogen/oil.ora
+          final.png
 ```
 
 The legacy Commons-only `--single-source` flow keeps the flat run layout:
@@ -623,12 +709,13 @@ runs/<run-id>/
   result.json                   machine-readable final summary (or failure record)
 ```
 
-Per-source logs record inspiration references, brief creation, generation outcomes,
-similarity checks, quality selection, paint command, and output verification. The
-reference sidecar explicitly records `source_pixels_used_by_generator=false` and
-`source_pixels_used_by_painter=false`. The top-level `run.log` records which sources
-were searched, briefed, generated, selected, skipped, or failed, and which
-paintings completed.
+Source logs record search/filter results. Concept logs record the board-assigned
+references, style/aspect brief, generation outcomes, similarity checks, quality
+selection, paint command, and output verification. The reference sidecar records
+`source_pixels_used_by_generator=false` and
+`source_pixels_used_by_painter=false`. The top-level `run.log` records board
+assignment, concepts, source outcomes, variants, and contact-sheet/ZIP creation.
+The Studio stores its subprocess logs under `.cache/studio-jobs/`.
 
 ## Tests and verification
 
@@ -636,7 +723,7 @@ paintings completed.
 uv run pytest -q
 ```
 
-The 59 unit tests cover idea generation and validation, numbered input handling,
+The 68 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
@@ -645,22 +732,26 @@ after a flagged candidate, retry-safe preview writes during host reads, provider
 license mapping (Openverse/Met/Art Institute/Cleveland), per-source shortlist and
 deduplication, mocked parallel painting, the combined SSE gallery, original scene
 brief validation, deterministic generation sizes/seeds, perceptual-hash near-copy
-detection, and a mocked two-source inspiration flow proving text-only jobs reach
-the generator and generated references reach the painters.
+detection, a mocked two-source shared-board inspiration flow proving text-only
+jobs reach the generator and generated references reach the painters, style/aspect
+propagation, board assignment, contact-sheet/board/ZIP outputs, Studio command
+construction and stop behavior, and the resume-style re-roll/repaint path.
 
 A provider-only smoke check confirmed live API results from all six sources.
 Openverse's anonymous quota was reached during repeated testing, so that source
 may be skipped until the quota resets; the other sources continue automatically.
 
-A real one-source end-to-end inspiration run completed on this branch:
-`runs/20261220-224829-a-weathered-lighthouse-on-a-rocky-coast-at` (local,
-untracked). The VLM created *The Sentinel of Cobalt Tides* from three Met
-inspiration references. SDXL-Turbo generated two 896 × 672 candidates on CUDA in
-26 seconds, the VLM selected `generated_1`, and the chosen image scored 29/64 hash
-bits from the closest reference (threshold 10). Hydrogen Brush painted it at
-640 × 480 in 77 seconds, and the LLM was reloaded after generation. A separate
-single-image test confirmed an 896 × 672 generated painting reference in 17.6
-seconds on the RTX 5070.
+A real two-source shared-board run completed on this branch:
+`runs/20261221-001205-a-quiet-harbor-with-sailboats-at-blue-hour` (local,
+untracked). Six board references from The Met and Art Institute were assigned to
+two concepts (3 references each) with style `moody cinematic` and aspect
+`landscape`. SDXL generated 4 candidates on CUDA in 29.9 seconds; the VLM winners
+scored 35/64 and 30/64 against their closest references (threshold 10). Two
+Hydrogen Brush paintings completed concurrently in about 67 seconds each at
+640 × 480. The run produced a two-image contact sheet, board page, live gallery,
+and 20-entry `paintings.zip`. A real re-roll of `concept_1` generated and painted
+`concepts/concept_1/variants/v2/` (seed 1314225481, similarity 34/64, 68 seconds),
+and the Studio run list exposed the variant.
 
 The [high-resolution live sample](runs/hd-live-sample) is a real completed run of
 the earlier single-source flow: 1600 px output, the localhost SSE viewer,
@@ -679,8 +770,8 @@ hashes, and checks.
   show strokes that are later undone if the keep check rejects them.
 - **Idea generation is a proposal, not a guarantee.** The model writes the text
   brief, and SDXL-Turbo makes the reference images. If a source yields no usable
-  brief, no acceptable generated candidate, or the VLM rejects them, the source is
-  skipped; no source photo is used as fallback.
+  brief, no acceptable generated candidate, or the VLM rejects them, the affected
+  concept is skipped; no source photo is used as fallback.
 - **Source coverage is key-free, not exhaustive.** Six providers are included and
   none requires a key. Openverse's anonymous API is rate-limited; Wikimedia's
   built-in search can be busy (the provider falls back to SearXNG/Openverse
@@ -696,6 +787,15 @@ hashes, and checks.
   parts of the prompt, or produce weak anatomy. The VLM quality pass is fallible.
   A generated candidate is a painting reference, not a guarantee of artistic or
   factual correctness.
+- **Style is prompt guidance, not a fine-tuned guarantee.** `--style` changes the
+  brief and the positive diffusion prompt. SDXL-Turbo and the VLM may interpret a
+  style unevenly; stronger or more specific descriptors such as
+  `"moody cinematic with warm lantern accents"` usually help.
+- **Shared-board bundles are balanced heuristically.** Each concept takes unused
+  references in a round-robin order. If one source contributes many references
+  while another contributes only one, later concepts may use only the richer
+  source. All board sources and assignments remain visible in
+  `inspiration_board.html`.
 - **The similarity check is a heuristic.** A 64-bit perceptual difference hash at
   threshold ten catches exact or near-identical layouts. It cannot measure
   semantic similarity, style influence, or legal originality. Keep references and
@@ -711,6 +811,13 @@ hashes, and checks.
   `lms`, generates, and reloads it. An interrupted run can leave the LLM unloaded;
   reopen it in LM Studio before the next run. Without enough VRAM, the worker
   falls back to CPU, which is much slower.
+- **Studio runs one job at a time.** Stop kills that process tree and the active
+  painter containers; a partially written last shot may remain in the run folder.
+  The Studio does not authenticate remote users and binds localhost by default.
+- **Re-roll variants live outside the original contact sheet/ZIP.** The Studio
+  lists and serves each variant, and the variant folder contains its own
+  generation, reference, paint, and result files. The original run's
+  `contact-sheet.jpg` and `paintings.zip` are not rebuilt by a re-roll.
 - **No automatic Bionic tool registration.** Bionic's `/v1/chat/completions` is a
   raw inference endpoint: a direct call did not attach MCP tools. This CLI performs
   source APIs, local model calls, diffusion, and painting itself. To have

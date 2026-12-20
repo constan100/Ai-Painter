@@ -128,6 +128,11 @@ class Settings:
     imagegen_worker: Path
     imagegen_cache_dir: Path
     lms_exe: str
+    style: str
+    imagegen_aspect: str
+    concept_count: int
+    studio_host: str
+    studio_port: int
 
     def to_public_dict(self) -> dict:
         data = asdict(self)
@@ -269,4 +274,9 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
             env.get("PAINTER_IMAGEGEN_CACHE_DIR", workspace / ".cache" / "huggingface")
         ).resolve(),
         lms_exe=env.get("PAINTER_LMS_EXE", "lms"),
+        style=env.get("PAINTER_STYLE", "expressive painterly oil study").strip(),
+        imagegen_aspect=env.get("PAINTER_IMAGEGEN_ASPECT", "auto").strip().lower(),
+        concept_count=_int(env, "PAINTER_CONCEPT_COUNT", 0),
+        studio_host=env.get("PAINTER_STUDIO_HOST", "127.0.0.1"),
+        studio_port=_int(env, "PAINTER_STUDIO_PORT", 8765),
     )

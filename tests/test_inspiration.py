@@ -150,20 +150,33 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
             output.append((candidate, path))
         return output
 
-    def fake_brief(settings, llm, subject, source_label, references, prepared_images, run_dir, logger):
+    def fake_brief(
+        settings, llm, subject, source_label, references, prepared_images, run_dir, logger,
+        *, style="expressive painterly oil study", aspect="auto", variation_note="",
+    ):
         provider = Path(run_dir).name
-        brief_calls.append((provider, len(references), len(prepared_images)))
+        brief_calls.append((provider, len(references), len(prepared_images), style, aspect))
         brief = _valid_brief()
         brief["title"] = f"New {provider} harbor concept"
+        brief["style"] = style
+        if aspect in {"landscape", "portrait", "square"}:
+            brief["aspect"] = aspect
         record = {
             "schema": "painter_inspiration_brief_v1",
             "model": "fake-vlm",
             "attempts": 1,
             "subject": subject,
             "provider": source_label,
+            "style": style,
+            "variation": variation_note,
             "reference_ids": [item.id for item in references],
             "reference_urls": [item.source_page_url for item in references],
-            "reference_thumbnails": [str(path.relative_to(run_dir)) for _candidate, path in prepared_images],
+            "reference_thumbnails": [
+                str(path.resolve().relative_to(Path(run_dir).resolve()))
+                if path.resolve().is_relative_to(Path(run_dir).resolve())
+                else str(path.resolve())
+                for _candidate, path in prepared_images
+            ],
             "prompt_path": "inspiration_prompt.txt",
             "brief": brief,
         }
@@ -266,24 +279,37 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
         open_viewer=False,
         concurrency=2,
         source_ids=providers,
+        style="cinematic",
+        aspect="landscape",
+        concept_count=2,
     )
-    assert result["schema"] == "painter_inspiration_result_v1"
+    assert result["schema"] == "painter_inspiration_result_v2"
     assert result["status"] == "completed"
+    assert result["style"] == "cinematic"
     assert result["summary"]["completed_paintings"] == 2
-    assert len(brief_calls) == 2 and all(item[1:] == (2, 2) for item in brief_calls)
+    assert result["summary"]["concepts_planned"] == 2
+    assert result["summary"]["board_references"] == 4
+    assert len(brief_calls) == 2 and all(item[1:] == (2, 2, "cinematic", "landscape") for item in brief_calls)
     assert len(generation_calls) == 1
     jobs = generation_calls[0]
     assert len(jobs) == 4
     assert all("image" not in job and "reference" not in job and "source_image" not in job for job in jobs)
-    assert all(job["prompt"] == _valid_brief()["image_prompt"] for job in jobs)
-    assert selection_calls == [("openverse", 2), ("met", 2)]
+    assert all(job["prompt"].startswith(_valid_brief()["image_prompt"]) for job in jobs)
+    assert all("Artistic style: cinematic." in job["prompt"] for job in jobs)
+    assert selection_calls == [("concept_1", 2), ("concept_2", 2)]
     assert len(paint_calls) == 2
-    assert all("download" in str(reference) and "generated" not in str(reference) for _provider, reference, _side in paint_calls)
+    assert {provider for provider, _reference, _side in paint_calls} == {"concept_1", "concept_2"}
+    assert all("concepts" in str(reference) and "download" in str(reference) for _provider, reference, _side in paint_calls)
     assert all(Path(reference).is_file() for _provider, reference, _side in paint_calls)
     for state in result["sources"]:
+        assert state["status"] in {"board_used", "board_reserve"}
+        assert len(state["reference_thumbnails"]) == 2
+    for state in result["concepts"]:
         assert state["status"] == "completed"
         assert len(state["generated_candidates"]) == 2
         assert state["generated_selection"]["chosen_id"] == "generated_1"
+        assert state["concept_id"] in {"concept_1", "concept_2"}
+        assert len(state["source_providers"]) == 2
         reference = Path(state["painting_reference_path"])
         assert reference == Path(state["source_dir"]) / "download" / "reference.png"
         assert reference.read_bytes() != b""
@@ -293,11 +319,25 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
         assert sidecar["source_pixels_used_by_painter"] is False
         assert state["brief"]["title"].startswith("New ")
     assert len(gallery_instances) == 1 and gallery_instances[0].finished
-    assert {card["slug"] for card in gallery_instances[0].cards} == {"openverse", "met"}
-    assert all(card["license_text"].startswith("AI-generated original") for card in gallery_instances[0].cards)
+    assert {card["slug"] for card in gallery_instances[0].cards} == {"concept_1", "concept_2"}
+    assert all(card["style"] == "cinematic" for card in gallery_instances[0].cards)
+    assert all(card["license_text"].startswith("Style: cinematic") for card in gallery_instances[0].cards)
+    assert all(len(card["inspiration_items"]) == 2 for card in gallery_instances[0].cards)
     run_dir = Path(result["artifacts"]["run_dir"])
     assert (run_dir / "imagegen_results.json").is_file()
-    assert (run_dir / "sources" / "openverse" / "brief.json").is_file()
-    assert (run_dir / "sources" / "openverse" / "generated" / "candidate_1.png").is_file()
+    assert (run_dir / "concepts" / "concept_1" / "brief.json").is_file()
+    assert (run_dir / "concepts" / "concept_1" / "generated" / "candidate_1.png").is_file()
+    assert (run_dir / "inspiration_board.json").is_file()
+    assert (run_dir / "inspiration_board.html").is_file()
+    board = json.loads((run_dir / "inspiration_board.json").read_text(encoding="utf-8"))
+    assert board["reference_count"] == 4 and board["concept_count"] == 2
+    assert all(len(concept["reference_board_ids"]) == 2 for concept in board["concepts"])
+    assert result["artifacts"]["contact_sheet"] and Path(result["artifacts"]["contact_sheet"]).is_file()
+    assert result["artifacts"]["output_zip"] and Path(result["artifacts"]["output_zip"]).is_file()
+    with __import__("zipfile").ZipFile(result["artifacts"]["output_zip"]) as archive:
+        names = archive.namelist()
+        assert "contact-sheet.jpg" in names
+        assert "inspiration_board.json" in names
+        assert "concepts/concept_1/final.png" in names
     saved = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
     assert saved["status"] == "completed" and len(saved["paintings"]) == 2

@@ -14,8 +14,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="painter-loop",
         description=(
             "Give a subject (or let the local LLM propose ideas). Gather inspiration from "
-            "key-free sources, write a new scene brief per source, generate an original "
-            "reference locally, then paint the generated references in parallel."
+            "key-free sources onto a shared board, write new cross-source concepts, generate "
+            "original references locally, then paint the generated references in parallel."
         ),
     )
     parser.add_argument(
@@ -70,6 +70,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="maximum paintings to render simultaneously (default: 4)",
     )
     parser.add_argument(
+        "--style",
+        default=None,
+        metavar="STYLE",
+        help='visual style, e.g. moody, cinematic, impressionist, minimalist, vibrant; default: expressive painterly oil study',
+    )
+    parser.add_argument(
+        "--aspect",
+        choices=["auto", "landscape", "portrait", "square"],
+        default=None,
+        help="generated reference aspect ratio (default: auto, chosen by the VLM)",
+    )
+    parser.add_argument(
+        "--concepts",
+        type=int,
+        default=None,
+        metavar="N",
+        help="number of cross-source concepts to generate and paint; 0 = automatic (default)",
+    )
+    parser.add_argument(
+        "--ui",
+        action="store_true",
+        help="open the local interactive studio instead of starting a CLI run",
+    )
+    parser.add_argument(
         "--single-source",
         action="store_true",
         help="use the original Commons-only single-painting flow",
@@ -108,10 +132,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--resolution must be at least 256 pixels")
     if args.parallel is not None and args.parallel < 1:
         parser.error("--parallel must be at least 1")
+    if args.concepts is not None and args.concepts < 0:
+        parser.error("--concepts must be zero (auto) or positive")
     if args.single_source and args.sources is not None:
         parser.error("--sources cannot be combined with --single-source")
     if args.single_source and args.parallel is not None:
         parser.error("--parallel cannot be combined with --single-source")
+    if args.single_source and any(value is not None for value in (args.style, args.aspect, args.concepts)):
+        parser.error("--style, --aspect, and --concepts cannot be combined with --single-source")
+    if args.single_source and args.ui:
+        parser.error("--ui cannot be combined with --single-source")
+    if args.ui:
+        if args.theme is not None:
+            parser.error("--ui opens the studio; enter the subject in the web page")
+        from .studio import serve_studio
+
+        return serve_studio(open_browser=not args.no_browser)
     sources: list[str] | None = None
     if args.sources is not None:
         try:
@@ -135,6 +171,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.theme,
                 concurrency=args.parallel,
                 source_ids=sources,
+                style=args.style,
+                aspect=args.aspect,
+                concept_count=args.concepts,
                 **common,
             )
     except PipelineFailure as exc:
@@ -142,10 +181,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Run directory: {exc.run_dir}", file=sys.stderr)
         print(f"Run log: {exc.run_dir / 'run.log'}", file=sys.stderr)
         return 2
-    if result.get("schema") == "painter_inspiration_result_v1":
+    if result.get("schema") == "painter_inspiration_result_v2":
         print("\nCOMPLETED" if result.get("status") == "completed" else f"\n{str(result.get('status')).upper()}")
         print(f"Subject:        {result.get('subject') or result.get('theme')}")
+        print(f"Style:          {result.get('style')}")
         print(f"Gallery:        {result.get('artifacts', {}).get('live_html')}")
+        print(f"Board:          {result.get('artifacts', {}).get('inspiration_board_html')}")
+        print(f"Contact sheet:  {result.get('artifacts', {}).get('contact_sheet')}")
+        print(f"Download ZIP:   {result.get('artifacts', {}).get('output_zip')}")
         print(f"Imagegen log:   {result.get('artifacts', {}).get('imagegen_log')}")
         print(f"Run log:        {result.get('artifacts', {}).get('run_log')}")
         print(f"Result JSON:    {result.get('artifacts', {}).get('result_json')}")
@@ -161,10 +204,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         summary = result.get("summary") or {}
         print(
             f"\nOriginal references painted: {summary.get('completed_paintings', len(paintings))}/"
-            f"{summary.get('selected_sources', len(paintings))} with "
+            f"{summary.get('concepts_planned', len(paintings))} with "
             f"{summary.get('parallel_workers', 0)} parallel worker(s). "
             f"Imagegen device: {summary.get('imagegen_device')}."
         )
+        if summary.get("failed_concepts"):
+            print(f"Failed concepts: {', '.join(summary['failed_concepts'])}")
         if summary.get("failed_sources"):
             print(f"Failed sources: {', '.join(summary['failed_sources'])}")
         if summary.get("skipped_sources"):

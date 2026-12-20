@@ -2,24 +2,97 @@
 
 ## Result
 
-The current branch (`version-inspiration-generator`) changes the default to an
-**unlicensed, text-brief-driven inspiration flow**. Six key-free sources supply up
-to five reference thumbnails each. The local VLM turns those ideas into a new scene
-brief, SDXL-Turbo creates two new text-only candidates per source, and
-originality/quality gates select one reference to paint. Generated references,
-not source photos, are handed to Hydrogen Brush in parallel.
+The current branch (`version-inspiration-studio`) builds on the unlicensed
+text-brief-driven inspiration flow. It adds a **style/aspect/concept parameter
+set**, a **shared board that mixes references across sources into concepts**, an
+**Interactive Studio** with Stop and per-concept Re-roll & repaint, and a richer
+gallery with source ideas, prompts, a contact sheet, and downloadable ZIP.
 
-The inspiration flow is covered by 59 unit tests and one real end-to-end run
-(one source, 640 px). The previous license-gated multi-source branch remains in
-the parent commit, and the earlier single-source flow is still available with
-`--single-source`.
+The current branch has **68 passing unit tests**, a real two-source/two-concept
+live run with parallel painting, a real re-roll/repaint variant, and a live
+Studio HTTP/JS smoke check. The previous generator branch remains in the parent
+commit; the original single-source flow is still available with `--single-source`.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Inspiration-generator branch (current)
+## Studio branch (current)
+
+### New controls and shared-board flow
+
+- **Style:** `--style "moody cinematic"` (or free text) is sent to the VLM brief
+  prompt, written to the brief JSON, and appended to the positive SDXL prompt. The
+  QA prompt asks the VLM to favour candidates that express the requested style.
+- **Aspect and concepts:** `--aspect auto|landscape|portrait|square` and
+  `--concepts N` (0 = automatic, at most four when enough sources contribute).
+  Environment equivalents are `PAINTER_STYLE`, `PAINTER_IMAGEGEN_ASPECT`, and
+  `PAINTER_CONCEPT_COUNT`.
+- **Shared inspiration board:** source search now only fills `sources/<source>/...`
+  with candidate metadata and reference thumbnails. All thumbnails are ranked into
+  one board (`inspiration_board.json` plus `inspiration_board.html`). The board is
+  assigned to cross-source concept bundles (normally 1–3 references each) by
+  `_plan_concept_bundles()`. Briefs, generated candidates, references, and painted
+  results now live under `concepts/<concept_id>/`.
+- Each concept gets its own VLM scene brief, style/aspect instructions, variation
+  hint, two SDXL candidates, dHash/originality gate, VLM quality pass, generated
+  reference, and Hydrogen Brush painting. Up to four concepts paint in parallel.
+
+### Gallery and output tools
+
+- Gallery concept cards now include the source idea thumbnails that inspired the
+  concept, style, seed, complete scene prompt, generated reference, progress/frames,
+  and final links. The live page also exposes output links as they become available.
+- `output_tools.py` builds a labeled `contact-sheet.jpg`, a browsable
+  `inspiration_board.html`, and `paintings.zip` containing finals, generated
+  references, briefs, ORAs, board files, result/log, and a README.
+- Both the live SSE gallery and the static final `live.html` include links to these
+  outputs. The static gallery keeps the per-concept idea thumbnails and metadata.
+
+### Interactive Studio
+
+- `uv run painter-loop --ui` starts `studio.py` at `http://127.0.0.1:8765/`.
+- The local page offers subject, source checkboxes, free-form style with examples,
+  aspect, concept count, resolution, and parallel controls.
+- It starts the normal pipeline as a separate process, reads its run id/gallery URL
+  from the log, shows the active job's log tail, and lists completed runs/concepts.
+- **Stop** kills the active pipeline process tree and the corresponding active
+  `painter-loop-*` Docker containers.
+- **Re-roll & repaint** starts `reroll.py` for one saved completed concept. It
+  reuses the saved `brief_record` and reference thumbnails, generates new seeds,
+  reruns the similarity/VLM quality gates, paints a variant under
+  `concepts/<concept>/variants/vN/`, and appends the variant summary to the run's
+  `result.json`. Searches and brief creation are not repeated.
+- Only one Studio job runs at a time. It binds localhost; `/files/` resolves paths
+  under the selected run directory and rejects traversal.
+
+### Studio-branch verification
+
+- `compileall` and **68 unit tests pass**. New tests cover style/aspect propagation,
+  cross-source board planning, contact sheet/board/ZIP creation, Studio command
+  construction/job tracking/stop, re-roll generation and repaint with mocked
+  painters, gallery idea/prompt/output rendering, and variant listing.
+- **Real two-source shared-board run:**
+  `runs/20261221-001205-a-quiet-harbor-with-sailboats-at-blue-hour` (local,
+  untracked). `--sources met,artic --style "moody cinematic" --aspect landscape
+  --concepts 2 --resolution 640 --parallel 2` produced a 6-reference board from
+  The Met and Art Institute. Concept 1 mixed both sources; concept 2 used Art
+  Institute references when Met's queue was exhausted. Two VLM briefs produced
+  4 SDXL candidates on CUDA in 29.938 s. Winners passed dHash at 35/64 and 30/64.
+  Both paintings completed in parallel in 66.313 s and 67.609 s; status completed.
+  The run produced a contact sheet, a 20-entry `paintings.zip`, a board HTML page,
+  and a completed `live.html` with idea strips/prompts/links.
+- **Real re-roll:** `concept_1_v2` regenerated two candidates (26.438 s CUDA),
+  VLM-selected `generated_2`, passed similarity at 34/64, and painted a new
+  640 × 480 variant in 68.359 s. The original concept_1 remained intact; the run's
+  result.json and Studio `list_runs()` included the completed variant.
+- **Studio HTTP/JS smoke:** the local page returned 200 with all controls, state JSON
+  listed 6 sources and the completed run variants, and the embedded JavaScript
+  passed `node --check`.
+- Newest live run was at 640 px; no 1600 px batch was run on this branch.
+
+## Parent inspiration-generator branch (history)
 
 ### Policy change
 
@@ -423,7 +496,10 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **59 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **68 passed** (`uv run pytest -q`).
+- Studio-branch additions: style/aspect propagation, shared-board concept bundles,
+  contact sheet/board/ZIP tools, Studio run tracking/stop/reroll command launch,
+  mocked reroll/repaint, gallery idea/prompt/output rendering, and variant listing.
 - Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
   perceptual hashing, and a mocked two-source flow proving generator jobs are
   text-only and generated references reach the painters.
@@ -434,6 +510,15 @@ Model rationale:
 - Real inspiration run: one Met source, three inspiration references, two
   generated candidates, VLM winner distance 29/64, final 640 × 480 PNG, paint
   duration 77.109 s, status completed.
+- Real shared-board/style run: two sources, six board references, two concepts
+  with three references each, style `moody cinematic`, four candidates, two
+  parallel 640 × 480 paintings (66.313 s and 67.609 s), completed contact sheet
+  and 20-file ZIP.
+- Real reroll: `concept_1_v2` generated and painted a new 640 × 480 variant
+  (26.438 s generation, similarity 34/64, 68.359 s paint) and appeared in the
+  Studio's run list.
+- Studio HTTP/JS smoke: page `200`, state listed 6 sources and run history, and
+  the embedded JS syntax passed `node --check`.
 - Windows sharing regression: the preview/state writer now retries transient
   rename denials from host-side reads. Unit tests cover successful retry, exhausted
   retries, and non-retryable I/O errors.
