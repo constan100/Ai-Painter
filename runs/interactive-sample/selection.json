@@ -1,0 +1,76 @@
+{
+  "mode": "vlm",
+  "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+  "attempts": 2,
+  "chosen_id": "c007",
+  "chosen_url": "https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+  "license": {
+    "allowed": true,
+    "reason": "allowed: CC BY requires attribution",
+    "license_id": "cc-by-4.0",
+    "license_name": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "attribution_required": true,
+    "artist": "Dreamy Pixel",
+    "credit": "https://dreamypixel.com/gallery-of-free-photograhs-images/",
+    "attribution_line": "Dreamy Pixel - File:Mystic sunrise at Lake Šobec.jpg - CC BY 4.0 - https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+    "usage_terms": "Creative Commons Attribution 4.0",
+    "copyrighted": true,
+    "restrictions": ""
+  },
+  "reason": "c007 perfectly captures the 'misty' and 'sunrise' aspects of the theme. The silhouettes of the trees provide strong vertical elements, and the reflection in the water creates a clear focal point. Its atmospheric quality makes it an ideal subject for an oil painting study, balancing manageable shapes with evocative lighting.",
+  "scores": {
+    "clarity": 4,
+    "composition": 4,
+    "contrast": 4,
+    "painting_feasibility": 4
+  },
+  "watermark_or_overlay_risk": false,
+  "raw_choice": {
+    "chosen_id": "c007",
+    "chosen_url": "https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+    "license": {
+      "id": "cc-by-4.0",
+      "name": "CC BY 4.0"
+    },
+    "reason": "c007 perfectly captures the 'misty' and 'sunrise' aspects of the theme. The silhouettes of the trees provide strong vertical elements, and the reflection in the water creates a clear focal point. Its atmospheric quality makes it an ideal subject for an oil painting study, balancing manageable shapes with evocative lighting.",
+    "scores": {
+      "clarity": 4,
+      "composition": 4,
+      "contrast": 4,
+      "painting_feasibility": 4
+    },
+    "watermark_or_overlay_risk": false,
+    "rejected": [
+      {
+        "id": "c004",
+        "reason": "A rustic road scene, missing the lake and sunrise elements."
+      },
+      {
+        "id": "c008",
+        "reason": "A beautiful lake sunrise, but lacks the distinct misty atmosphere of c007."
+      }
+    ]
+  },
+  "prompt_path": "selection_prompt.txt",
+  "attached_images": [
+    {
+      "candidate_id": "c007",
+      "prepared_path": "thumbs\\c007.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg/500px-Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "d60b3db6aaff2160930476cc36a411a3a3fea8980a9ad0899ba3e806535f33ff"
+    },
+    {
+      "candidate_id": "c004",
+      "prepared_path": "thumbs\\c004.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Rustic_Road_Number_1.jpg/500px-Rustic_Road_Number_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "408622155fed27594b703cbd7bf4c4e0d67fa45034eec2b4642c1243b1c03933"
+    },
+    {
+      "candidate_id": "c008",
+      "prepared_path": "thumbs\\c008.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Sunrise%2C_Rainy_Lake.jpg/500px-Sunrise%2C_Rainy_Lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "1785633ee58851dd0737ddaa11265d528316fb8c8ca66857ae85899f93fd8fb2"
+    }
+  ]
+}

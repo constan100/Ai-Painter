@@ -1,0 +1,36 @@
+{
+  "schema": "painter_fetch_evidence_v2",
+  "created_at": "2026-12-20T19:14:56Z",
+  "url": "https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+  "ok": true,
+  "attempts": [
+    {
+      "name": "configured-fetch-mcp",
+      "ok": true,
+      "command": [
+        "uvx",
+        "mcp-server-fetch"
+      ],
+      "server_info": {
+        "name": "mcp-fetch",
+        "version": "2026.12.18"
+      },
+      "tool": "fetch",
+      "characters": 6409,
+      "expected_license_name_visible": false
+    }
+  ],
+  "primary": "configured-fetch-mcp",
+  "tool": "fetch",
+  "command": [
+    "uvx",
+    "mcp-server-fetch"
+  ],
+  "server_info": {
+    "name": "mcp-fetch",
+    "version": "2026.12.18"
+  },
+  "characters": 6409,
+  "expected_license_name_visible": false,
+  "raw_text": "Contents of https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg:\n# File:Mystic sunrise at Lake Šobec.jpg - Wikimedia Commons\n\nFrom Wikimedia Commons, the free media repository\n\n[![File:Mystic sunrise at Lake Šobec.jpg](https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg/960px-Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20150604114159)](https://upload.wikimedia.org/wikipedia/commons/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original)\n\n## Captions\n\n### Captions\n\nEnglish\n\nAdd a one-line explanation of what this file represents\n\n![w:en:Creative Commons](https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/CC_some_rights_reserved.svg/120px-CC_some_rights_reserved.svg.png?utm_source=commons.wikimedia.org&utm_campaign=parser&utm_content=thumbnail)  \n![attribution](https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Cc-by_new_white.svg/40px-Cc-by_new_white.svg.png?utm_source=commons.wikimedia.org&utm_campaign=parser&utm_content=thumbnail)\n\n:   You are free:\n\n    * **to share** – to copy, distribute and transmit the work\n    * **to remix** – to adapt the work\n:   Under the following conditions:\n\n    * **attribution** – You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.\n\n|  |  |  |\n| --- | --- | --- |\n|  |  | Wikipedia |\n| This is a **featured picture** on the Slovenian language Wikipedia ([Izbrane slike](https://en.wikipedia.org/wiki/sl:Wikipedija:Izbrane_slike \"w:sl:Wikipedija:Izbrane slike\")) and is considered one of the finest images. See its nomination [here](https://en.wikipedia.org/wiki/sl:Wikipedija:Izbrane_slike/Predlogi/Slika:Mystic_sunrise_at_Lake_%C5%A0obec.jpg \"w:sl:Wikipedija:Izbrane slike/Predlogi/Slika:Mystic sunrise at Lake Šobec.jpg\").    ---   If you think this file should be featured on Wikimedia Commons as well, feel free to [nominate it](/wiki/Commons:Featured_picture_candidates \"Commons:Featured picture candidates\").  If you have an image of similar quality that can be published under a [suitable copyright license](/wiki/Commons:Licensing \"Commons:Licensing\"), be sure to [upload](/wiki/Special:Upload \"Special:Upload\") it, [tag](/wiki/Commons:Copyright_tags \"Commons:Copyright tags\") it, and [nominate it](/wiki/Commons:Featured_picture_candidates \"Commons:Featured picture candidates\"). |\n\n## File history\n\nClick on a date/time to view the file as it appeared at that time.\n\n|  | Date/Time | Thumbnail | Dimensions | User | Comment |\n| --- | --- | --- | --- | --- | --- |\n| current | [11:41, 4 June 2015](https://upload.wikimedia.org/wikipedia/commons/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original) | [Thumbnail for version as of 11:41, 4 June 2015](https://upload.wikimedia.org/wikipedia/commons/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original) | 7,360 × 4,912 (5.73 MB) | [Sporti](/wiki/User:Sporti \"User:Sporti\") ([talk](/wiki/User_talk:Sporti \"User talk:Sporti\") | [contribs](/wiki/Special:Contributions/Sporti \"Special:Contributions/Sporti\")) | == {{int:filedesc}} == {{Information | Description = {{en|Mystic sunrise at Lake Šobec.}} | Source = http://dreamypixel.com/gallery-of-free-photograhs-images/ | Date = 2012-08-12 | Author = [http://dreamypixel.com/ Dreamy Pixel] }} =... |\n\nYou cannot overwrite this file.\n\n## File usage on Commons\n\nThere are no pages that use this file.\n\n## File usage on other wikis\n\nThis file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file. The timestamp is only as accurate as the clock in the camera, and it may be completely wrong.\n\n|  |  |\n| --- | --- |\n| Camera manufacturer | [NIKON CORPORATION](https://en.wikipedia.org/wiki/Special:Search?search=NIKON+CORPORATION) |\n| Camera model | [NIKON D800](https://en.wikipedia.org/wiki/Special:Search?search=NIKON+D800) |\n| Exposure time | 1/500 sec (0.002) |\n| [F-number](https://en.wikipedia.org/wiki/F-number \"wikipedia:F-number\") | f/4 |\n| ISO speed rating | 50 |\n| Date and time of data generation | 01:40, 12 August 2012 |\n| Lens focal length | 24 mm |\n| Width | 7,360 px |\n| Height | 4,912 px |\n| Bits per component | * 8 * 8 * 8 |\n| Pixel composition | RGB |\n| Orientation | Normal |\n| Number of components | 3 |\n| Horizontal resolution | 240 dpi |\n| Vertical resolution | 240 dpi |\n| Software used | [Adobe Photoshop CS6 (Windows)](https://en.wikipedia.org/wiki/Special:Search?search=Adobe+Photoshop+CS6+%28Windows%29) |\n| File change date and time | 16:14, 31 May 2015 |\n| Exposure Program | Manual |\n| Exif version | 2.21 |\n| Date and time of digitizing | 01:40, 12 August 2012 |\n| APEX shutter speed | 8.965784 |\n| APEX aperture | 4 |\n| APEX exposure bias | 0 |\n| Maximum land aperture | 4 APEX (f/4) |\n| Metering mode | Pattern |\n| Light source | Unknown |\n| Flash | Flash did not fire, compulsory flash suppression |\n| DateTime subseconds | 00 |\n| DateTimeOriginal subseconds | 00 |\n| DateTimeDigitized subseconds | 00 |\n| Color space | Uncalibrated |\n| Focal plane X resolution | 204.84020996094 |\n| Focal plane Y resolution | 204.84020996094 |\n| Focal plane resolution unit | 4 |\n| Sensing method | One-chip color area sensor |\n| File source | Digital still camera |\n| Scene type | A directly photographed image |\n| Custom image processing | Normal process |\n| Exposure mode | Manual exposure |\n| White balance | Auto white balance |\n| Digital zoom ratio | 1 |\n| Focal length in 35 mm film | 24 mm |\n| Scene capture type | Landscape |\n| Scene control | None |\n| Contrast | Normal |\n| Saturation | Normal |\n| Sharpness | Normal |\n| Subject distance range | Unknown |\n| Serial number of camera | 6149441 |\n| Lens used | 24.0-120.0 mm f/4.0 |\n| Rating (out of 5) | 0 |\n| Date metadata was last modified | 18:14, 31 May 2015 |\n| Unique ID of original document | 95B0880BD25FC838AA4C69392AECF549 |"
+}

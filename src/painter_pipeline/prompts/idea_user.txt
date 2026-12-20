@@ -1,0 +1,2 @@
+Generate exactly <<IDEA_COUNT>> distinct photo ideas for excellent oil-painting references.
+Make them varied in subject, setting, and light. Return only the JSON object.

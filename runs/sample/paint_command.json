@@ -1,0 +1,37 @@
+{
+  "docker_argv": [
+    "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.EXE",
+    "run",
+    "--rm",
+    "--name",
+    "painter-loop-fd7cd97d3c56",
+    "--volume",
+    "C:\\Users\\mehdi\\Desktop\\Painter:/workspace",
+    "--workdir",
+    "/workspace/hydrogen-brush-public",
+    "painter-hydrogen-brush:local",
+    "python",
+    "-m",
+    "examples.oil_from_blank",
+    "/workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/download/reference.png",
+    "/workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/hydrogen",
+    "--push",
+    "0.28",
+    "--elasticity",
+    "0.75"
+  ],
+  "docker_argv_display": "\"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.EXE\" run --rm --name painter-loop-fd7cd97d3c56 --volume C:\\Users\\mehdi\\Desktop\\Painter:/workspace --workdir /workspace/hydrogen-brush-public painter-hydrogen-brush:local python -m examples.oil_from_blank /workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/download/reference.png /workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/hydrogen --push 0.28 --elasticity 0.75",
+  "host_cwd": "C:\\Users\\mehdi\\Desktop\\Painter",
+  "hydrogen_command_inside_container": [
+    "python",
+    "-m",
+    "examples.oil_from_blank",
+    "/workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/download/reference.png",
+    "/workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/hydrogen",
+    "--push",
+    "0.28",
+    "--elasticity",
+    "0.75"
+  ],
+  "entry_point": "examples.oil_from_blank"
+}

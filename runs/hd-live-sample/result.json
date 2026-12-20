@@ -1,0 +1,555 @@
+{
+  "schema": "painter_loop_result_v1",
+  "status": "completed",
+  "run_id": "20261220-211057-photo-ideas",
+  "theme": "lone lighthouse stormy cliff ocean foam",
+  "interactive": true,
+  "paint_max_side_requested": 1600,
+  "started_at": "2026-12-20T20:10:57Z",
+  "selection_mode_requested": "vlm",
+  "hydrogen_repo": {
+    "path": "C:\\Users\\mehdi\\Desktop\\Painter\\hydrogen-brush-public",
+    "commit": "df505643b4f69a1bb475aa829e673706a04aea34",
+    "working_tree_clean": true,
+    "status_porcelain": null
+  },
+  "idea_generation": {
+    "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    "temperature": 0.8,
+    "requested_count": 5,
+    "ideas": [
+      {
+        "number": 1,
+        "title": "Stormy Lighthouse on a Jagged Cliff",
+        "description": "A solitary stone lighthouse perched on a dark, rocky cliffside overlooking a churning, deep blue ocean during a storm. White sea foam crashes against the base of the rocks, and a light mist hangs in the air.",
+        "why_paintable": "Provides excellent opportunities for texture (rocks vs. water), strong tonal contrast between the dark cliff and white foam, and a clear focal point with dramatic atmospheric lighting.",
+        "difficulty": 3,
+        "search_query": "lone lighthouse stormy cliff ocean foam"
+      },
+      {
+        "number": 2,
+        "title": "Rustic Still Life of Figs and Wine",
+        "description": "A weathered wooden table holding a ceramic bowl filled with ripe, purple figs and a single glass of deep red wine. A few fallen leaves lie scattered around the base.",
+        "why_paintable": "Perfect for practicing rich textures like wood grain and fruit skin, while the chiaroscuro lighting creates deep, satisfying shadows and highlights.",
+        "difficulty": 2,
+        "search_query": "rustic wooden table figs wine still life"
+      },
+      {
+        "number": 3,
+        "title": "Hands Holding a Steaming Mug",
+        "description": "A close-up shot of a pair of weathered hands gently cupping a thick-walled ceramic mug. A soft curl of steam rises from the top, backlit by a warm light source.",
+        "why_paintable": "Focuses on the anatomy of the hands and the subtle gradations of skin tone, while the steam provides a soft, ethereal element to contrast with the solid ceramic.",
+        "difficulty": 2,
+        "search_query": "hands holding ceramic mug steam backlight"
+      },
+      {
+        "number": 4,
+        "title": "Mediterranean Alleyway at Golden Hour",
+        "description": "A narrow, winding cobblestone street in a coastal village, lined with whitewashed walls and small potted flowers. The sun is low, casting long, soft shadows and a warm orange glow.",
+        "why_paintable": "Great for practicing linear perspective, repetitive shapes of the buildings, and a cohesive, warm color palette with clear light and shadow.",
+        "difficulty": 4,
+        "search_query": "narrow cobblestone alleyway mediterranean village golden hour"
+      },
+      {
+        "number": 5,
+        "title": "Heron in a Reflective Lily Pond",
+        "description": "A tall grey heron standing perfectly still in the center of a shallow pond. Large green lily pads float on the surface, and the water perfectly reflects the bird's silhouette.",
+        "why_paintable": "Offers a graceful, elegant subject with a clear silhouette and a beautiful interplay between the organic shapes of the bird and the geometric reflections in the water.",
+        "difficulty": 3,
+        "search_query": "heron standing in lily pond reflection"
+      }
+    ],
+    "ideas_file": "ideas.json",
+    "prompt_file": "ideas_prompt.txt"
+  },
+  "idea_selection": {
+    "number": 1,
+    "idea": {
+      "number": 1,
+      "title": "Stormy Lighthouse on a Jagged Cliff",
+      "description": "A solitary stone lighthouse perched on a dark, rocky cliffside overlooking a churning, deep blue ocean during a storm. White sea foam crashes against the base of the rocks, and a light mist hangs in the air.",
+      "why_paintable": "Provides excellent opportunities for texture (rocks vs. water), strong tonal contrast between the dark cliff and white foam, and a clear focal point with dramatic atmospheric lighting.",
+      "difficulty": 3,
+      "search_query": "lone lighthouse stormy cliff ocean foam"
+    },
+    "method": "typed"
+  },
+  "search": {
+    "tool": "searxng_web_search",
+    "server_info": {
+      "name": "ihor-sokoliuk/mcp-searxng",
+      "version": "2.14.0"
+    },
+    "protocol_version": "2024-11-05",
+    "command": [
+      "node",
+      "C:\\Users\\mehdi\\Desktop\\Painter\\.tools\\mcp-searxng\\node_modules\\mcp-searxng\\dist\\cli.js"
+    ],
+    "searxng_url": "http://localhost:8080",
+    "available_tools": [
+      "searxng_web_search",
+      "searxng_search_suggestions",
+      "searxng_instance_info",
+      "web_url_read",
+      "reverse_image_search"
+    ],
+    "fetch_tool": "web_url_read"
+  },
+  "filter": {
+    "discovered": 10,
+    "approved": 3,
+    "rejected": 7,
+    "rejection_reason_counts": {
+      "license: rejected: share-alike license disabled by policy (CC BY-SA 2.0)": 3,
+      "short edge 480px is below 800px": 2,
+      "image has 307,200 pixels; minimum is 1,000,000": 2,
+      "license: rejected: share-alike license disabled by policy (CC BY-SA 2.5)": 1,
+      "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)": 3,
+      "short edge 563px is below 800px": 1,
+      "image has 506,700 pixels; minimum is 1,000,000": 1
+    }
+  },
+  "watermark_checks": [
+    {
+      "schema": "painter_watermark_check_v1",
+      "created_at": "2026-12-20T20:12:42Z",
+      "candidate_id": "c001",
+      "title": "File:Loon Lighthouse Sunapee.jpg",
+      "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+      "attempts": 1,
+      "inspection_width": 1280,
+      "inspection_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\watermark_checks\\c001_inspection.jpg",
+      "inspection_source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/1280px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "inspection_sha256": "4466ea348193ff2f64dd70d9c603950579a90472b34bca5abd07b72cd04c81b2",
+      "watermark_present": false,
+      "evidence": "The image is a clean landscape shot of a lighthouse with no visible watermarks, signatures, or logos.",
+      "json_repair_notes": []
+    }
+  ],
+  "selection": {
+    "mode": "vlm",
+    "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    "attempts": 2,
+    "chosen_id": "c001",
+    "chosen_url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+    "license": {
+      "allowed": true,
+      "reason": "allowed: public-domain status confirmed by source metadata",
+      "license_id": "pd",
+      "license_name": "Public domain",
+      "license_url": null,
+      "attribution_required": false,
+      "artist": "Josephbrophy",
+      "credit": "Self-photographed",
+      "attribution_line": "Josephbrophy - File:Loon Lighthouse Sunapee.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+      "usage_terms": "Public domain",
+      "copyrighted": false,
+      "restrictions": ""
+    },
+    "reason": "c001 is the best fit for the 'lone lighthouse' theme. It features a clear, white lighthouse as a distinct focal point with a strong silhouette. The rocky base and surrounding water provide excellent opportunities for exploring texture and tonal contrast in an oil study, while the composition remains uncluttered and manageable for a painter.",
+    "scores": {
+      "clarity": 5,
+      "composition": 4,
+      "contrast": 4,
+      "painting_feasibility": 5
+    },
+    "watermark_or_overlay_risk": false,
+    "raw_choice": {
+      "chosen_id": "c001",
+      "chosen_url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+      "license": {
+        "id": "pd",
+        "name": "Public domain"
+      },
+      "reason": "c001 is the best fit for the 'lone lighthouse' theme. It features a clear, white lighthouse as a distinct focal point with a strong silhouette. The rocky base and surrounding water provide excellent opportunities for exploring texture and tonal contrast in an oil study, while the composition remains uncluttered and manageable for a painter.",
+      "scores": {
+        "clarity": 5,
+        "composition": 4,
+        "contrast": 4,
+        "painting_feasibility": 5
+      },
+      "watermark_or_overlay_risk": false,
+      "rejected": [
+        {
+          "id": "c008",
+          "reason": "The presence of multiple houses and a large hill makes it less of a 'lone' lighthouse study."
+        },
+        {
+          "id": "c005",
+          "reason": "While it captures the cliff and ocean well, it lacks the lighthouse required by the theme."
+        }
+      ]
+    },
+    "prompt_path": "selection_prompt.txt",
+    "attached_images": [
+      {
+        "candidate_id": "c008",
+        "prepared_path": "thumbs\\c008.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Point_Loma_Lighthouse.jpg/500px-Point_Loma_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "26efbd8658259d136d5708765942f082db9e0a7bf3ffe3dbf41a67c3afd48e35"
+      },
+      {
+        "candidate_id": "c001",
+        "prepared_path": "thumbs\\c001.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/500px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "370d2091680a69a04e83b318d5f4dcbff0cce6343ae950d6808948c4cd86d5ba"
+      },
+      {
+        "candidate_id": "c005",
+        "prepared_path": "thumbs\\c005.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Lone_Cypress.jpg/500px-Lone_Cypress.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "fe20c925477931a2bf73c1c2b089d3540bf4e21856bea3e9c9a60b23d03dd863"
+      }
+    ],
+    "watermark_check": {
+      "schema": "painter_watermark_check_v1",
+      "created_at": "2026-12-20T20:12:42Z",
+      "candidate_id": "c001",
+      "title": "File:Loon Lighthouse Sunapee.jpg",
+      "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+      "attempts": 1,
+      "inspection_width": 1280,
+      "inspection_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\watermark_checks\\c001_inspection.jpg",
+      "inspection_source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/1280px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "inspection_sha256": "4466ea348193ff2f64dd70d9c603950579a90472b34bca5abd07b72cd04c81b2",
+      "watermark_present": false,
+      "evidence": "The image is a clean landscape shot of a lighthouse with no visible watermarks, signatures, or logos.",
+      "json_repair_notes": []
+    }
+  },
+  "chosen": {
+    "candidate_id": "c001",
+    "title": "File:Loon Lighthouse Sunapee.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+    "license": {
+      "allowed": true,
+      "reason": "allowed: public-domain status confirmed by source metadata",
+      "license_id": "pd",
+      "license_name": "Public domain",
+      "license_url": null,
+      "attribution_required": false,
+      "artist": "Josephbrophy",
+      "credit": "Self-photographed",
+      "attribution_line": "Josephbrophy - File:Loon Lighthouse Sunapee.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+      "usage_terms": "Public domain",
+      "copyrighted": false,
+      "restrictions": ""
+    },
+    "rationale": "c001 is the best fit for the 'lone lighthouse' theme. It features a clear, white lighthouse as a distinct focal point with a strong silhouette. The rocky base and surrounding water provide excellent opportunities for exploring texture and tonal contrast in an oil study, while the composition remains uncluttered and manageable for a painter.",
+    "selection_mode": "vlm",
+    "selection_model": "gemma4-12b-qat-uncensored-hauhaucs-balanced"
+  },
+  "fetch_evidence": {
+    "schema": "painter_fetch_evidence_v2",
+    "created_at": "2026-12-20T20:12:42Z",
+    "url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+    "ok": true,
+    "attempts": [
+      {
+        "name": "configured-fetch-mcp",
+        "ok": true,
+        "command": [
+          "uvx",
+          "mcp-server-fetch"
+        ],
+        "server_info": {
+          "name": "mcp-fetch",
+          "version": "2026.12.18"
+        },
+        "tool": "fetch",
+        "characters": 6006,
+        "expected_license_name_visible": true
+      }
+    ],
+    "primary": "configured-fetch-mcp",
+    "tool": "fetch",
+    "command": [
+      "uvx",
+      "mcp-server-fetch"
+    ],
+    "server_info": {
+      "name": "mcp-fetch",
+      "version": "2026.12.18"
+    },
+    "characters": 6006,
+    "expected_license_name_visible": true,
+    "raw_text": "Contents of https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg:\n# File:Loon Lighthouse Sunapee.jpg - Wikimedia Commons\n\nFrom Wikimedia Commons, the free media repository\n\n[![File:Loon Lighthouse Sunapee.jpg](https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/960px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20190306193845)](https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original)\n\n## Captions\n\n### Captions\n\nEnglish\n\nAdd a one-line explanation of what this file represents\n\n|  |  |\n| --- | --- |\n| Description | **Français :**  Le phare de Loon Island (Lac Sunapee-New Hampshire) |\n| Date | 16 August 2006 |\n| Source | Self-photographed |\n| Author | [Josephbrophy](https://en.wikipedia.org/wiki/User:Josephbrophy \"en:User:Josephbrophy\") |\n\n|  |  |\n| --- | --- |\n| Public domain | This work has been released into the **[public domain](https://en.wikipedia.org/wiki/en:public_domain \"w:en:public domain\")** by its author, **[Josephbrophy](https://en.wikipedia.org/wiki/User:Josephbrophy \"wikipedia:User:Josephbrophy\") at [English Wikipedia](https://en.wikipedia.org/wiki/ \"wikipedia:\")**. This applies worldwide. In some countries this may not be legally possible; if so: [Josephbrophy](https://en.wikipedia.org/wiki/en:User:Josephbrophy \"wikipedia:en:User:Josephbrophy\") grants anyone the right to use this work **for any purpose**, without any conditions, unless such conditions are required by law. |\n\n## Original upload log\n\n[[edit](/w/index.php?title=File:Loon_Lighthouse_Sunapee.jpg&action=edit&section=3 \"Edit section: Original upload log\")]\n\nThe original description page was [here](https://en.wikipedia.org/w/index.php?title=File:LoonLighthouseSunapee.jpg). All following user names refer to en.wikipedia.\n\n* 2006-08-17 14:26 [Josephbrophy](https://en.wikipedia.org/wiki/User:Josephbrophy \"en:User:Josephbrophy\") 1734×1966× (1694032 bytes) *picture taken yesterday by user:josephbrophy. no copyright issues.~~~~*\n\n## File history\n\nClick on a date/time to view the file as it appeared at that time.\n\n|  | Date/Time | Thumbnail | Dimensions | User | Comment |\n| --- | --- | --- | --- | --- | --- |\n| current | [19:38, 6 March 2019](https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original) | [Thumbnail for version as of 19:38, 6 March 2019](https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original) | 1,734 × 1,966 (1.62 MB) | [Raphodon](/wiki/User:Raphodon \"User:Raphodon\") ([talk](/wiki/User_talk:Raphodon \"User talk:Raphodon\") | [contribs](/wiki/Special:Contributions/Raphodon \"Special:Contributions/Raphodon\")) | User created page with UploadWizard |\n\nYou cannot overwrite this file.\n\n## File usage on Commons\n\nThe following page uses this file:\n\n## File usage on other wikis\n\nThe following other wikis use this file:\n\n* Usage on en.wikipedia.org\n  + [Lake Sunapee](https://en.wikipedia.org/wiki/Lake_Sunapee)\n* Usage on en.wikivoyage.org\n  + [Lakes Region (New Hampshire)](https://en.wikivoyage.org/wiki/Lakes_Region_(New_Hampshire))\n* Usage on fr.wikipedia.org\n  + [Liste des phares du New Hampshire](https://fr.wikipedia.org/wiki/Liste_des_phares_du_New_Hampshire)\n* Usage on www.wikidata.org\n  + [Q7351772](https://www.wikidata.org/wiki/Q7351772)\n\nThis file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file. The timestamp is only as accurate as the clock in the camera, and it may be completely wrong.\n\n|  |  |\n| --- | --- |\n| Camera manufacturer | [NIKON CORPORATION](https://en.wikipedia.org/wiki/Special:Search?search=NIKON+CORPORATION) |\n| Camera model | [NIKON D70](https://en.wikipedia.org/wiki/Special:Search?search=NIKON+D70) |\n| Exposure time | 1/800 sec (0.00125) |\n| [F-number](https://en.wikipedia.org/wiki/F-number \"wikipedia:F-number\") | f/7.1 |\n| ISO speed rating | 200 |\n| Date and time of data generation | 17:13, 16 August 2006 |\n| Lens focal length | 185 mm |\n| Orientation | Normal |\n| Horizontal resolution | 240 dpi |\n| Vertical resolution | 240 dpi |\n| Software used | [Adobe Photoshop Elements 4.0 Windows](https://en.wikipedia.org/wiki/Special:Search?search=Adobe+Photoshop+Elements+4.0+Windows) |\n| File change date and time | 10:10, 17 August 2006 |\n| Exposure Program | Normal program |\n| Exif version | 2.21 |\n| Date and time of digitizing | 17:13, 16 August 2006 |\n| APEX shutter speed | 9.643856 |\n| APEX aperture | 5.655638 |\n| APEX exposure bias | 0 |\n| Maximum land aperture | 5.1 APEX (f/5.86) |\n| Metering mode | Pattern |\n| Light source | Unknown |\n| Flash | Flash did not fire |\n| DateTime subseconds | 70 |\n| DateTimeOriginal subseconds | 70 |\n| DateTimeDigitized subseconds | 70 |\n| Color space | sRGB |\n| Sensing method | One-chip color area sensor |\n| File source | Digital still camera |\n| Scene type | A directly photographed image |\n| Custom image processing | Normal process |\n| Exposure mode | Auto exposure |\n| White balance | Auto white balance |\n| Digital zoom ratio | 1 |\n| Focal length in 35 mm film | 277 mm |\n| Scene capture type | Standard |\n| Scene control | None |\n| Contrast | Normal |\n| Saturation | Normal |\n| Sharpness | Normal |\n| Subject distance range | Unknown |\n| Image width | 1,734 px |\n| Image height | 1,966 px |\n| Lens used | 28.0-300.0 mm f/3.5-6.3 |\n| Rating (out of 5) | 0 |\n| Date metadata was last modified | 06:10, 17 August 2006 |\n| [IIM](https://en.wikipedia.org/wiki/IPTC_Information_Interchange_Model \"w:IPTC Information Interchange Model\") version | 2 |"
+  },
+  "download": {
+    "reference_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\download\\reference.png",
+    "sidecar_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\download\\reference.json",
+    "source_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\download\\source.jpg",
+    "metadata": {
+      "schema": "painter_reference_sidecar_v1",
+      "created_at": "2026-12-20T20:12:46Z",
+      "run_id": "20261220-211057-photo-ideas",
+      "theme": "lone lighthouse stormy cliff ocean foam",
+      "source": {
+        "candidate_id": "c001",
+        "title": "File:Loon Lighthouse Sunapee.jpg",
+        "source_page_url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "download_url": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "mime": "image/jpeg",
+        "width": 1734,
+        "height": 1966,
+        "commons_sha1": "710b6cd2770cf1accac0639757d0f827e1951398",
+        "download_content_type": "image/jpeg"
+      },
+      "license": {
+        "allowed": true,
+        "reason": "allowed: public-domain status confirmed by source metadata",
+        "license_id": "pd",
+        "license_name": "Public domain",
+        "license_url": null,
+        "attribution_required": false,
+        "artist": "Josephbrophy",
+        "credit": "Self-photographed",
+        "attribution_line": "Josephbrophy - File:Loon Lighthouse Sunapee.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+        "usage_terms": "Public domain",
+        "copyrighted": false,
+        "restrictions": ""
+      },
+      "attribution": {
+        "required": false,
+        "artist": "Josephbrophy",
+        "credit": "Self-photographed",
+        "line": "Josephbrophy - File:Loon Lighthouse Sunapee.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg"
+      },
+      "selection": {
+        "mode": "vlm",
+        "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+        "attempts": 2,
+        "reason": "c001 is the best fit for the 'lone lighthouse' theme. It features a clear, white lighthouse as a distinct focal point with a strong silhouette. The rocky base and surrounding water provide excellent opportunities for exploring texture and tonal contrast in an oil study, while the composition remains uncluttered and manageable for a painter.",
+        "scores": {
+          "clarity": 5,
+          "composition": 4,
+          "contrast": 4,
+          "painting_feasibility": 5
+        },
+        "prompt_path": "selection_prompt.txt"
+      },
+      "files": {
+        "source_download": {
+          "path": "source.jpg",
+          "bytes": 1694032,
+          "sha256": "64a0aa4a2758a48bd92bda8263f2e2ec26b3325b47990e5d3ac000c4bd220c31",
+          "sha1": "710b6cd2770cf1accac0639757d0f827e1951398",
+          "sha1_matches_commons": true
+        },
+        "reference_png": {
+          "path": "reference.png",
+          "width": 1734,
+          "height": 1966,
+          "bytes": 3634901,
+          "sha256": "6abad21536b537b06fe44d3233733b4b9d08e69a363f31a26bb4acacd89fe668"
+        }
+      },
+      "preparation": {
+        "source_format": "JPEG",
+        "source_mode": "RGB",
+        "source_size": [
+          1734,
+          1966
+        ],
+        "exif_orientation": 1,
+        "operations": [
+          "verified and fully decoded original with Pillow",
+          "no EXIF rotation needed",
+          "converted to RGB",
+          "saved lossless RGB PNG for Hydrogen Brush"
+        ],
+        "width": 1734,
+        "height": 1966
+      }
+    }
+  },
+  "paint": {
+    "entry_point": "python -m painter_pipeline.oil_live_runner",
+    "based_on": "examples.oil_from_blank",
+    "max_side": 1600,
+    "preview_fps": 10.0,
+    "preview_max_side": 720,
+    "container_command": [
+      "python",
+      "-m",
+      "painter_pipeline.oil_live_runner",
+      "/workspace/runs/20261220-211057-photo-ideas/download/reference.png",
+      "/workspace/runs/20261220-211057-photo-ideas/hydrogen",
+      "--push",
+      "0.28",
+      "--elasticity",
+      "0.75",
+      "--max-side",
+      "1600",
+      "--preview-fps",
+      "10",
+      "--preview-max-side",
+      "720",
+      "--preview-capture-every",
+      "8",
+      "--preview-quality",
+      "82"
+    ],
+    "docker_command": "\"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.EXE\" run --rm --name painter-loop-a0a66bc243c5 --volume C:\\Users\\mehdi\\Desktop\\Painter:/workspace --workdir /workspace/hydrogen-brush-public --env PYTHONPATH=/workspace/src painter-hydrogen-brush:local python -m painter_pipeline.oil_live_runner /workspace/runs/20261220-211057-photo-ideas/download/reference.png /workspace/runs/20261220-211057-photo-ideas/hydrogen --push 0.28 --elasticity 0.75 --max-side 1600 --preview-fps 10 --preview-max-side 720 --preview-capture-every 8 --preview-quality 82",
+    "exit_code": 0,
+    "duration_s": 326.079,
+    "output_dir": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen",
+    "outputs": {
+      "oil_png": {
+        "path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen\\oil.png",
+        "relative_path": "hydrogen/oil.png",
+        "bytes": 2270175,
+        "sha256": "a3c1a3f7a9b2c4f85f00974402cc3f7786d14a84e72f441de253ade9a0a5b687",
+        "width": 1411,
+        "height": 1600,
+        "mode": "RGB",
+        "format": "PNG"
+      },
+      "oil_ora": {
+        "path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen\\oil.ora",
+        "relative_path": "hydrogen/oil.ora",
+        "bytes": 32319497,
+        "sha256": "e0e3cedc89f19fce1f73a5bc19dd48eb6ce432c7d3c35047209f36d534ad6489"
+      },
+      "stats_json": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen\\stats.json",
+      "pass_images": [
+        "hydrogen/pass_12.png",
+        "hydrogen/pass_22.6667.png",
+        "hydrogen/pass_4.png",
+        "hydrogen/pass_45.3333.png",
+        "hydrogen/pass_6.6667.png",
+        "hydrogen/pass_93.3333.png"
+      ],
+      "stdout_log": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\paint_stdout.log"
+    },
+    "final_pass": {
+      "size": 4.0,
+      "push": 0.28,
+      "elasticity": 0.75,
+      "brush": "oil_impasto",
+      "paths": 8267,
+      "keep": false,
+      "seconds": 317.87720639600593,
+      "rgb_mae": 4.697269223954642,
+      "deltaE76": 2.435962438583374,
+      "lightness_mae": 1.939232587814331,
+      "edge_f1": 0.7330920453247131,
+      "direction_error": 0.13091091811656952,
+      "texture_mae": 0.7878830432891846
+    },
+    "pass_count": 17,
+    "stdout_tail": [
+      "12.0 1 3719 True 6.453782630522088",
+      "12.0 2 3446 False 6.45378277817151",
+      "6.6667 0 6933 True 5.4054649480274035",
+      "6.6667 1 6288 True 5.100739723600284",
+      "6.6667 2 4716 True 5.033341011103237",
+      "4.0 0 8267 True 4.697262727380108",
+      "4.0 1 8267 False 4.697269223954642",
+      "{\"source_size\": [1734, 1966], \"output_size\": [1411, 1600], \"max_side\": 1600, \"scale\": 1.7777777777777777, \"passes\": [{\"diameter\": 93.3333, \"budget\": 400, \"rounds\": 3, \"brush\": \"oil_flat\", \"layer\": \"01 ground\"}, {\"diameter\": 45.3333, \"budget\": 1067, \"rounds\": 3, \"brush\": \"oil_flat\", \"layer\": \"01 ground\"}, {\"diameter\": 22.6667, \"budget\": 2200, \"rounds\": 3, \"brush\": \"oil_flat\", \"layer\": \"02 form\"}, {\"diameter\": 12.0, \"budget\": 4800, \"rounds\": 3, \"brush\": \"oil_flat\", \"layer\": \"02 form\"}, {\"diameter\": 6.6667, \"budget\": 6933, \"rounds\": 3, \"brush\": \"oil_flat\", \"layer\": \"03 detail\"}, {\"diameter\": 4.0, \"budget\": 8267, \"rounds\": 3, \"brush\": \"oil_impasto\", \"layer\": \"04 accents\"}]}"
+    ],
+    "runner_summary": {
+      "source_size": [
+        1734,
+        1966
+      ],
+      "output_size": [
+        1411,
+        1600
+      ],
+      "max_side": 1600,
+      "scale": 1.7777777777777777,
+      "passes": [
+        {
+          "diameter": 93.3333,
+          "budget": 400,
+          "rounds": 3,
+          "brush": "oil_flat",
+          "layer": "01 ground"
+        },
+        {
+          "diameter": 45.3333,
+          "budget": 1067,
+          "rounds": 3,
+          "brush": "oil_flat",
+          "layer": "01 ground"
+        },
+        {
+          "diameter": 22.6667,
+          "budget": 2200,
+          "rounds": 3,
+          "brush": "oil_flat",
+          "layer": "02 form"
+        },
+        {
+          "diameter": 12.0,
+          "budget": 4800,
+          "rounds": 3,
+          "brush": "oil_flat",
+          "layer": "02 form"
+        },
+        {
+          "diameter": 6.6667,
+          "budget": 6933,
+          "rounds": 3,
+          "brush": "oil_flat",
+          "layer": "03 detail"
+        },
+        {
+          "diameter": 4.0,
+          "budget": 8267,
+          "rounds": 3,
+          "brush": "oil_impasto",
+          "layer": "04 accents"
+        }
+      ]
+    }
+  },
+  "final_export": {
+    "schema": "painter_final_export_v1",
+    "created_at": "2026-12-20T20:18:12Z",
+    "path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\final.png",
+    "relative_path": "final.png",
+    "source_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen\\oil.png",
+    "source_format": "PNG",
+    "method": "copied_png",
+    "converted": false,
+    "bytes": 2270175,
+    "sha256": "a3c1a3f7a9b2c4f85f00974402cc3f7786d14a84e72f441de253ade9a0a5b687",
+    "width": 1411,
+    "height": 1600,
+    "mode": "RGB",
+    "project_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen\\oil.ora"
+  },
+  "artifacts": {
+    "run_dir": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas",
+    "run_log": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\run.log",
+    "events_jsonl": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\events.jsonl",
+    "search_results": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\search_results.json",
+    "candidates": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\candidates.json",
+    "selection_prompt": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\selection_prompt.txt",
+    "selection": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\selection.json",
+    "sidecar": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\download\\reference.json",
+    "reference_png": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\download\\reference.png",
+    "painted_png": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen\\oil.png",
+    "painted_ora": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\hydrogen\\oil.ora",
+    "final_png": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\final.png",
+    "live_html": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\live.html",
+    "live_png": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\live.png",
+    "live_jpg": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\live.jpg",
+    "result_json": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\result.json",
+    "ideas": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\ideas.json",
+    "idea_selection": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\idea_selection.json",
+    "ideas_prompt": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\ideas_prompt.txt"
+  },
+  "live_view": {
+    "mode": "localhost_sse_partial_update",
+    "poll_s": 0.12,
+    "max_side": 1600,
+    "preview_fps": 10.0,
+    "preview_max_side": 720,
+    "preview_capture_every": 8
+  },
+  "completed_at": "2026-12-20T20:18:12Z"
+}

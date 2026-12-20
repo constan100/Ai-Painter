@@ -1,0 +1,384 @@
+{
+  "schema": "painter_loop_result_v1",
+  "status": "completed",
+  "run_id": "20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset",
+  "theme": "a lighthouse on a rocky coast at sunset",
+  "started_at": "2026-12-20T18:16:56Z",
+  "selection_mode_requested": "vlm",
+  "hydrogen_repo": {
+    "path": "C:\\Users\\mehdi\\Desktop\\Painter\\hydrogen-brush-public",
+    "commit": "df505643b4f69a1bb475aa829e673706a04aea34",
+    "working_tree_clean": true,
+    "status_porcelain": null
+  },
+  "search": {
+    "tool": "searxng_web_search",
+    "server_info": {
+      "name": "ihor-sokoliuk/mcp-searxng",
+      "version": "2.14.0"
+    },
+    "protocol_version": "2024-11-05",
+    "command": [
+      "node",
+      "C:\\Users\\mehdi\\Desktop\\Painter\\.tools\\mcp-searxng\\node_modules\\mcp-searxng\\dist\\cli.js"
+    ],
+    "searxng_url": "http://localhost:8080",
+    "available_tools": [
+      "searxng_web_search",
+      "searxng_search_suggestions",
+      "searxng_instance_info",
+      "web_url_read",
+      "reverse_image_search"
+    ],
+    "fetch_tool": "web_url_read"
+  },
+  "filter": {
+    "discovered": 10,
+    "approved": 7,
+    "rejected": 3,
+    "rejection_reason_counts": {
+      "license: rejected: share-alike license disabled by policy (CC BY-SA 4.0)": 1,
+      "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)": 2
+    }
+  },
+  "selection": {
+    "mode": "vlm",
+    "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    "attempts": 1,
+    "chosen_id": "c003",
+    "chosen_url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+    "license": {
+      "allowed": true,
+      "reason": "allowed: public-domain status confirmed by source metadata",
+      "license_id": "pd",
+      "license_name": "Public domain",
+      "license_url": null,
+      "attribution_required": false,
+      "artist": "United States Coast Guard, photographer not specified",
+      "credit": "Photo page, U.S. Coast Guard Picture description page, U.S. Coast Guard",
+      "attribution_line": "United States Coast Guard, photographer not specified - File:USCG Tillamook Rock Lighthouse.jpg - Public domain - https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+      "usage_terms": "Public domain",
+      "copyrighted": false,
+      "restrictions": ""
+    },
+    "reason": "This candidate is the quintessential 'lighthouse on a rocky coast' study. It features a clear, iconic silhouette of the Tillamook Rock Lighthouse perched on a dramatic rock formation. The contrast between the dark, textured rocks and the white, frothy waves provides excellent tonal variety, making it highly manageable and rewarding for an oil painting study.",
+    "scores": {
+      "clarity": 5,
+      "composition": 5,
+      "contrast": 4,
+      "painting_feasibility": 5
+    },
+    "watermark_or_overlay_risk": false,
+    "raw_choice": {
+      "chosen_id": "c003",
+      "chosen_url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+      "license": {
+        "id": "pd",
+        "name": "Public domain"
+      },
+      "reason": "This candidate is the quintessential 'lighthouse on a rocky coast' study. It features a clear, iconic silhouette of the Tillamook Rock Lighthouse perched on a dramatic rock formation. The contrast between the dark, textured rocks and the white, frothy waves provides excellent tonal variety, making it highly manageable and rewarding for an oil painting study.",
+      "scores": {
+        "clarity": 5,
+        "composition": 5,
+        "contrast": 4,
+        "painting_feasibility": 5
+      },
+      "watermark_or_overlay_risk": false,
+      "rejected": [
+        {
+          "id": "c010",
+          "reason": "More of a garden and house view than a coastal lighthouse scene."
+        },
+        {
+          "id": "c009",
+          "reason": "Features a lighthouse-style house, but lacks the dramatic rocky coast feel."
+        },
+        {
+          "id": "c004",
+          "reason": "The long pier is a strong element, but slightly distracts from the 'rocky coast' theme."
+        },
+        {
+          "id": "c006",
+          "reason": "Great for waves, but the lighthouse is less central than in c003."
+        },
+        {
+          "id": "c005",
+          "reason": "A good alternative, but c003 offers more dramatic water movement and texture."
+        }
+      ]
+    },
+    "prompt_path": "selection_prompt.txt",
+    "attached_images": [
+      {
+        "candidate_id": "c010",
+        "prepared_path": "thumbs\\c010.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Currituck_Lighthouse_View.jpg/500px-Currituck_Lighthouse_View.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "5c523324d429d22dcea85e86ea8a9f1f1f0d86b5ccf66139b27b3edea6b76667"
+      },
+      {
+        "candidate_id": "c009",
+        "prepared_path": "thumbs\\c009.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg/500px-Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "4d8306d810a7eaffbb207792e051e2270441373aeb0db981b83daf68627f22c7"
+      },
+      {
+        "candidate_id": "c004",
+        "prepared_path": "thumbs\\c004.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Lighthouse_sunset_-_panoramio.jpg/500px-Lighthouse_sunset_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "c2cb71b8f337e207234ed770d303b0d5309c621de0f60cea86e41c113712507e"
+      },
+      {
+        "candidate_id": "c006",
+        "prepared_path": "thumbs\\c006.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Lighthouse_overlooking_the_waves_%28Unsplash%29.jpg/500px-Lighthouse_overlooking_the_waves_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "d95ac6db1450f13eae56959648a73d3883dafc4fed59a2c1d4ae38bf4a211efb"
+      },
+      {
+        "candidate_id": "c003",
+        "prepared_path": "thumbs\\c003.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/USCG_Tillamook_Rock_Lighthouse.jpg/500px-USCG_Tillamook_Rock_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "14d118432f812ee6688df96669b99e8e5617add05f19e011eecb1b3356766e45"
+      },
+      {
+        "candidate_id": "c005",
+        "prepared_path": "thumbs\\c005.jpg",
+        "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Lighthouse_on_the_Rock.jpg/500px-Lighthouse_on_the_Rock.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sha256": "52eb9886f774153d9054e6b87e7afe9b1987fb0c13889c824cae9d00760bdd28"
+      }
+    ]
+  },
+  "chosen": {
+    "candidate_id": "c003",
+    "title": "File:USCG Tillamook Rock Lighthouse.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+    "license": {
+      "allowed": true,
+      "reason": "allowed: public-domain status confirmed by source metadata",
+      "license_id": "pd",
+      "license_name": "Public domain",
+      "license_url": null,
+      "attribution_required": false,
+      "artist": "United States Coast Guard, photographer not specified",
+      "credit": "Photo page, U.S. Coast Guard Picture description page, U.S. Coast Guard",
+      "attribution_line": "United States Coast Guard, photographer not specified - File:USCG Tillamook Rock Lighthouse.jpg - Public domain - https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+      "usage_terms": "Public domain",
+      "copyrighted": false,
+      "restrictions": ""
+    },
+    "rationale": "This candidate is the quintessential 'lighthouse on a rocky coast' study. It features a clear, iconic silhouette of the Tillamook Rock Lighthouse perched on a dramatic rock formation. The contrast between the dark, textured rocks and the white, frothy waves provides excellent tonal variety, making it highly manageable and rewarding for an oil painting study.",
+    "selection_mode": "vlm",
+    "selection_model": "gemma4-12b-qat-uncensored-hauhaucs-balanced"
+  },
+  "fetch_evidence": {
+    "schema": "painter_fetch_evidence_v2",
+    "created_at": "2026-12-20T18:17:21Z",
+    "url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+    "ok": true,
+    "attempts": [
+      {
+        "name": "configured-fetch-mcp",
+        "ok": true,
+        "command": [
+          "uvx",
+          "mcp-server-fetch"
+        ],
+        "server_info": {
+          "name": "mcp-fetch",
+          "version": "2026.12.18"
+        },
+        "tool": "fetch",
+        "characters": 6223,
+        "expected_license_name_visible": true
+      }
+    ],
+    "primary": "configured-fetch-mcp",
+    "tool": "fetch",
+    "command": [
+      "uvx",
+      "mcp-server-fetch"
+    ],
+    "server_info": {
+      "name": "mcp-fetch",
+      "version": "2026.12.18"
+    },
+    "characters": 6223,
+    "expected_license_name_visible": true,
+    "raw_text": "Contents of https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg:\n# File:USCG Tillamook Rock Lighthouse.jpg - Wikimedia Commons\n\nJump to content\n\nSearch\n\n# File:USCG Tillamook Rock Lighthouse.jpg\n\nFrom Wikimedia Commons, the free media repository\n\nSize of this preview: 960 × 720 pixels. Other resolutions: 330 × 248 pixels | 1,280 × 960 pixels | 2,304 × 1,728 pixels.\n\nOriginal file (2,304 × 1,728 pixels, file size: 984 KB, MIME type: image/jpeg)\n\nFile information\n\nStructured data\n\n## Captions\n\n### Captions\n\nAdd a one-line explanation of what this file represents\n\n|  |\n| --- |\n| This is an image of a place or building that is listed on the National Register of Historic Places in the United States of America. Its reference number is 81000480 (Wikidata). |\n\n|  |  |\n| --- | --- |\n| DescriptionUSCG Tillamook Rock Lighthouse.jpg | English: Tillamook Rock Lighthouse. An abandoned lighthouse near Tillamook Rock, Oregon, USA. |\n| Date | Not specified |\n| Source | Photo page, U.S. Coast Guard Picture description page, U.S. Coast Guard |\n| Author | United States Coast Guard, photographer not specified |\n| Permission (Reusing this file) | |  | | --- | | Public domainPublic domainfalsefalse |  |  | | --- | | This image or file is a work of a United States Coast Guard service personnel or employee, taken or made as part of that person's official duties. As a work of the U.S. federal government, the image or file is in the public domain (17 U.S.C. § 101 and § 105, USCG main privacy policy and specific privacy policy for its imagery server).  العربية ∙ English ∙ italiano ∙ 日本語 ∙ македонски ∙ മലയാളം ∙ русский ∙ sicilianu ∙ Türkçe ∙ українська ∙ Tiếng Việt ∙ 中文 ∙ +/− | |\n\n|  |  |  |  |\n| --- | --- | --- | --- |\n| Object location | 45° 56′ 14′′ N, 124° 01′ 09′′ W | View this and other nearby images on: OpenStreetMap | 45.937222; -124.019167 |\n\n## File history\n\nClick on a date/time to view the file as it appeared at that time.\n\n| Date/Time | Thumbnail | Dimensions | User | Comment |\n| --- | --- | --- | --- | --- |\n| current | 04:10, 29 January 2008 | 2,304 × 1,728 (984 KB) | DanMS (talk | contribs) | {{Information |Description = {{en|Tillamook Rock Lighthouse. An abandoned lighthouse near Tillamook Rock, Oregon, USA.}} |Source = [http://www.uscg.mil/d13/units/gruastoria/photos/CapeD/cd\\_tillamook\\_rock\\_light\\_3.JPG Photo page, U.S. Coast Guard |\n\nYou cannot overwrite this file.\n\n## File usage on Commons\n\nThe following page uses this file:\n\n* Category:Tillamook Rock Lighthouse\n\n## File usage on other wikis\n\nThe following other wikis use this file:\n\n* Usage on de.wikipedia.org\n\n  + Liste der Einträge im National Register of Historic Places im Clatsop County\n  + Seaside (Oregon)\n* Usage on en.wikipedia.org\n\n  + Oregon Coast\n  + List of lighthouses in Oregon\n  + Tillamook Rock Light\n  + National Register of Historic Places listings in Clatsop County, Oregon\n* Usage on es.wikipedia.org\n\n  + Costa de Oregón\n* Usage on fr.wikipedia.org\n\n  + Phare de Tillamook Rock\n* Usage on ko.wikipedia.org\n\n  + 오리건 해안\n* Usage on www.wikidata.org\n\n  + Q7802250\n\n## Metadata\n\nThis file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file. The timestamp is only as accurate as the clock in the camera, and it may be completely wrong.\n\n|  |  |\n| --- | --- |\n| Camera manufacturer | EASTMAN KODAK COMPANY |\n| Camera model | KODAK DX6490 ZOOM DIGITAL CAMERA |\n| Exposure time | 1/500 sec (0.002) |\n| F-number | f/4.5 |\n| Date and time of data generation | 17:30, 14 June 2007 |\n| Lens focal length | 21.2 mm |\n| Orientation | Normal |\n| Horizontal resolution | 230 dpi |\n| Vertical resolution | 230 dpi |\n| Y and C positioning | Centered |\n| Exposure Program | Normal program |\n| Exif version | 2.2 |\n| Date and time of digitizing | 17:30, 14 June 2007 |\n| APEX shutter speed | 9 |\n| APEX aperture | 4.3 |\n| APEX exposure bias | 0 |\n| Maximum land aperture | 3.4 APEX (f/3.25) |\n| Metering mode | Pattern |\n| Light source | Unknown |\n| Flash | Flash did not fire, compulsory flash suppression |\n| Color space | sRGB |\n| Exposure index | 80 |\n| Sensing method | One-chip color area sensor |\n| Custom image processing | Normal process |\n| Exposure mode | Auto exposure |\n| White balance | Auto white balance |\n| Digital zoom ratio | 0 |\n| Focal length in 35 mm film | 128 mm |\n| Scene capture type | Standard |\n| Contrast | Normal |\n| Saturation | Normal |\n| Sharpness | Normal |\n| Subject distance range | Unknown |\n\n## Structured data\n\n### Items portrayed in this file\n\n#### depicts\n\n#### Tillamook Rock Light\n\n#### copyright status\n\n#### public domain\n\napplies to jurisdiction: United States\n\ndetermination method or standard: work of the federal government of the United States\n\n#### captured with\n\n#### Kodak EasyShare DX6490\n\n#### coordinates of depicted place\n\n#### 45°56'13.999\"N, 124°1'9.001\"W\n\n#### location of creation\n\n#### Clatsop County\n\n#### exposure time\n\n#### 0.002 second\n\n#### f-number\n\n#### 4.5\n\n#### focal length\n\n#### 21.2 millimetre\n\n#### media type\n\n#### image/jpeg\n\nRetrieved from \"https://commons.wikimedia.org/w/index.php?title=File:USCG\\_Tillamook\\_Rock\\_Lighthouse.jpg&oldid=1065557911\"\n\nCategory:\n\n* Tillamook Rock Lighthouse\n\nHidden categories:\n\n* National Register of Historic Places with known IDs\n* PD US Coast Guard\n* JotaCartasTestTemp2\n* Taken with Kodak EasyShare DX6490\n\n* This page was last edited on 3 August 2025, at 12:41.\n* Files are available under licenses specified on their description page. All structured data from the file namespace is available under the Creative Commons CC0 License; all unstructured text is available under the Creative Commons Attribution-ShareAlike License; additional terms may apply. By using this site, you agree to the Terms of Use and the Privacy Policy.\n\n* Privacy policy\n* About Wikimedia Commons\n* Disclaimers\n* Legal & safety contacts\n* Code of Conduct\n* Developers\n* Statistics\n* Cookie statement\n* Mobile view\n\nFile:USCG Tillamook Rock Lighthouse.jpg\n\nAdd topic"
+  },
+  "download": {
+    "reference_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\download\\reference.png",
+    "sidecar_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\download\\reference.json",
+    "source_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\download\\source.jpg",
+    "metadata": {
+      "schema": "painter_reference_sidecar_v1",
+      "created_at": "2026-12-20T18:17:28Z",
+      "run_id": "20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset",
+      "theme": "a lighthouse on a rocky coast at sunset",
+      "source": {
+        "candidate_id": "c003",
+        "title": "File:USCG Tillamook Rock Lighthouse.jpg",
+        "source_page_url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/USCG_Tillamook_Rock_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "download_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/USCG_Tillamook_Rock_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "mime": "image/jpeg",
+        "width": 2304,
+        "height": 1728,
+        "commons_sha1": "66174f08dd7bf6a2b8ead3a80d54f39f5bd178af",
+        "download_content_type": "image/jpeg"
+      },
+      "license": {
+        "allowed": true,
+        "reason": "allowed: public-domain status confirmed by source metadata",
+        "license_id": "pd",
+        "license_name": "Public domain",
+        "license_url": null,
+        "attribution_required": false,
+        "artist": "United States Coast Guard, photographer not specified",
+        "credit": "Photo page, U.S. Coast Guard Picture description page, U.S. Coast Guard",
+        "attribution_line": "United States Coast Guard, photographer not specified - File:USCG Tillamook Rock Lighthouse.jpg - Public domain - https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+        "usage_terms": "Public domain",
+        "copyrighted": false,
+        "restrictions": ""
+      },
+      "attribution": {
+        "required": false,
+        "artist": "United States Coast Guard, photographer not specified",
+        "credit": "Photo page, U.S. Coast Guard Picture description page, U.S. Coast Guard",
+        "line": "United States Coast Guard, photographer not specified - File:USCG Tillamook Rock Lighthouse.jpg - Public domain - https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg"
+      },
+      "selection": {
+        "mode": "vlm",
+        "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+        "attempts": 1,
+        "reason": "This candidate is the quintessential 'lighthouse on a rocky coast' study. It features a clear, iconic silhouette of the Tillamook Rock Lighthouse perched on a dramatic rock formation. The contrast between the dark, textured rocks and the white, frothy waves provides excellent tonal variety, making it highly manageable and rewarding for an oil painting study.",
+        "scores": {
+          "clarity": 5,
+          "composition": 5,
+          "contrast": 4,
+          "painting_feasibility": 5
+        },
+        "prompt_path": "selection_prompt.txt"
+      },
+      "files": {
+        "source_download": {
+          "path": "source.jpg",
+          "bytes": 1007116,
+          "sha256": "2ee9059843a6b3e2311a6ce040dd83a652ae31a19662f3536c402b4169abe9e1",
+          "sha1": "66174f08dd7bf6a2b8ead3a80d54f39f5bd178af",
+          "sha1_matches_commons": true
+        },
+        "reference_png": {
+          "path": "reference.png",
+          "width": 2304,
+          "height": 1728,
+          "bytes": 5630346,
+          "sha256": "dc296633cff603d5140d21c16b958260ed31ed054daae55365e857e721793fcd"
+        }
+      },
+      "preparation": {
+        "source_format": "JPEG",
+        "source_mode": "RGB",
+        "source_size": [
+          2304,
+          1728
+        ],
+        "exif_orientation": 1,
+        "operations": [
+          "verified and fully decoded original with Pillow",
+          "no EXIF rotation needed",
+          "converted to RGB",
+          "saved lossless RGB PNG for Hydrogen Brush"
+        ],
+        "width": 2304,
+        "height": 1728
+      }
+    }
+  },
+  "paint": {
+    "entry_point": "python -m examples.oil_from_blank",
+    "container_command": [
+      "python",
+      "-m",
+      "examples.oil_from_blank",
+      "/workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/download/reference.png",
+      "/workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/hydrogen",
+      "--push",
+      "0.28",
+      "--elasticity",
+      "0.75"
+    ],
+    "docker_command": "\"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.EXE\" run --rm --name painter-loop-fd7cd97d3c56 --volume C:\\Users\\mehdi\\Desktop\\Painter:/workspace --workdir /workspace/hydrogen-brush-public painter-hydrogen-brush:local python -m examples.oil_from_blank /workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/download/reference.png /workspace/runs/20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset/hydrogen --push 0.28 --elasticity 0.75",
+    "exit_code": 0,
+    "duration_s": 86.859,
+    "output_dir": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\hydrogen",
+    "outputs": {
+      "oil_png": {
+        "path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\hydrogen\\oil.png",
+        "relative_path": "hydrogen/oil.png",
+        "bytes": 811597,
+        "sha256": "08744af51fa4b6fa6bd56ee0e6239c4cac2ff2b21dd6ed20ac3c3b704ad7794b",
+        "width": 900,
+        "height": 675,
+        "mode": "RGB",
+        "format": "PNG"
+      },
+      "oil_ora": {
+        "path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\hydrogen\\oil.ora",
+        "relative_path": "hydrogen/oil.ora",
+        "bytes": 11212493,
+        "sha256": "cfd83ae5c2943e4f259576e78770e90fa6a69086db8c5bd2e4dafa987cf9239c"
+      },
+      "stats_json": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\hydrogen\\stats.json",
+      "pass_images": [
+        "hydrogen/pass_17.png",
+        "hydrogen/pass_3.png",
+        "hydrogen/pass_34.png",
+        "hydrogen/pass_5.png",
+        "hydrogen/pass_70.png",
+        "hydrogen/pass_9.png"
+      ],
+      "stdout_log": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\paint_stdout.log"
+    },
+    "final_pass": {
+      "size": 3,
+      "push": 0.28,
+      "elasticity": 0.75,
+      "brush": "oil_impasto",
+      "paths": 6200,
+      "keep": false,
+      "seconds": 83.05039824699634,
+      "rgb_mae": 9.361406858710563,
+      "deltaE76": 4.412695407867432,
+      "lightness_mae": 3.6335790157318115,
+      "edge_f1": 0.8431484274501957,
+      "direction_error": 0.16200187802314758,
+      "texture_mae": 3.1012024879455566
+    },
+    "pass_count": 17,
+    "stdout_tail": [
+      "9 0 3205 True 12.56599231824417",
+      "9 1 2338 True 12.228648010973936",
+      "9 2 2202 True 12.161643347050754",
+      "5 0 5200 True 10.526666117969821",
+      "5 1 5140 True 10.15039231824417",
+      "5 2 4331 True 10.095567626886146",
+      "3 0 6200 True 9.361401371742112",
+      "3 1 6200 False 9.361406858710563"
+    ]
+  },
+  "artifacts": {
+    "run_dir": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset",
+    "run_log": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\run.log",
+    "events_jsonl": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\events.jsonl",
+    "search_results": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\search_results.json",
+    "candidates": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\candidates.json",
+    "selection_prompt": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\selection_prompt.txt",
+    "selection": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\selection.json",
+    "sidecar": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\download\\reference.json",
+    "reference_png": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\download\\reference.png",
+    "painted_png": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\hydrogen\\oil.png",
+    "painted_ora": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\hydrogen\\oil.ora",
+    "result_json": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-191656-a-lighthouse-on-a-rocky-coast-at-sunset\\result.json"
+  },
+  "completed_at": "2026-12-20T18:18:55Z"
+}

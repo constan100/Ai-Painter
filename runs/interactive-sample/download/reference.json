@@ -1,0 +1,84 @@
+{
+  "schema": "painter_reference_sidecar_v1",
+  "created_at": "2026-12-20T19:15:03Z",
+  "run_id": "20261220-201245-photo-ideas",
+  "theme": "rustic wooden rowboat misty lake sunrise",
+  "source": {
+    "candidate_id": "c007",
+    "title": "File:Mystic sunrise at Lake Šobec.jpg",
+    "source_page_url": "https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "mime": "image/jpeg",
+    "width": 7360,
+    "height": 4912,
+    "commons_sha1": "4a100b6b4091513ebeeae4e801376f0878c87e62",
+    "download_content_type": "image/jpeg"
+  },
+  "license": {
+    "allowed": true,
+    "reason": "allowed: CC BY requires attribution",
+    "license_id": "cc-by-4.0",
+    "license_name": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "attribution_required": true,
+    "artist": "Dreamy Pixel",
+    "credit": "https://dreamypixel.com/gallery-of-free-photograhs-images/",
+    "attribution_line": "Dreamy Pixel - File:Mystic sunrise at Lake Šobec.jpg - CC BY 4.0 - https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+    "usage_terms": "Creative Commons Attribution 4.0",
+    "copyrighted": true,
+    "restrictions": ""
+  },
+  "attribution": {
+    "required": true,
+    "artist": "Dreamy Pixel",
+    "credit": "https://dreamypixel.com/gallery-of-free-photograhs-images/",
+    "line": "Dreamy Pixel - File:Mystic sunrise at Lake Šobec.jpg - CC BY 4.0 - https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg"
+  },
+  "selection": {
+    "mode": "vlm",
+    "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    "attempts": 2,
+    "reason": "c007 perfectly captures the 'misty' and 'sunrise' aspects of the theme. The silhouettes of the trees provide strong vertical elements, and the reflection in the water creates a clear focal point. Its atmospheric quality makes it an ideal subject for an oil painting study, balancing manageable shapes with evocative lighting.",
+    "scores": {
+      "clarity": 4,
+      "composition": 4,
+      "contrast": 4,
+      "painting_feasibility": 4
+    },
+    "prompt_path": "selection_prompt.txt"
+  },
+  "files": {
+    "source_download": {
+      "path": "source.jpg",
+      "bytes": 6013563,
+      "sha256": "97a8cf761317f795540d21c8cb59c5f99b274c21e51ac1f84c10a03fd3fe1b58",
+      "sha1": "4a100b6b4091513ebeeae4e801376f0878c87e62",
+      "sha1_matches_commons": true
+    },
+    "reference_png": {
+      "path": "reference.png",
+      "width": 7360,
+      "height": 4912,
+      "bytes": 36492217,
+      "sha256": "314492560e0bb69c250be8cb7913086d4fd480cfd737470e461f8bda0549afa6"
+    }
+  },
+  "preparation": {
+    "source_format": "JPEG",
+    "source_mode": "RGB",
+    "source_size": [
+      7360,
+      4912
+    ],
+    "exif_orientation": 1,
+    "operations": [
+      "verified and fully decoded original with Pillow",
+      "no EXIF rotation needed",
+      "converted to RGB",
+      "saved lossless RGB PNG for Hydrogen Brush"
+    ],
+    "width": 7360,
+    "height": 4912
+  }
+}

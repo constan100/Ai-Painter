@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Weathered Rowboat on Still Water - live painting</title>
+<style>
+:root { color-scheme: dark; --bg: #11161b; --panel: #1b232b; --text: #e8edf2; --muted: #a7b4c0; --accent: #6fd1c2; --line: #33414e; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 22px 24px 34px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+h1 { font-size: 23px; margin: 0; font-weight: 650; }
+.muted { color: var(--muted); }
+.status { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 11px; font-size: 13px; color: var(--accent); }
+.grid { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(360px, 1.45fr); gap: 16px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.card h2 { margin: 1px 0 9px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.image-wrap { min-height: 160px; display: flex; align-items: center; justify-content: center; background: #0c1115; border-radius: 8px; overflow: hidden; }
+.image-wrap img { display: block; max-width: 100%; max-height: 66vh; object-fit: contain; }
+.placeholder { color: var(--muted); padding: 68px 18px; text-align: center; font-size: 15px; }
+.meta { margin: 10px 2px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.stage-note { margin: 8px 2px 0; font-size: 14px; color: var(--accent); }
+.progress-card { margin-top: 16px; }
+pre { margin: 0; max-height: 250px; overflow: auto; white-space: pre-wrap; color: #cfdbe6; font: 13px/1.55 Consolas, monospace; }
+.links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 14px; }
+a { color: var(--accent); }
+.final-box { margin-top: 16px; border-color: #3e786f; }
+.final-path { font: 14px/1.6 Consolas, monospace; overflow-wrap: anywhere; margin: 8px 0; }
+.badge { display: inline-block; background: #174d45; color: #b9f4e9; border-radius: 999px; padding: 5px 11px; margin-right: 8px; }
+@media (max-width: 850px) { .grid { grid-template-columns: 1fr; } main { padding: 15px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Weathered Rowboat on Still Water</h1><div class="meta">run: 20261220-201245-photo-ideas | license: CC BY 4.0</div></div>
+    <div><span class="status">Completed</span><span class="muted">88s</span></div>
+  </header>
+  <div class="grid">
+    <section class="card">
+      <h2>Reference</h2>
+      <div class="image-wrap"><img src="download/reference.png?v=1797794103003733600" alt="download/reference.png"></div>
+    </section>
+    <section class="card">
+      <h2>Current painting</h2>
+      <div class="image-wrap"><img src="final.png?v=1797794190632738000" alt="final.png"></div>
+      <div class="stage-note">Final painting is ready.</div>
+      <div class="meta">https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg</div>
+    </section>
+  </div>
+  <section class="card progress-card">
+    <h2>Progress</h2>
+    <pre>70 0 69 True 28.218724348308374
+70 1 63 True 24.201692241326185
+70 2 36 True 23.076940900967525
+34 0 267 True 19.71524372958649
+34 1 155 True 18.963801688543786
+34 2 111 False 18.963801688543786
+17 0 913 True 16.150878782276454
+17 1 553 True 15.804284833918777
+17 2 412 True 15.639189005977691
+9 0 3024 True 14.115991249152646
+9 1 2558 True 13.850498551796388
+9 2 2506 False 13.850502865594379
+5 0 5200 True 11.818643618660257
+5 1 5200 True 11.493052320207063
+5 2 4505 False 11.493070807912739
+3 0 6200 True 10.460868922166759
+3 1 6179 False 10.460881247303876</pre>
+    <div class="links"><a href="live.png">live.png</a><a href="paint_stdout.log">paint_stdout.log</a><a href="live.html">Reload now</a></div>
+  </section>
+  
+<div class="card final-box">
+  <div><span class="badge">Completed</span><span class="muted">Elapsed 88s</span></div>
+  <h2>Final files</h2>
+  <div class="final-path"><strong>PNG:</strong> <a href="final.png">C:\Users\mehdi\Desktop\Painter\runs\20261220-201245-photo-ideas\final.png</a></div>
+  <div class="final-path"><strong>Project:</strong> <a href="hydrogen/oil.ora">C:\Users\mehdi\Desktop\Painter\runs\20261220-201245-photo-ideas\hydrogen\oil.ora</a></div>
+  <div class="final-path"><strong>Run log:</strong> <a href="run.log">C:\Users\mehdi\Desktop\Painter\runs\20261220-201245-photo-ideas\run.log</a></div>
+  <p class="meta"><strong>Why this image:</strong> c007 perfectly captures the &#x27;misty&#x27; and &#x27;sunrise&#x27; aspects of the theme. The silhouettes of the trees provide strong vertical elements, and the reflection in the water creates a clear focal point. Its atmospheric quality makes it an ideal subject for an oil painting study, balancing manageable shapes with evocative lighting.</p>
+  <div class="links"><a href="final.png">Open final.png</a><a href="result.json">result.json</a><a href="live.html">Reload this page</a></div>
+</div>
+</main>
+</body>
+</html>

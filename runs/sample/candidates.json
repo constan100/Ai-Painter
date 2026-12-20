@@ -1,0 +1,498 @@
+{
+  "schema": "painter_candidates_assessed_v1",
+  "created_at": "2026-12-20T18:16:58Z",
+  "theme": "a lighthouse on a rocky coast at sunset",
+  "policy": {
+    "allow_sharealike": false,
+    "min_short_edge": 800,
+    "min_pixels": 1000000,
+    "min_aspect": 0.6,
+    "max_aspect": 1.8,
+    "allowed_mime_types": [
+      "image/jpeg",
+      "image/png"
+    ]
+  },
+  "approved_ids": [
+    "c010",
+    "c009",
+    "c004",
+    "c006",
+    "c003",
+    "c005",
+    "c008"
+  ],
+  "rejected_ids": [
+    "c001",
+    "c002",
+    "c007"
+  ],
+  "candidates": [
+    {
+      "id": "c001",
+      "title": "File:Lighthouse and Aarhus Ø docklands seen from water Aarhus bay Denmark June sunset 01.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_and_Aarhus_%C3%98_docklands_seen_from_water_Aarhus_bay_Denmark_June_sunset_01.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Lighthouse_and_Aarhus_%C3%98_docklands_seen_from_water_Aarhus_bay_Denmark_June_sunset_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Lighthouse_and_Aarhus_%C3%98_docklands_seen_from_water_Aarhus_bay_Denmark_June_sunset_01.jpg/500px-Lighthouse_and_Aarhus_%C3%98_docklands_seen_from_water_Aarhus_bay_Denmark_June_sunset_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 3872,
+      "height": 2178,
+      "aspect_ratio": 1.7778,
+      "sha1": "0c384735c85e21d55f83481aec3a5ceb8b2b8bb8",
+      "description": "Lighthouse and Aarhus Ø docklands skyline and the wooded coastline of Risskov, seen from a boat on the water in Aarhus bay, near the wooded coast of Risskov, Denmark - a late June sunset. Photo (c) Ciara Ní Riain",
+      "categories": [
+        "Aarhus Ø",
+        "Self-published work",
+        "Sunsets of Aarhus",
+        "June in Aarhus"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 4.0)",
+        "license_id": "cc-by-sa-4.0",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "attribution_required": false,
+        "artist": "Ciara Ní Riain",
+        "credit": "Own work",
+        "attribution_line": "Ciara Ní Riain - File:Lighthouse and Aarhus Ø docklands seen from water Aarhus bay Denmark June sunset 01.jpg - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Lighthouse_and_Aarhus_%C3%98_docklands_seen_from_water_Aarhus_bay_Denmark_June_sunset_01.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 4.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 1: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 0,
+      "heuristic_score": 1.3196,
+      "heuristic_notes": [
+        "resolution 3872x2178",
+        "4 Commons categories"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 4.0)"
+      ]
+    },
+    {
+      "id": "c002",
+      "title": "File:Lighthouse Lighthouse Park.JPG",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_Lighthouse_Park.JPG",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Lighthouse_Lighthouse_Park.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Lighthouse_Lighthouse_Park.JPG/500px-Lighthouse_Lighthouse_Park.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 2048,
+      "height": 1536,
+      "aspect_ratio": 1.3333,
+      "sha1": "470c4d63b9fa11879a4c86efa0a204ad4c390c12",
+      "description": "Lighthouse Park, West Vancouver, British Columbia",
+      "categories": [
+        "GFDL",
+        "Taken with Nikon Coolpix 3200",
+        "CC-BY-SA-2.5,2.0,1.0",
+        "Point Atkinson Lighthouse",
+        "License migration redundant",
+        "Self-published work"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 3.0)",
+        "license_id": "cc-by-sa-3.0",
+        "license_name": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "attribution_required": false,
+        "artist": "Clayoquot",
+        "credit": "Own work",
+        "attribution_line": "Clayoquot - File:Lighthouse Lighthouse Park.JPG - CC BY-SA 3.0 - https://commons.wikimedia.org/wiki/File:Lighthouse_Lighthouse_Park.JPG",
+        "usage_terms": "Creative Commons Attribution-Share Alike 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 2: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 1,
+      "heuristic_score": 1.4642,
+      "heuristic_notes": [
+        "resolution 2048x1536",
+        "6 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)"
+      ]
+    },
+    {
+      "id": "c003",
+      "title": "File:USCG Tillamook Rock Lighthouse.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/USCG_Tillamook_Rock_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/USCG_Tillamook_Rock_Lighthouse.jpg/500px-USCG_Tillamook_Rock_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 2304,
+      "height": 1728,
+      "aspect_ratio": 1.3333,
+      "sha1": "66174f08dd7bf6a2b8ead3a80d54f39f5bd178af",
+      "description": "Tillamook Rock Lighthouse. An abandoned lighthouse near Tillamook Rock, Oregon, USA.",
+      "categories": [
+        "Taken with Kodak EasyShare DX6490",
+        "Tillamook Rock Lighthouse",
+        "PD US Coast Guard",
+        "National Register of Historic Places with known IDs",
+        "JotaCartasTestTemp2"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: public-domain status confirmed by source metadata",
+        "license_id": "pd",
+        "license_name": "Public domain",
+        "license_url": null,
+        "attribution_required": false,
+        "artist": "United States Coast Guard, photographer not specified",
+        "credit": "Photo page, U.S. Coast Guard Picture description page, U.S. Coast Guard",
+        "attribution_line": "United States Coast Guard, photographer not specified - File:USCG Tillamook Rock Lighthouse.jpg - Public domain - https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+        "usage_terms": "Public domain",
+        "copyrighted": false,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 3: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 2,
+      "heuristic_score": 1.4547,
+      "heuristic_notes": [
+        "resolution 2304x1728",
+        "5 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c004",
+      "title": "File:Lighthouse sunset - panoramio.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_sunset_-_panoramio.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Lighthouse_sunset_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Lighthouse_sunset_-_panoramio.jpg/500px-Lighthouse_sunset_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 3456,
+      "height": 3456,
+      "aspect_ratio": 1.0,
+      "sha1": "9e1bab3ec02ccfbea2cc01196ce986ed320fb262",
+      "description": "Lighthouse sunset",
+      "categories": [
+        "Blankenberge",
+        "Panoramio files uploaded by Panoramio upload bot",
+        "Panoramio images reviewed by trusted users",
+        "Photos from Panoramio",
+        "Belgium photographs taken on 2013-07-22",
+        "Media needing category review as of 15 March 2017",
+        "Files with coordinates missing SDC location of creation (51° N, 3° E)"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC BY requires attribution",
+        "license_id": "cc-by-3.0",
+        "license_name": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "attribution_required": true,
+        "artist": "stanley patty",
+        "credit": "https://web.archive.org/web/20161102154735/http://www.panoramio.com/photo/101745736",
+        "attribution_line": "stanley patty - File:Lighthouse sunset - panoramio.jpg - CC BY 3.0 - https://commons.wikimedia.org/wiki/File:Lighthouse_sunset_-_panoramio.jpg",
+        "usage_terms": "Creative Commons Attribution 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 4: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 3,
+      "heuristic_score": 1.4761,
+      "heuristic_notes": [
+        "resolution 3456x3456",
+        "7 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c005",
+      "title": "File:Lighthouse on the Rock.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_on_the_Rock.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/99/Lighthouse_on_the_Rock.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Lighthouse_on_the_Rock.jpg/500px-Lighthouse_on_the_Rock.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 1326,
+      "height": 884,
+      "aspect_ratio": 1.5,
+      "sha1": "bfa8f7332c114823ce463ab0854ab112f6b38073",
+      "description": "Several lighthouses have been on this island over the years. It is now unmanned, but functioning. Storms frequently swept over White Island. One particularly severe gale struck in 1839 when Celia was four years old, washing away henhouses and forcing her father to bring the family's cow into the kitchen. During the storm the brig Pocahontas was wrecked on a nearby sandbar and all aboard perished. The memory of this incident inspired Celia Thaxter's poem, \"The Wreck of the Pocahontas,\" which read, in part: I lit the lamps in the lighthouse tower, For the sun dropped down and the day was dead. They shone like a glorious clustered flower, Ten golden and five red. Like all the demons loosed at last, Whistling and shrieking, wild and wide, The mad wind raged, while strong and fast Rolled in the rising tide. The thick storm seemed to break apart To show us, staggering to her grave, The fated brig. We had no heart To look, for naught could save. <a href=\"http://www.lighthouse.cc/white/history.html\" rel=\"nofollow\">www.lighthouse.cc/white/history.html</a>",
+      "categories": [
+        "Taken with Kodak EasyShare CX7430",
+        "Isles of Shoals Light",
+        "Flickr images uploaded by Flickr upload bot"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC BY requires attribution",
+        "license_id": "cc-by-2.0",
+        "license_name": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "attribution_required": true,
+        "artist": "Nancy",
+        "credit": "Flickr: Lighthouse on the Rock",
+        "attribution_line": "Nancy - File:Lighthouse on the Rock.jpg - CC BY 2.0 - https://commons.wikimedia.org/wiki/File:Lighthouse_on_the_Rock.jpg",
+        "usage_terms": "Creative Commons Attribution 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 5: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 4,
+      "heuristic_score": 1.4492,
+      "heuristic_notes": [
+        "resolution 1326x884",
+        "3 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c006",
+      "title": "File:Lighthouse overlooking the waves (Unsplash).jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_overlooking_the_waves_(Unsplash).jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Lighthouse_overlooking_the_waves_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Lighthouse_overlooking_the_waves_%28Unsplash%29.jpg/500px-Lighthouse_overlooking_the_waves_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 5184,
+      "height": 3456,
+      "aspect_ratio": 1.5,
+      "sha1": "4008960780420390c9e1f74fa3b06a66c033c73e",
+      "description": "Nazaré, Portugal",
+      "categories": [
+        "CC-Zero",
+        "Forte de São Miguel Arcanjo",
+        "Images uploaded by Fæ",
+        "Praia do Norte (Nazaré)",
+        "Images from Unsplash",
+        "Files with coordinates missing SDC location of creation",
+        "Gigantic waves in Nazaré"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC0 public-domain dedication",
+        "license_id": "cc0",
+        "license_name": "CC0",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "attribution_required": false,
+        "artist": "Rob Bye robertbye",
+        "credit": "https://unsplash.com/photos/7bt4ngmSu9Y Image at the Wayback Machine Gallery at the Wayback Machine",
+        "attribution_line": "Rob Bye robertbye - File:Lighthouse overlooking the waves (Unsplash).jpg - CC0 - https://commons.wikimedia.org/wiki/File:Lighthouse_overlooking_the_waves_(Unsplash).jpg",
+        "usage_terms": "Creative Commons Zero, Public Domain Dedication",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 6: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 5,
+      "heuristic_score": 1.4753,
+      "heuristic_notes": [
+        "resolution 5184x3456",
+        "7 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c007",
+      "title": "File:Sunken Rock Lighthouse - St Lawrence River, USA - panoramio.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Sunken_Rock_Lighthouse_-_St_Lawrence_River,_USA_-_panoramio.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Sunken_Rock_Lighthouse_-_St_Lawrence_River%2C_USA_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Sunken_Rock_Lighthouse_-_St_Lawrence_River%2C_USA_-_panoramio.jpg/500px-Sunken_Rock_Lighthouse_-_St_Lawrence_River%2C_USA_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 1159,
+      "height": 1079,
+      "aspect_ratio": 1.0741,
+      "sha1": "3a3bef9e107e3967f435e47621322099aea6e891",
+      "description": "Sunken Rock Lighthouse / St Lawrence River, USA",
+      "categories": [
+        "Sunken Rock Light",
+        "Panoramio files uploaded by Panoramio upload bot",
+        "Panoramio images reviewed by trusted users",
+        "Photos from Panoramio",
+        "Files with coordinates missing SDC location of creation",
+        "United States photographs taken on 2004-04-23",
+        "Photos from Panoramio ID 31742"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 3.0)",
+        "license_id": "cc-by-sa-3.0",
+        "license_name": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "attribution_required": false,
+        "artist": "Sergey Ashmarin",
+        "credit": "https://web.archive.org/web/20161010150657/http://www.panoramio.com/photo/7772437",
+        "attribution_line": "Sergey Ashmarin - File:Sunken Rock Lighthouse - St Lawrence River, USA - panoramio.jpg - CC BY-SA 3.0 - https://commons.wikimedia.org/wiki/File:Sunken_Rock_Lighthouse_-_St_Lawrence_River,_USA_-_panoramio.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 7: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 6,
+      "heuristic_score": 1.2972,
+      "heuristic_notes": [
+        "resolution 1159x1079",
+        "7 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)"
+      ]
+    },
+    {
+      "id": "c008",
+      "title": "File:Lighthouse Sky Landscape.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_Sky_Landscape.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/09/Lighthouse_Sky_Landscape.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Lighthouse_Sky_Landscape.jpg/500px-Lighthouse_Sky_Landscape.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 5371,
+      "height": 3580,
+      "aspect_ratio": 1.5003,
+      "sha1": "ae152c94c633c21a2a61442d489271215890467f",
+      "description": "Lighthouse Sky Landscape",
+      "categories": [
+        "CC-Zero",
+        "Peggy's Point Lighthouse",
+        "Unknown date"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC0 public-domain dedication",
+        "license_id": "cc0",
+        "license_name": "CC0",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "attribution_required": false,
+        "artist": "Holly's Coastal View",
+        "credit": "https://isorepublic.com/photo/lighthouse-sky-landscape/",
+        "attribution_line": "Holly's Coastal View - File:Lighthouse Sky Landscape.jpg - CC0 - https://commons.wikimedia.org/wiki/File:Lighthouse_Sky_Landscape.jpg",
+        "usage_terms": "Creative Commons Zero, Public Domain Dedication",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 8: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 7,
+      "heuristic_score": 1.1317,
+      "heuristic_notes": [
+        "resolution 5371x3580",
+        "3 Commons categories"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c009",
+      "title": "File:Sunset Light on Lighthouse - Flickr - jkirkhart35.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg/500px-Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 1800,
+      "height": 1196,
+      "aspect_ratio": 1.505,
+      "sha1": "4894d4831fc935e89d8dc726d21bd6686bec8f84",
+      "description": "Point San Luis Lighthouse Photos that were taken on 9/1. Special thanks to Paul O'Connor, Kristi Balzer and Bob Canepafor this neat photo opportunity. I was glad to help set up the event too. Sunlight on the side spoke to me. Best seen with black boarder, just click on it once or press l if you have a mac.",
+      "categories": [
+        "San Luis Obispo Lighthouse",
+        "Photographs taken on 2012-09-01",
+        "Flickr images reviewed by FlickreviewR 2",
+        "Flickr files uploaded by Red panda bot",
+        "Photos in Flickr Explore",
+        "Lighthouses at sunset in the United States"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC BY requires attribution",
+        "license_id": "cc-by-2.0",
+        "license_name": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "attribution_required": true,
+        "artist": "Jerry Kirkhart from Los Osos, Calif.",
+        "credit": "Sunset Light on Lighthouse",
+        "attribution_line": "Jerry Kirkhart from Los Osos, Calif. - File:Sunset Light on Lighthouse - Flickr - jkirkhart35.jpg - CC BY 2.0 - https://commons.wikimedia.org/wiki/File:Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg",
+        "usage_terms": "Creative Commons Attribution 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 9: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 8,
+      "heuristic_score": 1.5686,
+      "heuristic_notes": [
+        "resolution 1800x1196",
+        "6 Commons categories",
+        "Flickr license reviewed on Commons"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c010",
+      "title": "File:Currituck Lighthouse View.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Currituck_Lighthouse_View.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Currituck_Lighthouse_View.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Currituck_Lighthouse_View.jpg/500px-Currituck_Lighthouse_View.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 5184,
+      "height": 3456,
+      "aspect_ratio": 1.5,
+      "sha1": "b9ec048b7ca63e0f6c67cbd5eb16415f90801c11",
+      "description": "View from the top of the Currituck Beach Lighthouse of the Whalehead Club Historic House Museum, the restored private residence of northern industrialist and conservationist, Edward C. Knight Jr. and his bride Marie Louise. This is an image of a place or building that is listed on the National Register of Historic Places in the United States of America. Its reference number is 80002817 (Wikidata).",
+      "categories": [
+        "Taken with Canon EOS 7D",
+        "Currituck Beach Lighthouse",
+        "Flickr images uploaded by Flickr upload bot",
+        "National Register of Historic Places with known IDs"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC BY requires attribution",
+        "license_id": "cc-by-2.0",
+        "license_name": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "attribution_required": true,
+        "artist": "Michael Bentley",
+        "credit": "Flickr: View From the Top of Currituck Lighthouse",
+        "attribution_line": "Michael Bentley - File:Currituck Lighthouse View.jpg - CC BY 2.0 - https://commons.wikimedia.org/wiki/File:Currituck_Lighthouse_View.jpg",
+        "usage_terms": "Creative Commons Attribution 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 10: site:commons.wikimedia.org \"File:\" lighthouse rocky coast sunset photograph"
+      ],
+      "first_seen_order": 9,
+      "heuristic_score": 1.67,
+      "heuristic_notes": [
+        "resolution 5184x3456",
+        "4 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    }
+  ]
+}

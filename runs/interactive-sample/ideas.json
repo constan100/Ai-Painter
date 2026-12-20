@@ -1,0 +1,49 @@
+{
+  "schema": "painter_ideas_v1",
+  "created_at": "2026-12-20T19:13:11Z",
+  "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+  "temperature": 0.8,
+  "requested_count": 5,
+  "ideas": [
+    {
+      "number": 1,
+      "title": "Weathered Rowboat on Still Water",
+      "description": "A rustic wooden rowboat with peeling white paint floating on a glassy lake during the early morning mist.",
+      "why_paintable": "Provides a clear focal point, excellent opportunities for water reflections, and a rich variety of textures from wood grain to soft mist.",
+      "difficulty": 2,
+      "search_query": "rustic wooden rowboat misty lake sunrise"
+    },
+    {
+      "number": 2,
+      "title": "Sunlit Cafe Portrait",
+      "description": "A close-up of an elderly man with deep facial wrinkles sitting in a chair, with dappled sunlight filtering through tree leaves onto his face.",
+      "why_paintable": "Features strong chiaroscuro effects, rich skin textures, and a clear emotional focus with distinct highlights and shadows.",
+      "difficulty": 4,
+      "search_query": "elderly man face dappled sunlight portrait"
+    },
+    {
+      "number": 3,
+      "title": "Alpine Peak at Twilight",
+      "description": "A sharp, snow-capped mountain peak rising above a dark pine forest, with a deep purple sky and a warm orange glow on one side of the summit.",
+      "why_paintable": "Offers strong tonal contrast between the dark forest and bright snow, with clear geometric shapes and atmospheric perspective.",
+      "difficulty": 3,
+      "search_query": "snowy mountain peak twilight orange glow"
+    },
+    {
+      "number": 4,
+      "title": "Spiral Stone Staircase",
+      "description": "A top-down bird's-eye view of an ancient stone spiral staircase, showing the repeating pattern of steps and a central pillar.",
+      "why_paintable": "Excellent for practicing linear perspective, geometric repetition, and consistent shading on the underside of each step.",
+      "difficulty": 4,
+      "search_query": "top down spiral stone staircase"
+    },
+    {
+      "number": 5,
+      "title": "Golden Hour Lion Profile",
+      "description": "A side profile of a lion's head, focusing on the thick, textured mane and a single intense eye catching the light.",
+      "why_paintable": "The high contrast between the golden fur and deep shadows makes for a striking silhouette and a rewarding study of fur texture.",
+      "difficulty": 3,
+      "search_query": "lion head profile golden hour light"
+    }
+  ]
+}

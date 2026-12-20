@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stormy Lighthouse on a Jagged Cliff - live painting snapshot</title><style>
+:root { color-scheme: dark; --bg: #11161b; --panel: #1b232b; --text: #e8edf2; --muted: #a7b4c0; --accent: #6fd1c2; --line: #33414e; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; }
+main { max-width: 1580px; margin: 0 auto; padding: 22px 24px 34px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+h1 { font-size: 23px; margin: 0; font-weight: 650; }
+.muted { color: var(--muted); }
+.status { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 11px; font-size: 13px; color: var(--accent); }
+.grid { display: grid; grid-template-columns: minmax(250px, 0.72fr) minmax(420px, 1.55fr); gap: 16px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.card h2 { margin: 1px 0 9px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.image-wrap { min-height: 160px; display: flex; align-items: center; justify-content: center; background: #0c1115; border-radius: 8px; overflow: hidden; }
+.image-wrap > img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; }
+.canvas-wrap { position: relative; display: inline-block; line-height: 0; max-width: 100%; margin: 0 auto; }
+.canvas-wrap > img { display: block; width: auto; max-width: 100%; max-height: 70vh; height: auto; object-fit: contain; }
+.placeholder { color: var(--muted); padding: 68px 18px; text-align: center; font-size: 15px; }
+.meta { margin: 10px 2px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.stage-note { margin: 8px 2px 0; font-size: 14px; color: var(--accent); }
+.progress-card { margin-top: 16px; }
+pre { margin: 0; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #cfdbe6; font: 13px/1.55 Consolas, monospace; }
+.links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 14px; }
+a { color: var(--accent); }
+.final-box { margin-top: 16px; border-color: #3e786f; }
+.final-path { font: 14px/1.6 Consolas, monospace; overflow-wrap: anywhere; margin: 8px 0; }
+.badge { display: inline-block; background: #174d45; color: #b9f4e9; border-radius: 999px; padding: 5px 11px; margin-right: 8px; }
+#brushMarker { display: none; position: absolute; left: 0%; top: 0%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; border: 2px solid rgba(255,255,255,0.86); box-shadow: 0 0 0 3px rgba(10,15,20,0.28), 0 0 18px rgba(255,255,255,0.45); opacity: 0.9; z-index: 2; }
+#brushMarker::after { content: ""; position: absolute; width: 2px; height: 26px; left: 50%; top: 50%; background: linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0)); transform-origin: 0 0; transform: rotate(-35deg); opacity: 0.65; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } main { padding: 15px; } }
+</style></head>
+<body><main>
+  <header><div><h1>Stormy Lighthouse on a Jagged Cliff</h1><div class="meta">run: 20261220-211057-photo-ideas</div></div><div><span class="status">Completed</span></div></header>
+  
+  <div class="grid">
+    <section class="card"><h2>Reference</h2><div class="image-wrap"><img src="download/reference.png" alt="Chosen reference image"></div></section>
+    <section class="card"><h2>Current painting</h2><div class="image-wrap"><img src="final.png" alt="Final painting"></div>
+      <div class="stage-note">Final painting is ready.</div>
+      <div class="meta">https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg</div>
+    </section>
+  </div>
+  <section class="card progress-card"><h2>Progress</h2><pre>93.3333 0 141 True 18.89267614575951
+93.3333 1 128 True 13.548280917788802
+93.3333 2 83 True 12.615981573352233
+45.3333 0 460 True 10.248116141034727
+45.3333 1 251 True 9.81415263997165
+45.3333 2 180 True 9.633815113394755
+22.6667 0 1731 True 8.060191058351052
+22.6667 1 863 True 7.673819542877392
+22.6667 2 601 True 7.531498493975904
+12.0 0 4800 True 6.627956679659816
+12.0 1 3719 True 6.453782630522088
+12.0 2 3446 False 6.45378277817151
+6.6667 0 6933 True 5.4054649480274035
+6.6667 1 6288 True 5.100739723600284
+6.6667 2 4716 True 5.033341011103237
+4.0 0 8267 True 4.697262727380108
+4.0 1 8267 False 4.697269223954642
+{&quot;source_size&quot;: [1734, 1966], &quot;output_size&quot;: [1411, 1600], &quot;max_side&quot;: 1600, &quot;scale&quot;: 1.7777777777777777, &quot;passes&quot;: [{&quot;diameter&quot;: 93.3333, &quot;budget&quot;: 400, &quot;rounds&quot;: 3, &quot;brush&quot;: &quot;oil_flat&quot;, &quot;layer&quot;: &quot;01 ground&quot;}, {&quot;diameter&quot;: 45.3333, &quot;budget&quot;: 1067, &quot;rounds&quot;: 3, &quot;brush&quot;: &quot;oil_flat&quot;, &quot;layer&quot;: &quot;01 ground&quot;}, {&quot;diameter&quot;: 22.6667, &quot;budget&quot;: 2200, &quot;rounds&quot;: 3, &quot;brush&quot;: &quot;oil_flat&quot;, &quot;layer&quot;: &quot;02 form&quot;}, {&quot;diameter&quot;: 12.0, &quot;budget&quot;: 4800, &quot;rounds&quot;: 3, &quot;brush&quot;: &quot;oil_flat&quot;, &quot;layer&quot;: &quot;02 form&quot;}, {&quot;diameter&quot;: 6.6667, &quot;budget&quot;: 6933, &quot;rounds&quot;: 3, &quot;brush&quot;: &quot;oil_flat&quot;, &quot;layer&quot;: &quot;03 detail&quot;}, {&quot;diameter&quot;: 4.0, &quot;budget&quot;: 8267, &quot;rounds&quot;: 3, &quot;brush&quot;: &quot;oil_impasto&quot;, &quot;layer&quot;: &quot;04 accents&quot;}]}</pre>
+    <div class="links"><a href="final.png">Open final.png</a><a href="live.jpg">live.jpg</a><a href="live.png">live.png</a></div>
+  </section>
+  <section class="card final-box">
+    <div><span class="badge">Completed</span></div>
+    <h2>Final files</h2>
+    <div class="final-path"><strong>PNG:</strong> <a href="final.png">C:\Users\mehdi\Desktop\Painter\runs\20261220-211057-photo-ideas\final.png</a></div>
+    <div class="final-path"><strong>Project:</strong> <a href="hydrogen/oil.ora">C:\Users\mehdi\Desktop\Painter\runs\20261220-211057-photo-ideas\hydrogen\oil.ora</a></div>
+    <div class="final-path"><strong>Run log:</strong> <a href="run.log">C:\Users\mehdi\Desktop\Painter\runs\20261220-211057-photo-ideas\run.log</a></div>
+    <div class="meta"><strong>Why this image:</strong> c001 is the best fit for the &#x27;lone lighthouse&#x27; theme. It features a clear, white lighthouse as a distinct focal point with a strong silhouette. The rocky base and surrounding water provide excellent opportunities for exploring texture and tonal contrast in an oil study, while the composition remains uncluttered and manageable for a painter.</div>
+  </section>
+</main></body></html>

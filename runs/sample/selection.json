@@ -1,0 +1,106 @@
+{
+  "mode": "vlm",
+  "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+  "attempts": 1,
+  "chosen_id": "c003",
+  "chosen_url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+  "license": {
+    "allowed": true,
+    "reason": "allowed: public-domain status confirmed by source metadata",
+    "license_id": "pd",
+    "license_name": "Public domain",
+    "license_url": null,
+    "attribution_required": false,
+    "artist": "United States Coast Guard, photographer not specified",
+    "credit": "Photo page, U.S. Coast Guard Picture description page, U.S. Coast Guard",
+    "attribution_line": "United States Coast Guard, photographer not specified - File:USCG Tillamook Rock Lighthouse.jpg - Public domain - https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+    "usage_terms": "Public domain",
+    "copyrighted": false,
+    "restrictions": ""
+  },
+  "reason": "This candidate is the quintessential 'lighthouse on a rocky coast' study. It features a clear, iconic silhouette of the Tillamook Rock Lighthouse perched on a dramatic rock formation. The contrast between the dark, textured rocks and the white, frothy waves provides excellent tonal variety, making it highly manageable and rewarding for an oil painting study.",
+  "scores": {
+    "clarity": 5,
+    "composition": 5,
+    "contrast": 4,
+    "painting_feasibility": 5
+  },
+  "watermark_or_overlay_risk": false,
+  "raw_choice": {
+    "chosen_id": "c003",
+    "chosen_url": "https://commons.wikimedia.org/wiki/File:USCG_Tillamook_Rock_Lighthouse.jpg",
+    "license": {
+      "id": "pd",
+      "name": "Public domain"
+    },
+    "reason": "This candidate is the quintessential 'lighthouse on a rocky coast' study. It features a clear, iconic silhouette of the Tillamook Rock Lighthouse perched on a dramatic rock formation. The contrast between the dark, textured rocks and the white, frothy waves provides excellent tonal variety, making it highly manageable and rewarding for an oil painting study.",
+    "scores": {
+      "clarity": 5,
+      "composition": 5,
+      "contrast": 4,
+      "painting_feasibility": 5
+    },
+    "watermark_or_overlay_risk": false,
+    "rejected": [
+      {
+        "id": "c010",
+        "reason": "More of a garden and house view than a coastal lighthouse scene."
+      },
+      {
+        "id": "c009",
+        "reason": "Features a lighthouse-style house, but lacks the dramatic rocky coast feel."
+      },
+      {
+        "id": "c004",
+        "reason": "The long pier is a strong element, but slightly distracts from the 'rocky coast' theme."
+      },
+      {
+        "id": "c006",
+        "reason": "Great for waves, but the lighthouse is less central than in c003."
+      },
+      {
+        "id": "c005",
+        "reason": "A good alternative, but c003 offers more dramatic water movement and texture."
+      }
+    ]
+  },
+  "prompt_path": "selection_prompt.txt",
+  "attached_images": [
+    {
+      "candidate_id": "c010",
+      "prepared_path": "thumbs\\c010.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Currituck_Lighthouse_View.jpg/500px-Currituck_Lighthouse_View.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "5c523324d429d22dcea85e86ea8a9f1f1f0d86b5ccf66139b27b3edea6b76667"
+    },
+    {
+      "candidate_id": "c009",
+      "prepared_path": "thumbs\\c009.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg/500px-Sunset_Light_on_Lighthouse_-_Flickr_-_jkirkhart35.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "4d8306d810a7eaffbb207792e051e2270441373aeb0db981b83daf68627f22c7"
+    },
+    {
+      "candidate_id": "c004",
+      "prepared_path": "thumbs\\c004.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Lighthouse_sunset_-_panoramio.jpg/500px-Lighthouse_sunset_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "c2cb71b8f337e207234ed770d303b0d5309c621de0f60cea86e41c113712507e"
+    },
+    {
+      "candidate_id": "c006",
+      "prepared_path": "thumbs\\c006.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Lighthouse_overlooking_the_waves_%28Unsplash%29.jpg/500px-Lighthouse_overlooking_the_waves_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "d95ac6db1450f13eae56959648a73d3883dafc4fed59a2c1d4ae38bf4a211efb"
+    },
+    {
+      "candidate_id": "c003",
+      "prepared_path": "thumbs\\c003.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/USCG_Tillamook_Rock_Lighthouse.jpg/500px-USCG_Tillamook_Rock_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "14d118432f812ee6688df96669b99e8e5617add05f19e011eecb1b3356766e45"
+    },
+    {
+      "candidate_id": "c005",
+      "prepared_path": "thumbs\\c005.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Lighthouse_on_the_Rock.jpg/500px-Lighthouse_on_the_Rock.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "52eb9886f774153d9054e6b87e7afe9b1987fb0c13889c824cae9d00760bdd28"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "mode": "vlm",
+  "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+  "attempts": 2,
+  "chosen_id": "c001",
+  "chosen_url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+  "license": {
+    "allowed": true,
+    "reason": "allowed: public-domain status confirmed by source metadata",
+    "license_id": "pd",
+    "license_name": "Public domain",
+    "license_url": null,
+    "attribution_required": false,
+    "artist": "Josephbrophy",
+    "credit": "Self-photographed",
+    "attribution_line": "Josephbrophy - File:Loon Lighthouse Sunapee.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+    "usage_terms": "Public domain",
+    "copyrighted": false,
+    "restrictions": ""
+  },
+  "reason": "c001 is the best fit for the 'lone lighthouse' theme. It features a clear, white lighthouse as a distinct focal point with a strong silhouette. The rocky base and surrounding water provide excellent opportunities for exploring texture and tonal contrast in an oil study, while the composition remains uncluttered and manageable for a painter.",
+  "scores": {
+    "clarity": 5,
+    "composition": 4,
+    "contrast": 4,
+    "painting_feasibility": 5
+  },
+  "watermark_or_overlay_risk": false,
+  "raw_choice": {
+    "chosen_id": "c001",
+    "chosen_url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+    "license": {
+      "id": "pd",
+      "name": "Public domain"
+    },
+    "reason": "c001 is the best fit for the 'lone lighthouse' theme. It features a clear, white lighthouse as a distinct focal point with a strong silhouette. The rocky base and surrounding water provide excellent opportunities for exploring texture and tonal contrast in an oil study, while the composition remains uncluttered and manageable for a painter.",
+    "scores": {
+      "clarity": 5,
+      "composition": 4,
+      "contrast": 4,
+      "painting_feasibility": 5
+    },
+    "watermark_or_overlay_risk": false,
+    "rejected": [
+      {
+        "id": "c008",
+        "reason": "The presence of multiple houses and a large hill makes it less of a 'lone' lighthouse study."
+      },
+      {
+        "id": "c005",
+        "reason": "While it captures the cliff and ocean well, it lacks the lighthouse required by the theme."
+      }
+    ]
+  },
+  "prompt_path": "selection_prompt.txt",
+  "attached_images": [
+    {
+      "candidate_id": "c008",
+      "prepared_path": "thumbs\\c008.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Point_Loma_Lighthouse.jpg/500px-Point_Loma_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "26efbd8658259d136d5708765942f082db9e0a7bf3ffe3dbf41a67c3afd48e35"
+    },
+    {
+      "candidate_id": "c001",
+      "prepared_path": "thumbs\\c001.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/500px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "370d2091680a69a04e83b318d5f4dcbff0cce6343ae950d6808948c4cd86d5ba"
+    },
+    {
+      "candidate_id": "c005",
+      "prepared_path": "thumbs\\c005.jpg",
+      "source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Lone_Cypress.jpg/500px-Lone_Cypress.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sha256": "fe20c925477931a2bf73c1c2b089d3540bf4e21856bea3e9c9a60b23d03dd863"
+    }
+  ],
+  "watermark_check": {
+    "schema": "painter_watermark_check_v1",
+    "created_at": "2026-12-20T20:12:42Z",
+    "candidate_id": "c001",
+    "title": "File:Loon Lighthouse Sunapee.jpg",
+    "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+    "attempts": 1,
+    "inspection_width": 1280,
+    "inspection_path": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261220-211057-photo-ideas\\watermark_checks\\c001_inspection.jpg",
+    "inspection_source_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/1280px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "inspection_sha256": "4466ea348193ff2f64dd70d9c603950579a90472b34bca5abd07b72cd04c81b2",
+    "watermark_present": false,
+    "evidence": "The image is a clean landscape shot of a lighthouse with no visible watermarks, signatures, or logos.",
+    "json_repair_notes": []
+  }
+}

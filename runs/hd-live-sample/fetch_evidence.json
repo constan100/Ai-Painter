@@ -1,0 +1,36 @@
+{
+  "schema": "painter_fetch_evidence_v2",
+  "created_at": "2026-12-20T20:12:42Z",
+  "url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+  "ok": true,
+  "attempts": [
+    {
+      "name": "configured-fetch-mcp",
+      "ok": true,
+      "command": [
+        "uvx",
+        "mcp-server-fetch"
+      ],
+      "server_info": {
+        "name": "mcp-fetch",
+        "version": "2026.12.18"
+      },
+      "tool": "fetch",
+      "characters": 6006,
+      "expected_license_name_visible": true
+    }
+  ],
+  "primary": "configured-fetch-mcp",
+  "tool": "fetch",
+  "command": [
+    "uvx",
+    "mcp-server-fetch"
+  ],
+  "server_info": {
+    "name": "mcp-fetch",
+    "version": "2026.12.18"
+  },
+  "characters": 6006,
+  "expected_license_name_visible": true,
+  "raw_text": "Contents of https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg:\n# File:Loon Lighthouse Sunapee.jpg - Wikimedia Commons\n\nFrom Wikimedia Commons, the free media repository\n\n[![File:Loon Lighthouse Sunapee.jpg](https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/960px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20190306193845)](https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original)\n\n## Captions\n\n### Captions\n\nEnglish\n\nAdd a one-line explanation of what this file represents\n\n|  |  |\n| --- | --- |\n| Description | **Français :**  Le phare de Loon Island (Lac Sunapee-New Hampshire) |\n| Date | 16 August 2006 |\n| Source | Self-photographed |\n| Author | [Josephbrophy](https://en.wikipedia.org/wiki/User:Josephbrophy \"en:User:Josephbrophy\") |\n\n|  |  |\n| --- | --- |\n| Public domain | This work has been released into the **[public domain](https://en.wikipedia.org/wiki/en:public_domain \"w:en:public domain\")** by its author, **[Josephbrophy](https://en.wikipedia.org/wiki/User:Josephbrophy \"wikipedia:User:Josephbrophy\") at [English Wikipedia](https://en.wikipedia.org/wiki/ \"wikipedia:\")**. This applies worldwide. In some countries this may not be legally possible; if so: [Josephbrophy](https://en.wikipedia.org/wiki/en:User:Josephbrophy \"wikipedia:en:User:Josephbrophy\") grants anyone the right to use this work **for any purpose**, without any conditions, unless such conditions are required by law. |\n\n## Original upload log\n\n[[edit](/w/index.php?title=File:Loon_Lighthouse_Sunapee.jpg&action=edit&section=3 \"Edit section: Original upload log\")]\n\nThe original description page was [here](https://en.wikipedia.org/w/index.php?title=File:LoonLighthouseSunapee.jpg). All following user names refer to en.wikipedia.\n\n* 2006-08-17 14:26 [Josephbrophy](https://en.wikipedia.org/wiki/User:Josephbrophy \"en:User:Josephbrophy\") 1734×1966× (1694032 bytes) *picture taken yesterday by user:josephbrophy. no copyright issues.~~~~*\n\n## File history\n\nClick on a date/time to view the file as it appeared at that time.\n\n|  | Date/Time | Thumbnail | Dimensions | User | Comment |\n| --- | --- | --- | --- | --- | --- |\n| current | [19:38, 6 March 2019](https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original) | [Thumbnail for version as of 19:38, 6 March 2019](https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original) | 1,734 × 1,966 (1.62 MB) | [Raphodon](/wiki/User:Raphodon \"User:Raphodon\") ([talk](/wiki/User_talk:Raphodon \"User talk:Raphodon\") | [contribs](/wiki/Special:Contributions/Raphodon \"Special:Contributions/Raphodon\")) | User created page with UploadWizard |\n\nYou cannot overwrite this file.\n\n## File usage on Commons\n\nThe following page uses this file:\n\n## File usage on other wikis\n\nThe following other wikis use this file:\n\n* Usage on en.wikipedia.org\n  + [Lake Sunapee](https://en.wikipedia.org/wiki/Lake_Sunapee)\n* Usage on en.wikivoyage.org\n  + [Lakes Region (New Hampshire)](https://en.wikivoyage.org/wiki/Lakes_Region_(New_Hampshire))\n* Usage on fr.wikipedia.org\n  + [Liste des phares du New Hampshire](https://fr.wikipedia.org/wiki/Liste_des_phares_du_New_Hampshire)\n* Usage on www.wikidata.org\n  + [Q7351772](https://www.wikidata.org/wiki/Q7351772)\n\nThis file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file. The timestamp is only as accurate as the clock in the camera, and it may be completely wrong.\n\n|  |  |\n| --- | --- |\n| Camera manufacturer | [NIKON CORPORATION](https://en.wikipedia.org/wiki/Special:Search?search=NIKON+CORPORATION) |\n| Camera model | [NIKON D70](https://en.wikipedia.org/wiki/Special:Search?search=NIKON+D70) |\n| Exposure time | 1/800 sec (0.00125) |\n| [F-number](https://en.wikipedia.org/wiki/F-number \"wikipedia:F-number\") | f/7.1 |\n| ISO speed rating | 200 |\n| Date and time of data generation | 17:13, 16 August 2006 |\n| Lens focal length | 185 mm |\n| Orientation | Normal |\n| Horizontal resolution | 240 dpi |\n| Vertical resolution | 240 dpi |\n| Software used | [Adobe Photoshop Elements 4.0 Windows](https://en.wikipedia.org/wiki/Special:Search?search=Adobe+Photoshop+Elements+4.0+Windows) |\n| File change date and time | 10:10, 17 August 2006 |\n| Exposure Program | Normal program |\n| Exif version | 2.21 |\n| Date and time of digitizing | 17:13, 16 August 2006 |\n| APEX shutter speed | 9.643856 |\n| APEX aperture | 5.655638 |\n| APEX exposure bias | 0 |\n| Maximum land aperture | 5.1 APEX (f/5.86) |\n| Metering mode | Pattern |\n| Light source | Unknown |\n| Flash | Flash did not fire |\n| DateTime subseconds | 70 |\n| DateTimeOriginal subseconds | 70 |\n| DateTimeDigitized subseconds | 70 |\n| Color space | sRGB |\n| Sensing method | One-chip color area sensor |\n| File source | Digital still camera |\n| Scene type | A directly photographed image |\n| Custom image processing | Normal process |\n| Exposure mode | Auto exposure |\n| White balance | Auto white balance |\n| Digital zoom ratio | 1 |\n| Focal length in 35 mm film | 277 mm |\n| Scene capture type | Standard |\n| Scene control | None |\n| Contrast | Normal |\n| Saturation | Normal |\n| Sharpness | Normal |\n| Subject distance range | Unknown |\n| Image width | 1,734 px |\n| Image height | 1,966 px |\n| Lens used | 28.0-300.0 mm f/3.5-6.3 |\n| Rating (out of 5) | 0 |\n| Date metadata was last modified | 06:10, 17 August 2006 |\n| [IIM](https://en.wikipedia.org/wiki/IPTC_Information_Interchange_Model \"w:IPTC Information Interchange Model\") version | 2 |"
+}

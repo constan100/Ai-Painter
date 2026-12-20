@@ -1,0 +1,18 @@
+93.3333 0 141 True 18.89267614575951
+93.3333 1 128 True 13.548280917788802
+93.3333 2 83 True 12.615981573352233
+45.3333 0 460 True 10.248116141034727
+45.3333 1 251 True 9.81415263997165
+45.3333 2 180 True 9.633815113394755
+22.6667 0 1731 True 8.060191058351052
+22.6667 1 863 True 7.673819542877392
+22.6667 2 601 True 7.531498493975904
+12.0 0 4800 True 6.627956679659816
+12.0 1 3719 True 6.453782630522088
+12.0 2 3446 False 6.45378277817151
+6.6667 0 6933 True 5.4054649480274035
+6.6667 1 6288 True 5.100739723600284
+6.6667 2 4716 True 5.033341011103237
+4.0 0 8267 True 4.697262727380108
+4.0 1 8267 False 4.697269223954642
+{"source_size": [1734, 1966], "output_size": [1411, 1600], "max_side": 1600, "scale": 1.7777777777777777, "passes": [{"diameter": 93.3333, "budget": 400, "rounds": 3, "brush": "oil_flat", "layer": "01 ground"}, {"diameter": 45.3333, "budget": 1067, "rounds": 3, "brush": "oil_flat", "layer": "01 ground"}, {"diameter": 22.6667, "budget": 2200, "rounds": 3, "brush": "oil_flat", "layer": "02 form"}, {"diameter": 12.0, "budget": 4800, "rounds": 3, "brush": "oil_flat", "layer": "02 form"}, {"diameter": 6.6667, "budget": 6933, "rounds": 3, "brush": "oil_flat", "layer": "03 detail"}, {"diameter": 4.0, "budget": 8267, "rounds": 3, "brush": "oil_impasto", "layer": "04 accents"}]}

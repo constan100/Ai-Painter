@@ -1,0 +1,514 @@
+{
+  "schema": "painter_candidates_assessed_v1",
+  "created_at": "2026-12-20T20:11:21Z",
+  "theme": "lone lighthouse stormy cliff ocean foam",
+  "policy": {
+    "allow_sharealike": false,
+    "min_short_edge": 800,
+    "min_pixels": 1000000,
+    "min_aspect": 0.6,
+    "max_aspect": 1.8,
+    "allowed_mime_types": [
+      "image/jpeg",
+      "image/png"
+    ]
+  },
+  "approved_ids": [
+    "c008",
+    "c001",
+    "c005"
+  ],
+  "rejected_ids": [
+    "c002",
+    "c003",
+    "c004",
+    "c006",
+    "c007",
+    "c009",
+    "c010"
+  ],
+  "candidates": [
+    {
+      "id": "c001",
+      "title": "File:Loon Lighthouse Sunapee.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Loon_Lighthouse_Sunapee.jpg/500px-Loon_Lighthouse_Sunapee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 1734,
+      "height": 1966,
+      "aspect_ratio": 0.882,
+      "sha1": "710b6cd2770cf1accac0639757d0f827e1951398",
+      "description": "Le phare de Loon Island (Lac Sunapee-New Hampshire)",
+      "categories": [
+        "Lighthouses in New Hampshire",
+        "PD-user",
+        "Lake Sunapee"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: public-domain status confirmed by source metadata",
+        "license_id": "pd",
+        "license_name": "Public domain",
+        "license_url": null,
+        "attribution_required": false,
+        "artist": "Josephbrophy",
+        "credit": "Self-photographed",
+        "attribution_line": "Josephbrophy - File:Loon Lighthouse Sunapee.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+        "usage_terms": "Public domain",
+        "copyrighted": false,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 1: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 0,
+      "heuristic_score": 1.3533,
+      "heuristic_notes": [
+        "resolution 1734x1966",
+        "3 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c002",
+      "title": "File:Trwyn Du lighthouse in stormy seas ^2 - geograph.org.uk - 952614.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Trwyn_Du_lighthouse_in_stormy_seas_%5E2_-_geograph.org.uk_-_952614.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/27/Trwyn_Du_lighthouse_in_stormy_seas_%5E2_-_geograph.org.uk_-_952614.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://upload.wikimedia.org/wikipedia/commons/2/27/Trwyn_Du_lighthouse_in_stormy_seas_%5E2_-_geograph.org.uk_-_952614.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "mime": "image/jpeg",
+      "width": 480,
+      "height": 640,
+      "aspect_ratio": 0.75,
+      "sha1": "b1149198590bb39f6c675eed5c5be2018783c00c",
+      "description": "Trwyn Du lighthouse in stormy seas #2 A black and white version of what was a black and white day.",
+      "categories": [
+        "Trwyn Du Lighthouse",
+        "Images from Geograph Britain and Ireland",
+        "Images by Steve Fareham",
+        "United Kingdom photographs taken on 2008-09-06",
+        "Water waves splashing against Trwyn Du Lighthouse"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 2.0)",
+        "license_id": "cc-by-sa-2.0",
+        "license_name": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "attribution_required": false,
+        "artist": "Steve F",
+        "credit": "From geograph.org.uk",
+        "attribution_line": "Steve F - File:Trwyn Du lighthouse in stormy seas ^2 - geograph.org.uk - 952614.jpg - CC BY-SA 2.0 - https://commons.wikimedia.org/wiki/File:Trwyn_Du_lighthouse_in_stormy_seas_%5E2_-_geograph.org.uk_-_952614.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 2: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 1,
+      "heuristic_score": 0.8481,
+      "heuristic_notes": [
+        "resolution 480x640",
+        "5 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 2.0)",
+        "short edge 480px is below 800px",
+        "image has 307,200 pixels; minimum is 1,000,000"
+      ]
+    },
+    {
+      "id": "c003",
+      "title": "File:Beachy Head Lighthouse under the cliff.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Beachy_Head_Lighthouse_under_the_cliff.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Beachy_Head_Lighthouse_under_the_cliff.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Beachy_Head_Lighthouse_under_the_cliff.jpg/500px-Beachy_Head_Lighthouse_under_the_cliff.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 1488,
+      "height": 1984,
+      "aspect_ratio": 0.75,
+      "sha1": "d72198d65eca5d7bb6e44334e8324a42c83e29ec",
+      "description": "Beachy Head Lighthouse under the cliff, near Eastbourne (England)",
+      "categories": [
+        "Beachy Head",
+        "Beachy Head Lighthouse viewed from the east"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 2.5)",
+        "license_id": "cc-by-sa-2.5",
+        "license_name": "CC BY-SA 2.5",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.5",
+        "attribution_required": false,
+        "artist": "Arndt Helge Finkenrath",
+        "credit": "own taken/selbst fotographiert",
+        "attribution_line": "Arndt Helge Finkenrath - File:Beachy Head Lighthouse under the cliff.jpg - CC BY-SA 2.5 - https://commons.wikimedia.org/wiki/File:Beachy_Head_Lighthouse_under_the_cliff.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 2.5",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 3: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 2,
+      "heuristic_score": 1.327,
+      "heuristic_notes": [
+        "resolution 1488x1984",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 2.5)"
+      ]
+    },
+    {
+      "id": "c004",
+      "title": "File:Cliff House from Ocean Beach.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Cliff_House_from_Ocean_Beach.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Cliff_House_from_Ocean_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Cliff_House_from_Ocean_Beach.jpg/500px-Cliff_House_from_Ocean_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 2222,
+      "height": 1447,
+      "aspect_ratio": 1.5356,
+      "sha1": "ebb93f19e65c855b15b39603ceca262946757e95",
+      "description": "Cliff House from Ocean Beach",
+      "categories": [
+        "GFDL",
+        "Taken with Canon EOS 400D",
+        "Ocean Beach, San Francisco",
+        "License migration redundant",
+        "Water reflections of buildings in California",
+        "Self-published work",
+        "Featured pictures on Wikipedia, English",
+        "Featured pictures on Wikipedia, Persian",
+        "Cliff House, San Francisco"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 3.0)",
+        "license_id": "cc-by-sa-3.0",
+        "license_name": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "attribution_required": false,
+        "artist": "Brocken Inaglory",
+        "credit": "Own work",
+        "attribution_line": "Brocken Inaglory - File:Cliff House from Ocean Beach.jpg - CC BY-SA 3.0 - https://commons.wikimedia.org/wiki/File:Cliff_House_from_Ocean_Beach.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 4: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 3,
+      "heuristic_score": 2.1224,
+      "heuristic_notes": [
+        "resolution 2222x1447",
+        "9 Commons categories",
+        "Commons featured-picture category"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)"
+      ]
+    },
+    {
+      "id": "c005",
+      "title": "File:Lone Cypress.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lone_Cypress.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Lone_Cypress.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Lone_Cypress.jpg/500px-Lone_Cypress.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 2792,
+      "height": 4256,
+      "aspect_ratio": 0.656,
+      "sha1": "3dc9c350c2c0314b8c60a0c518c26fda06e18cb7",
+      "description": "The Lone Cypress at Monterey Bay (17 miles Drive).",
+      "categories": [
+        "Lone Cypress (Pebble Beach, California)",
+        "Self-published work",
+        "PD-self"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: public-domain status confirmed by source metadata",
+        "license_id": "pd",
+        "license_name": "Public domain",
+        "license_url": null,
+        "attribution_required": false,
+        "artist": "Sharashish",
+        "credit": "Own work",
+        "attribution_line": "Sharashish - File:Lone Cypress.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Lone_Cypress.jpg",
+        "usage_terms": "Public domain",
+        "copyrighted": false,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 5: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 4,
+      "heuristic_score": 1.1525,
+      "heuristic_notes": [
+        "resolution 2792x4256",
+        "3 Commons categories"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c006",
+      "title": "File:Lighthouse Lighthouse Park.JPG",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_Lighthouse_Park.JPG",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Lighthouse_Lighthouse_Park.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Lighthouse_Lighthouse_Park.JPG/500px-Lighthouse_Lighthouse_Park.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 2048,
+      "height": 1536,
+      "aspect_ratio": 1.3333,
+      "sha1": "470c4d63b9fa11879a4c86efa0a204ad4c390c12",
+      "description": "Lighthouse Park, West Vancouver, British Columbia",
+      "categories": [
+        "GFDL",
+        "Taken with Nikon Coolpix 3200",
+        "CC-BY-SA-2.5,2.0,1.0",
+        "Point Atkinson Lighthouse",
+        "License migration redundant",
+        "Self-published work"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 3.0)",
+        "license_id": "cc-by-sa-3.0",
+        "license_name": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "attribution_required": false,
+        "artist": "Clayoquot",
+        "credit": "Own work",
+        "attribution_line": "Clayoquot - File:Lighthouse Lighthouse Park.JPG - CC BY-SA 3.0 - https://commons.wikimedia.org/wiki/File:Lighthouse_Lighthouse_Park.JPG",
+        "usage_terms": "Creative Commons Attribution-Share Alike 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 6: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 5,
+      "heuristic_score": 1.4642,
+      "heuristic_notes": [
+        "resolution 2048x1536",
+        "6 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)"
+      ]
+    },
+    {
+      "id": "c007",
+      "title": "File:Ludington Lighthouse hit by a wave (8741875060).jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Ludington_Lighthouse_hit_by_a_wave_(8741875060).jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Ludington_Lighthouse_hit_by_a_wave_%288741875060%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Ludington_Lighthouse_hit_by_a_wave_%288741875060%29.jpg/500px-Ludington_Lighthouse_hit_by_a_wave_%288741875060%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 900,
+      "height": 563,
+      "aspect_ratio": 1.5986,
+      "sha1": "a6dd6ea724b0dd87e6721ff8def0bcded1c4f016",
+      "description": "Spray towers over the 57-foot-tall Ludington Lighthouse in Michigan as a storm packing winds of up to 81 mph howled across the Midwest and South on Tuesday, Oct. 26. Jeff Kiessel, Ludington Daily News.",
+      "categories": [
+        "Ludington Lighthouse",
+        "Flickr images reviewed by FlickreviewR",
+        "Breaking ocean waves in the United States",
+        "Water waves splashing against lighthouses in Michigan"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 2.0)",
+        "license_id": "cc-by-sa-2.0",
+        "license_name": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "attribution_required": false,
+        "artist": "NOAA Great Lakes Environmental Research Laboratory",
+        "credit": "2330",
+        "attribution_line": "NOAA Great Lakes Environmental Research Laboratory - File:Ludington Lighthouse hit by a wave (8741875060).jpg - CC BY-SA 2.0 - https://commons.wikimedia.org/wiki/File:Ludington_Lighthouse_hit_by_a_wave_(8741875060).jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 7: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 6,
+      "heuristic_score": 0.8923,
+      "heuristic_notes": [
+        "resolution 900x563",
+        "4 Commons categories",
+        "Flickr license reviewed on Commons"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 2.0)",
+        "short edge 563px is below 800px",
+        "image has 506,700 pixels; minimum is 1,000,000"
+      ]
+    },
+    {
+      "id": "c008",
+      "title": "File:Point Loma Lighthouse.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Point_Loma_Lighthouse.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Point_Loma_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Point_Loma_Lighthouse.jpg/500px-Point_Loma_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 3000,
+      "height": 2400,
+      "aspect_ratio": 1.25,
+      "sha1": "245b4392948f7486f34a69c994fdd8acdcfe9bf3",
+      "description": "A view of the LIGHTHOUSE at Point Loma.",
+      "categories": [
+        "Images from the National Archives and Records Administration",
+        "Point Loma Light",
+        "March 1987 in California",
+        "PD US Navy",
+        "CC-PD-Mark",
+        "1987 in San Diego, California",
+        "Files with coordinates missing SDC location of creation",
+        "Lighthouses photographed in 1987",
+        "United States photographs taken on 1987-03-02"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: public-domain status confirmed by source metadata",
+        "license_id": "pd",
+        "license_name": "Public domain",
+        "license_url": null,
+        "attribution_required": false,
+        "artist": "Service Depicted: Navy Camera Operator: PH2 DUTKIEWICZ",
+        "credit": "This tag does not indicate the copyright status of the attached work. A normal copyright tag is still required. See Commons:Licensing.",
+        "attribution_line": "Service Depicted: Navy Camera Operator: PH2 DUTKIEWICZ - File:Point Loma Lighthouse.jpg - Public domain - https://commons.wikimedia.org/wiki/File:Point_Loma_Lighthouse.jpg",
+        "usage_terms": "Public domain",
+        "copyrighted": false,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 8: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 7,
+      "heuristic_score": 1.5312,
+      "heuristic_notes": [
+        "resolution 3000x2400",
+        "9 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c009",
+      "title": "File:Umhlanga lighthouse.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Umhlanga_lighthouse.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Umhlanga_lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Umhlanga_lighthouse.jpg/500px-Umhlanga_lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 2448,
+      "height": 3264,
+      "aspect_ratio": 0.75,
+      "sha1": "a977ad2893e47fdfd147e7db1cd843a1c0c12e5b",
+      "description": "The lighthouse at Umhlanga Rocks, Durban, South Africa. Unaltered original.",
+      "categories": [
+        "GFDL",
+        "Taken with Canon PowerShot A720 IS",
+        "Umhlanga Rocks Lighthouse",
+        "CC-BY-SA-3.0,2.5,2.0,1.0",
+        "License migration redundant",
+        "Self-published work"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 3.0)",
+        "license_id": "cc-by-sa-3.0",
+        "license_name": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "attribution_required": false,
+        "artist": "Slowmover at English Wikipedia",
+        "credit": "own work by the original uploader",
+        "attribution_line": "Slowmover at English Wikipedia - File:Umhlanga lighthouse.jpg - CC BY-SA 3.0 - https://commons.wikimedia.org/wiki/File:Umhlanga_lighthouse.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 9: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 8,
+      "heuristic_score": 1.485,
+      "heuristic_notes": [
+        "resolution 2448x3264",
+        "6 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)"
+      ]
+    },
+    {
+      "id": "c010",
+      "title": "File:Lighthouse sky.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lighthouse_sky.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Lighthouse_sky.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Lighthouse_sky.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "mime": "image/jpeg",
+      "width": 480,
+      "height": 640,
+      "aspect_ratio": 0.75,
+      "sha1": "ce3a327f8d8ebbb73e4910e8e07b22b2a6946995",
+      "description": "Ahırkapı Lighthouse. Large number of (block-shaped) JPEG artifacts, inappropriate black border (Source: https://www.flickr.com/photo_zoom.gne?id=144644760&size=o).",
+      "categories": [
+        "Ahırkapı Lighthouse",
+        "Flickr images reviewed by FlickreviewR",
+        "Flickr images missing SDC creator",
+        "Flickr images missing SDC source of file",
+        "Flickr images missing SDC Flickr photo ID",
+        "Flickr images missing SDC published in"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 2.0)",
+        "license_id": "cc-by-sa-2.0",
+        "license_name": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "attribution_required": false,
+        "artist": "The original uploader was Axpd at English Wikipedia.",
+        "credit": "Transferred from en.wikipedia to Commons.",
+        "attribution_line": "The original uploader was Axpd at English Wikipedia. - File:Lighthouse sky.jpg - CC BY-SA 2.0 - https://commons.wikimedia.org/wiki/File:Lighthouse_sky.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 10: site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+      ],
+      "first_seen_order": 9,
+      "heuristic_score": 1.0376,
+      "heuristic_notes": [
+        "resolution 480x640",
+        "6 Commons categories",
+        "painting-friendly aspect ratio",
+        "Flickr license reviewed on Commons"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 2.0)",
+        "short edge 480px is below 800px",
+        "image has 307,200 pixels; minimum is 1,000,000"
+      ]
+    }
+  ]
+}

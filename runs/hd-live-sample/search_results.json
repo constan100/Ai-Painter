@@ -1,0 +1,110 @@
+{
+  "schema": "painter_search_results_v1",
+  "created_at": "2026-12-20T20:11:21Z",
+  "theme": "lone lighthouse stormy cliff ocean foam",
+  "queries_planned": [
+    "site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph",
+    "intitle:lone lighthouse stormy cliff ocean foam site:commons.wikimedia.org",
+    "site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam"
+  ],
+  "queries_attempted": [
+    "site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph"
+  ],
+  "responses": [
+    {
+      "query": "site:commons.wikimedia.org \"File:\" lone lighthouse stormy cliff ocean foam photograph",
+      "tool": "searxng_web_search",
+      "arguments": {
+        "pageno": 1,
+        "num_results": 15,
+        "language": "en",
+        "safesearch": "1"
+      },
+      "record_count": 10,
+      "records": [
+        {
+          "title": "File:Loon Lighthouse Sunapee.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg",
+          "relevance_score": 1.0,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Trwyn Du lighthouse in stormy seas ^2 - geograph.org.uk - 952614.jpg",
+          "description": "See this photograph's page on the Geograph website for the photographer's contact details. The copyright on this image is owned by Steve F and is licensed for reuse under the Creative Commons Attribution-ShareAlike 2.0 license. This file is licensed under the Creative Commons Attribution-Share Alike 2.0 Generic license.",
+          "url": "https://commons.wikimedia.org/wiki/File:Trwyn_Du_lighthouse_in_stormy_seas_%5E2_-_geograph.org.uk_-_952614.jpg",
+          "relevance_score": 0.5,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Beachy Head Lighthouse under the cliff.jpg - Wikimedia Commons",
+          "description": "File:Beachy Head Lighthouse under the cliff.jpg Download Share this file Open in Media Viewer Original file (1,488 × 1,984 pixels, file size: 605 KB, MIME type: image/jpeg) File information Structured data",
+          "url": "https://commons.wikimedia.org/wiki/File:Beachy_Head_Lighthouse_under_the_cliff.jpg",
+          "relevance_score": 0.333,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Cliff House from Ocean Beach.jpg - Wikimedia Commons",
+          "description": "General In other projects Appearance move to sidebar hide From Wikimedia Commons, the free media repository",
+          "url": "https://commons.wikimedia.org/wiki/File:Cliff_House_from_Ocean_Beach.jpg",
+          "relevance_score": 0.25,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Lone Cypress.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Lone_Cypress.jpg",
+          "relevance_score": 0.2,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Lighthouse Lighthouse Park.JPG - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Lighthouse_Lighthouse_Park.JPG",
+          "relevance_score": 0.167,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Ludington Lighthouse hit by a wave (8741875060).jpg",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Ludington_Lighthouse_hit_by_a_wave_(8741875060).jpg",
+          "relevance_score": 0.143,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Point Loma Lighthouse.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Point_Loma_Lighthouse.jpg",
+          "relevance_score": 0.125,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Umhlanga lighthouse.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Umhlanga_lighthouse.jpg",
+          "relevance_score": 0.111,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Lighthouse sky.jpg - Wikimedia Commons",
+          "description": "You are free: to share - to copy, distribute and transmit the work to remix - to adapt the work Under the following conditions: attribution - You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use. share alike - If you remix ...",
+          "url": "https://commons.wikimedia.org/wiki/File:Lighthouse_sky.jpg",
+          "relevance_score": 0.1,
+          "engines": "duckduckgo",
+          "category": "general ⚠️ Some search engines were unavailable: google cse (too many requests). Results may be incomplete."
+        }
+      ],
+      "raw_text": "Title: File:Loon Lighthouse Sunapee.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Loon_Lighthouse_Sunapee.jpg\nRelevance Score: 1.000\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Trwyn Du lighthouse in stormy seas ^2 - geograph.org.uk - 952614.jpg\nDescription: See this photograph's page on the Geograph website for the photographer's contact details. The copyright on this image is owned by Steve F and is licensed for reuse under the Creative Commons Attribution-ShareAlike 2.0 license. This file is licensed under the Creative Commons Attribution-Share Alike 2.0 Generic license.\nURL: https://commons.wikimedia.org/wiki/File:Trwyn_Du_lighthouse_in_stormy_seas_%5E2_-_geograph.org.uk_-_952614.jpg\nRelevance Score: 0.500\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Beachy Head Lighthouse under the cliff.jpg - Wikimedia Commons\nDescription: File:Beachy Head Lighthouse under the cliff.jpg Download Share this file Open in Media Viewer Original file (1,488 × 1,984 pixels, file size: 605 KB, MIME type: image/jpeg) File information Structured data\nURL: https://commons.wikimedia.org/wiki/File:Beachy_Head_Lighthouse_under_the_cliff.jpg\nRelevance Score: 0.333\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Cliff House from Ocean Beach.jpg - Wikimedia Commons\nDescription: General In other projects Appearance move to sidebar hide From Wikimedia Commons, the free media repository\nURL: https://commons.wikimedia.org/wiki/File:Cliff_House_from_Ocean_Beach.jpg\nRelevance Score: 0.250\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Lone Cypress.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Lone_Cypress.jpg\nRelevance Score: 0.200\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Lighthouse Lighthouse Park.JPG - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Lighthouse_Lighthouse_Park.JPG\nRelevance Score: 0.167\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Ludington Lighthouse hit by a wave (8741875060).jpg\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Ludington_Lighthouse_hit_by_a_wave_(8741875060).jpg\nRelevance Score: 0.143\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Point Loma Lighthouse.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Point_Loma_Lighthouse.jpg\nRelevance Score: 0.125\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Umhlanga lighthouse.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Umhlanga_lighthouse.jpg\nRelevance Score: 0.111\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Lighthouse sky.jpg - Wikimedia Commons\nDescription: You are free: to share - to copy, distribute and transmit the work to remix - to adapt the work Under the following conditions: attribution - You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use. share alike - If you remix ...\nURL: https://commons.wikimedia.org/wiki/File:Lighthouse_sky.jpg\nRelevance Score: 0.100\nEngines: duckduckgo\nCategory: general\n\n⚠️ Some search engines were unavailable: google cse (too many requests). Results may be incomplete.",
+      "structured_content_present": true
+    }
+  ]
+}

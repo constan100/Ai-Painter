@@ -1,0 +1,49 @@
+{
+  "schema": "painter_ideas_v1",
+  "created_at": "2026-12-20T20:11:20Z",
+  "model": "gemma4-12b-qat-uncensored-hauhaucs-balanced",
+  "temperature": 0.8,
+  "requested_count": 5,
+  "ideas": [
+    {
+      "number": 1,
+      "title": "Stormy Lighthouse on a Jagged Cliff",
+      "description": "A solitary stone lighthouse perched on a dark, rocky cliffside overlooking a churning, deep blue ocean during a storm. White sea foam crashes against the base of the rocks, and a light mist hangs in the air.",
+      "why_paintable": "Provides excellent opportunities for texture (rocks vs. water), strong tonal contrast between the dark cliff and white foam, and a clear focal point with dramatic atmospheric lighting.",
+      "difficulty": 3,
+      "search_query": "lone lighthouse stormy cliff ocean foam"
+    },
+    {
+      "number": 2,
+      "title": "Rustic Still Life of Figs and Wine",
+      "description": "A weathered wooden table holding a ceramic bowl filled with ripe, purple figs and a single glass of deep red wine. A few fallen leaves lie scattered around the base.",
+      "why_paintable": "Perfect for practicing rich textures like wood grain and fruit skin, while the chiaroscuro lighting creates deep, satisfying shadows and highlights.",
+      "difficulty": 2,
+      "search_query": "rustic wooden table figs wine still life"
+    },
+    {
+      "number": 3,
+      "title": "Hands Holding a Steaming Mug",
+      "description": "A close-up shot of a pair of weathered hands gently cupping a thick-walled ceramic mug. A soft curl of steam rises from the top, backlit by a warm light source.",
+      "why_paintable": "Focuses on the anatomy of the hands and the subtle gradations of skin tone, while the steam provides a soft, ethereal element to contrast with the solid ceramic.",
+      "difficulty": 2,
+      "search_query": "hands holding ceramic mug steam backlight"
+    },
+    {
+      "number": 4,
+      "title": "Mediterranean Alleyway at Golden Hour",
+      "description": "A narrow, winding cobblestone street in a coastal village, lined with whitewashed walls and small potted flowers. The sun is low, casting long, soft shadows and a warm orange glow.",
+      "why_paintable": "Great for practicing linear perspective, repetitive shapes of the buildings, and a cohesive, warm color palette with clear light and shadow.",
+      "difficulty": 4,
+      "search_query": "narrow cobblestone alleyway mediterranean village golden hour"
+    },
+    {
+      "number": 5,
+      "title": "Heron in a Reflective Lily Pond",
+      "description": "A tall grey heron standing perfectly still in the center of a shallow pond. Large green lily pads float on the surface, and the water perfectly reflects the bird's silhouette.",
+      "why_paintable": "Offers a graceful, elegant subject with a clear silhouette and a beautiful interplay between the organic shapes of the bird and the geometric reflections in the water.",
+      "difficulty": 3,
+      "search_query": "heron standing in lily pond reflection"
+    }
+  ]
+}

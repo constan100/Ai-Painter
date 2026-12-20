@@ -1,0 +1,537 @@
+{
+  "schema": "painter_candidates_assessed_v1",
+  "created_at": "2026-12-20T19:13:12Z",
+  "theme": "rustic wooden rowboat misty lake sunrise",
+  "policy": {
+    "allow_sharealike": false,
+    "min_short_edge": 800,
+    "min_pixels": 1000000,
+    "min_aspect": 0.6,
+    "max_aspect": 1.8,
+    "allowed_mime_types": [
+      "image/jpeg",
+      "image/png"
+    ]
+  },
+  "approved_ids": [
+    "c007",
+    "c004",
+    "c008"
+  ],
+  "rejected_ids": [
+    "c001",
+    "c002",
+    "c003",
+    "c005",
+    "c006",
+    "c009",
+    "c010"
+  ],
+  "candidates": [
+    {
+      "id": "c001",
+      "title": "File:Lake Windermere on a misty morning.JPG",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Lake_Windermere_on_a_misty_morning.JPG",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Lake_Windermere_on_a_misty_morning.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Lake_Windermere_on_a_misty_morning.JPG/500px-Lake_Windermere_on_a_misty_morning.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 3872,
+      "height": 2592,
+      "aspect_ratio": 1.4938,
+      "sha1": "66622fd953e4fb7a545f537e0a30d275ac6d9153",
+      "description": "Windermere in February 2011",
+      "categories": [
+        "Windermere",
+        "Taken with Nikon D60",
+        "Self-published work",
+        "Misty mornings in the United Kingdom"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 3.0)",
+        "license_id": "cc-by-sa-3.0",
+        "license_name": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "attribution_required": false,
+        "artist": "Mkonikkara",
+        "credit": "Own work",
+        "attribution_line": "Mkonikkara - File:Lake Windermere on a misty morning.JPG - CC BY-SA 3.0 - https://commons.wikimedia.org/wiki/File:Lake_Windermere_on_a_misty_morning.JPG",
+        "usage_terms": "Creative Commons Attribution-Share Alike 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 1: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 0,
+      "heuristic_score": 1.3716,
+      "heuristic_notes": [
+        "resolution 3872x2592",
+        "4 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)"
+      ]
+    },
+    {
+      "id": "c002",
+      "title": "File:Rowboat with oars.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Rowboat_with_oars.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Rowboat_with_oars.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Rowboat_with_oars.jpg/500px-Rowboat_with_oars.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 2816,
+      "height": 2112,
+      "aspect_ratio": 1.3333,
+      "sha1": "d16781b2d791fbff9428f846709af09770a9a079",
+      "description": "Rowboat with oars and two passengers.",
+      "categories": [
+        "Taken with Canon PowerShot S3 IS",
+        "Rowboats in Washington (state)",
+        "Self-published work",
+        "Clinker dinghies"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 3.0)",
+        "license_id": "cc-by-sa-3.0",
+        "license_name": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "attribution_required": false,
+        "artist": "Rootology",
+        "credit": "Own work",
+        "attribution_line": "Rootology - File:Rowboat with oars.jpg - CC BY-SA 3.0 - https://commons.wikimedia.org/wiki/File:Rowboat_with_oars.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 3.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 2: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 1,
+      "heuristic_score": 1.3796,
+      "heuristic_notes": [
+        "resolution 2816x2112",
+        "4 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 3.0)"
+      ]
+    },
+    {
+      "id": "c003",
+      "title": "File:Misty Minnewanka Lake.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Misty_Minnewanka_Lake.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/81/Misty_Minnewanka_Lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Misty_Minnewanka_Lake.jpg/500px-Misty_Minnewanka_Lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 4928,
+      "height": 2166,
+      "aspect_ratio": 2.2752,
+      "sha1": "157d99a92b55531c833c25ba140b592d1741fa24",
+      "description": "Misty Minnewanka Lake in fall, Banff National Park, Alberta, Canada",
+      "categories": [
+        "Lake Minnewanka",
+        "Lake islands",
+        "Self-published work",
+        "Mist",
+        "Landscapes of Canada",
+        "Featured pictures of Alberta",
+        "Water reflections of trees in Canada",
+        "Files with coordinates missing SDC location of creation",
+        "Reflections in lakes",
+        "Photographs taken on 2018-09-16",
+        "September 2018 in Alberta",
+        "Water reflections in Alberta",
+        "Views of lakes from the lakeshore",
+        "2018 in Banff National Park"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 4.0)",
+        "license_id": "cc-by-sa-4.0",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "attribution_required": false,
+        "artist": "Jakub Fryš",
+        "credit": "Own work",
+        "attribution_line": "Jakub Fryš - File:Misty Minnewanka Lake.jpg - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Misty_Minnewanka_Lake.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 4.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 3: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 2,
+      "heuristic_score": 2.1536,
+      "heuristic_notes": [
+        "resolution 4928x2166",
+        "14 Commons categories",
+        "Commons featured-picture category"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 4.0)",
+        "aspect ratio 2.275 is outside 0.60..1.80"
+      ]
+    },
+    {
+      "id": "c004",
+      "title": "File:Rustic Road Number 1.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Rustic_Road_Number_1.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Rustic_Road_Number_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Rustic_Road_Number_1.jpg/500px-Rustic_Road_Number_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 3648,
+      "height": 2736,
+      "aspect_ratio": 1.3333,
+      "sha1": "8c2568c4e99e47b4058c79c3e1e4eff69078b948",
+      "description": "Rustic Road #1 winds up and down hills, through woods, and between lakes north of Medford in north central Wisconsin. Photo is near James Lake and Camp Forest Springs, looking east.",
+      "categories": [
+        "2014 in Wisconsin",
+        "Taken with Panasonic Lumix DMC-FZ28",
+        "CC-Zero",
+        "Autumn",
+        "Taylor County, Wisconsin",
+        "Rustic Roads",
+        "Self-published work"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC0 public-domain dedication",
+        "license_id": "cc0",
+        "license_name": "CC0",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "attribution_required": false,
+        "artist": "Jeff the quiet",
+        "credit": "Own work",
+        "attribution_line": "Jeff the quiet - File:Rustic Road Number 1.jpg - CC0 - https://commons.wikimedia.org/wiki/File:Rustic_Road_Number_1.jpg",
+        "usage_terms": "Creative Commons Zero, Public Domain Dedication",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 4: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 3,
+      "heuristic_score": 1.6073,
+      "heuristic_notes": [
+        "resolution 3648x2736",
+        "7 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c005",
+      "title": "File:Rustic1.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Rustic1.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Rustic1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Rustic1.jpg/500px-Rustic1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 1020,
+      "height": 510,
+      "aspect_ratio": 2.0,
+      "sha1": "53a8a20e61ea508473bbbe2ab0b3a41c3f14be16",
+      "description": "Rustic Butterfly",
+      "categories": [
+        "Cupha erymanthis",
+        "Self-published work",
+        "Nymphalidae of India"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 4.0)",
+        "license_id": "cc-by-sa-4.0",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "attribution_required": false,
+        "artist": "TheNomadic",
+        "credit": "Own work",
+        "attribution_line": "TheNomadic - File:Rustic1.jpg - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Rustic1.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 4.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 5: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 4,
+      "heuristic_score": 0.607,
+      "heuristic_notes": [
+        "resolution 1020x510",
+        "3 Commons categories"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 4.0)",
+        "short edge 510px is below 800px",
+        "image has 520,200 pixels; minimum is 1,000,000",
+        "aspect ratio 2.000 is outside 0.60..1.80"
+      ]
+    },
+    {
+      "id": "c006",
+      "title": "File:Moraine Lake Sunrise (7960461442).jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Moraine_Lake_Sunrise_(7960461442).jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/89/Moraine_Lake_Sunrise_%287960461442%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Moraine_Lake_Sunrise_%287960461442%29.jpg/500px-Moraine_Lake_Sunrise_%287960461442%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 4226,
+      "height": 2847,
+      "aspect_ratio": 1.4844,
+      "sha1": "ac6110eee9bbe88ef27b97e3c854eb2c8552db59",
+      "description": "Sunrise on Moraine Lake",
+      "categories": [
+        "Mount Bowlen",
+        "Mount Allen (Canadian Rockies)",
+        "CC-Zero",
+        "Images with annotations",
+        "Deltaform Mountain",
+        "Neptuak Mountain",
+        "Sunrises of Alberta",
+        "Images from Pixabay",
+        "Files with coordinates missing SDC location of creation",
+        "Canada photographs taken on 2012-07-31",
+        "Flickr images reviewed by FlickreviewR 2",
+        "July 2012 in Alberta",
+        "Tone-mapped HDR images of Alberta",
+        "Valley of the Ten Peaks",
+        "Mount Perren",
+        "Tonsa",
+        "Moraine Lake in 2012",
+        "Water reflections of mountains in golden hour",
+        "Water reflections of mountains in Alberta"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 2.0)",
+        "license_id": "cc-by-sa-2.0",
+        "license_name": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "attribution_required": false,
+        "artist": "James Wheeler from Pitt Meadows, Canada",
+        "credit": "Moraine Lake Sunrise, Pixabay",
+        "attribution_line": "James Wheeler from Pitt Meadows, Canada - File:Moraine Lake Sunrise (7960461442).jpg - CC BY-SA 2.0 - https://commons.wikimedia.org/wiki/File:Moraine_Lake_Sunrise_(7960461442).jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 6: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 5,
+      "heuristic_score": 1.6184,
+      "heuristic_notes": [
+        "resolution 4226x2847",
+        "19 Commons categories",
+        "painting-friendly aspect ratio",
+        "Flickr license reviewed on Commons"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 2.0)"
+      ]
+    },
+    {
+      "id": "c007",
+      "title": "File:Mystic sunrise at Lake Šobec.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Mystic_sunrise_at_Lake_%C5%A0obec.jpg/500px-Mystic_sunrise_at_Lake_%C5%A0obec.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 7360,
+      "height": 4912,
+      "aspect_ratio": 1.4984,
+      "sha1": "4a100b6b4091513ebeeae4e801376f0878c87e62",
+      "description": "Mystic sunrise at Lake Šobec.",
+      "categories": [
+        "Files from external sources with reviewed licenses",
+        "Featured pictures on Wikipedia, Slovenian",
+        "Sunlight reflections from water",
+        "Water reflections of trees in Slovenia",
+        "Nature of Lesce",
+        "Trees at sunrise in Slovenia",
+        "Misty mornings in Slovenia",
+        "Files with Assessments template missing SDC Commons no value quality assessment",
+        "Šobec Pond",
+        "Images from Dreamy Pixel"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC BY requires attribution",
+        "license_id": "cc-by-4.0",
+        "license_name": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "attribution_required": true,
+        "artist": "Dreamy Pixel",
+        "credit": "https://dreamypixel.com/gallery-of-free-photograhs-images/",
+        "attribution_line": "Dreamy Pixel - File:Mystic sunrise at Lake Šobec.jpg - CC BY 4.0 - https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+        "usage_terms": "Creative Commons Attribution 4.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 7: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 6,
+      "heuristic_score": 2.3232,
+      "heuristic_notes": [
+        "resolution 7360x4912",
+        "10 Commons categories",
+        "painting-friendly aspect ratio",
+        "Commons featured-picture category"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c008",
+      "title": "File:Sunrise, Rainy Lake.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Sunrise,_Rainy_Lake.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/57/Sunrise%2C_Rainy_Lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Sunrise%2C_Rainy_Lake.jpg/500px-Sunrise%2C_Rainy_Lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 3000,
+      "height": 2006,
+      "aspect_ratio": 1.4955,
+      "sha1": "56d62b4545e41499fc38791d96a8fe607c249a48",
+      "description": "Sunrise, Rainy Lake, Voyageurs National Park, Minnesota, USA.",
+      "categories": [
+        "Taken with Olympus E-3",
+        "Rainy Lake",
+        "Flickr images uploaded by Flickr upload bot",
+        "Lakes of Voyageurs National Park",
+        "July 2010 in Minnesota",
+        "United States photographs taken on 2010-07-30"
+      ],
+      "license": {
+        "allowed": true,
+        "reason": "allowed: CC BY requires attribution",
+        "license_id": "cc-by-2.0",
+        "license_name": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "attribution_required": true,
+        "artist": "jck_photos",
+        "credit": "Flickr: Sunrise, Rainy Lake",
+        "attribution_line": "jck_photos - File:Sunrise, Rainy Lake.jpg - CC BY 2.0 - https://commons.wikimedia.org/wiki/File:Sunrise,_Rainy_Lake.jpg",
+        "usage_terms": "Creative Commons Attribution 2.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 8: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 7,
+      "heuristic_score": 1.4738,
+      "heuristic_notes": [
+        "resolution 3000x2006",
+        "6 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": true,
+      "filter_reasons": []
+    },
+    {
+      "id": "c009",
+      "title": "File:Rowboat at Lost Lake, Oreogon.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Rowboat_at_Lost_Lake,_Oreogon.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Rowboat_at_Lost_Lake%2C_Oreogon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Rowboat_at_Lost_Lake%2C_Oreogon.jpg/500px-Rowboat_at_Lost_Lake%2C_Oreogon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 3456,
+      "height": 5184,
+      "aspect_ratio": 0.6667,
+      "sha1": "c49fb47c77f6faf98d631a87f86d0b9d8b9dfa69",
+      "description": "Rowboat at Lost Lake, Oreogon",
+      "categories": [
+        "Tree trunks",
+        "Rowboats",
+        "Lost Lake (Hood River County, Oregon)",
+        "Self-published work"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 4.0)",
+        "license_id": "cc-by-sa-4.0",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "attribution_required": false,
+        "artist": "Sandra Oja",
+        "credit": "Own work",
+        "attribution_line": "Sandra Oja - File:Rowboat at Lost Lake, Oreogon.jpg - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Rowboat_at_Lost_Lake,_Oreogon.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 4.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 9: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 8,
+      "heuristic_score": 1.1732,
+      "heuristic_notes": [
+        "resolution 3456x5184",
+        "4 Commons categories"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 4.0)"
+      ]
+    },
+    {
+      "id": "c010",
+      "title": "File:Five fishing boats on quiet misty lake.jpg",
+      "source_page_url": "https://commons.wikimedia.org/wiki/File:Five_fishing_boats_on_quiet_misty_lake.jpg",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Five_fishing_boats_on_quiet_misty_lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "thumbnail_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Five_fishing_boats_on_quiet_misty_lake.jpg/500px-Five_fishing_boats_on_quiet_misty_lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mime": "image/jpeg",
+      "width": 4762,
+      "height": 3175,
+      "aspect_ratio": 1.4998,
+      "sha1": "5eec1b2ff0e2a448da9bb3e2dadb98dc1fd6eca9",
+      "description": "Five fishing boats on quiet misty lake, Lysvatnet, Senja island, Norway",
+      "categories": [
+        "Senja (island)",
+        "Fishing boats",
+        "Lakes of Senja",
+        "Self-published work",
+        "Photo challenge winners",
+        "2018 in Lenvik"
+      ],
+      "license": {
+        "allowed": false,
+        "reason": "rejected: share-alike license disabled by policy (CC BY-SA 4.0)",
+        "license_id": "cc-by-sa-4.0",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "attribution_required": false,
+        "artist": "Hartmut Schmidt, Heidelberg",
+        "credit": "Own work",
+        "attribution_line": "Hartmut Schmidt, Heidelberg - File:Five fishing boats on quiet misty lake.jpg - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Five_fishing_boats_on_quiet_misty_lake.jpg",
+        "usage_terms": "Creative Commons Attribution-Share Alike 4.0",
+        "copyrighted": true,
+        "restrictions": ""
+      },
+      "search_provenance": [
+        "MCP search 1 rank 10: site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+      ],
+      "first_seen_order": 9,
+      "heuristic_score": 1.4818,
+      "heuristic_notes": [
+        "resolution 4762x3175",
+        "6 Commons categories",
+        "painting-friendly aspect ratio"
+      ],
+      "approved": false,
+      "filter_reasons": [
+        "license: rejected: share-alike license disabled by policy (CC BY-SA 4.0)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "painter_search_results_v1",
+  "created_at": "2026-12-20T19:13:12Z",
+  "theme": "rustic wooden rowboat misty lake sunrise",
+  "queries_planned": [
+    "site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph",
+    "intitle:rustic wooden rowboat misty lake sunrise site:commons.wikimedia.org",
+    "site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise"
+  ],
+  "queries_attempted": [
+    "site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph"
+  ],
+  "responses": [
+    {
+      "query": "site:commons.wikimedia.org \"File:\" rustic wooden rowboat misty lake sunrise photograph",
+      "tool": "searxng_web_search",
+      "arguments": {
+        "pageno": 1,
+        "num_results": 15,
+        "language": "en",
+        "safesearch": "1"
+      },
+      "record_count": 10,
+      "records": [
+        {
+          "title": "File:Lake Windermere on a misty morning.JPG - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Lake_Windermere_on_a_misty_morning.JPG",
+          "relevance_score": 1.0,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Rowboat with oars.jpg - Wikimedia Commons",
+          "description": "Metadata This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file.",
+          "url": "https://commons.wikimedia.org/wiki/File:Rowboat_with_oars.jpg",
+          "relevance_score": 0.5,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Misty Minnewanka Lake.jpg - Wikimedia Commons",
+          "description": "157d99a92b55531c833c25ba140b592d1741fa24 determination method or standard: SHA-1 Categories: Lake Minnewanka Landscapes of Canada Mist Lake islands Water reflections of trees in Canada Water reflections in Alberta September 2018 in Alberta 2018 in Banff National Park Reflections in lakes Views of lakes from the lakeshore File:Misty Minnewanka ...",
+          "url": "https://commons.wikimedia.org/wiki/File:Misty_Minnewanka_Lake.jpg",
+          "relevance_score": 0.333,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Rustic Road Number 1.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Rustic_Road_Number_1.jpg",
+          "relevance_score": 0.25,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Rustic1.jpg - Wikimedia Commons",
+          "description": "Metadata This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file.",
+          "url": "https://commons.wikimedia.org/wiki/File:Rustic1.jpg",
+          "relevance_score": 0.2,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Moraine Lake Sunrise (7960461442).jpg - Wikimedia Commons",
+          "description": "File:Moraine Lake Sunrise (7960461442).jpg Download Share this file Open in Media Viewer Original file (4,226 × 2,847 pixels, file size: 10.21 MB, MIME type: image/jpeg) File information",
+          "url": "https://commons.wikimedia.org/wiki/File:Moraine_Lake_Sunrise_(7960461442).jpg",
+          "relevance_score": 0.167,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Mystic sunrise at Lake Šobec.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg",
+          "relevance_score": 0.143,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Sunrise, Rainy Lake.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Sunrise,_Rainy_Lake.jpg",
+          "relevance_score": 0.125,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Rowboat at Lost Lake, Oreogon.jpg - Wikimedia Commons",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Rowboat_at_Lost_Lake,_Oreogon.jpg",
+          "relevance_score": 0.111,
+          "engines": "duckduckgo",
+          "category": "general"
+        },
+        {
+          "title": "File:Five fishing boats on quiet misty lake.jpg",
+          "description": "This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.",
+          "url": "https://commons.wikimedia.org/wiki/File:Five_fishing_boats_on_quiet_misty_lake.jpg",
+          "relevance_score": 0.1,
+          "engines": "duckduckgo",
+          "category": "general ⚠️ Some search engines were unavailable: google cse (too many requests). Results may be incomplete."
+        }
+      ],
+      "raw_text": "Title: File:Lake Windermere on a misty morning.JPG - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Lake_Windermere_on_a_misty_morning.JPG\nRelevance Score: 1.000\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Rowboat with oars.jpg - Wikimedia Commons\nDescription: Metadata This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file.\nURL: https://commons.wikimedia.org/wiki/File:Rowboat_with_oars.jpg\nRelevance Score: 0.500\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Misty Minnewanka Lake.jpg - Wikimedia Commons\nDescription: 157d99a92b55531c833c25ba140b592d1741fa24 determination method or standard: SHA-1 Categories: Lake Minnewanka Landscapes of Canada Mist Lake islands Water reflections of trees in Canada Water reflections in Alberta September 2018 in Alberta 2018 in Banff National Park Reflections in lakes Views of lakes from the lakeshore File:Misty Minnewanka ...\nURL: https://commons.wikimedia.org/wiki/File:Misty_Minnewanka_Lake.jpg\nRelevance Score: 0.333\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Rustic Road Number 1.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Rustic_Road_Number_1.jpg\nRelevance Score: 0.250\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Rustic1.jpg - Wikimedia Commons\nDescription: Metadata This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it. If the file has been modified from its original state, some details such as the timestamp may not fully reflect those of the original file.\nURL: https://commons.wikimedia.org/wiki/File:Rustic1.jpg\nRelevance Score: 0.200\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Moraine Lake Sunrise (7960461442).jpg - Wikimedia Commons\nDescription: File:Moraine Lake Sunrise (7960461442).jpg Download Share this file Open in Media Viewer Original file (4,226 × 2,847 pixels, file size: 10.21 MB, MIME type: image/jpeg) File information\nURL: https://commons.wikimedia.org/wiki/File:Moraine_Lake_Sunrise_(7960461442).jpg\nRelevance Score: 0.167\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Mystic sunrise at Lake Šobec.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Mystic_sunrise_at_Lake_%C5%A0obec.jpg\nRelevance Score: 0.143\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Sunrise, Rainy Lake.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Sunrise,_Rainy_Lake.jpg\nRelevance Score: 0.125\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Rowboat at Lost Lake, Oreogon.jpg - Wikimedia Commons\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Rowboat_at_Lost_Lake,_Oreogon.jpg\nRelevance Score: 0.111\nEngines: duckduckgo\nCategory: general\n\nTitle: File:Five fishing boats on quiet misty lake.jpg\nDescription: This file contains additional information such as Exif metadata which may have been added by the digital camera, scanner, or software program used to create or digitize it.\nURL: https://commons.wikimedia.org/wiki/File:Five_fishing_boats_on_quiet_misty_lake.jpg\nRelevance Score: 0.100\nEngines: duckduckgo\nCategory: general\n\n⚠️ Some search engines were unavailable: google cse (too many requests). Results may be incomplete.",
+      "structured_content_present": true
+    }
+  ]
+}
