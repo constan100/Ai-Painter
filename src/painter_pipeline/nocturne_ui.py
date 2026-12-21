@@ -582,12 +582,12 @@ const studioHero = $('studioHero'), liveAtelier = $('liveAtelier');
 let activeJob = null, activeConcepts = {}, activeKey = '', stepsKey = '', thumbConceptId = '';
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function statusLabel(s) { const m = {running:'Running',stopping:'Stopping',completed:'Completed',failed:'Failed',stopped:'Stopped'}; return m[s] || (s ? String(s).replace(/_/g,' ') : 'ready'); }
-function conceptLabel(s) { const m = {painting:'Painting the piece',completed:'Ready to view',ready:'Choosing the strongest',generating:'Creating references',preparing:'Thinking about the scene'}; return m[s] || statusLabel(s); }
+function conceptLabel(s) { const m = {painting:'Painting the piece',completed:'Ready to view',ready:'Using the generated reference',generating:'Creating references',preparing:'Thinking about the scene'}; return m[s] || statusLabel(s); }
 function conceptDetail(c) {
   if (!c) return 'Thinking about the scene';
   if (c.status === 'completed') return 'Ready to view';
   if (c.status === 'painting') { const p = c.progress_pct == null ? 0 : Number(c.progress_pct); if (p < 20) return 'Laying in the first strokes'; if (p < 45) return 'Building the scene'; if (p < 75) return 'Adding detail'; return 'Finishing touches'; }
-  if (c.status === 'ready') return 'Choosing the strongest image';
+  if (c.status === 'ready') return 'Using the generated reference';
   if (c.status === 'generating') return 'Picturing possibilities';
   return 'Thinking about the scene';
 }
@@ -734,7 +734,7 @@ function updateActive(job) {
     const friendly = card.querySelector('.friendly'); if (friendly) friendly.textContent = conceptDetail(c);
     const pctEl = card.querySelector('.pct'); if (pctEl) pctEl.textContent = pctText;
     const bar = card.querySelector('.progress span'); if (bar) bar.style.width = (pct != null ? pct : (c.status === 'completed' ? 100 : 3)) + '%';
-    const foot = card.querySelector('.foot-note'); if (foot) foot.textContent = (c.status === 'completed' ? 'Your image is ready' : (c.status === 'painting' ? 'Oil is meeting canvas' : (c.status === 'ready' ? 'Choose reference' : (c.status === 'generating' ? 'Creating references' : 'Thinking'))));
+    const foot = card.querySelector('.foot-note'); if (foot) foot.textContent = (c.status === 'completed' ? 'Your image is ready' : (c.status === 'painting' ? 'Oil is meeting canvas' : (c.status === 'ready' ? 'Using the generated image' : (c.status === 'generating' ? 'Creating references' : 'Thinking'))));
     const img = card.querySelector('img.live-frame-img'); const prev = c.preview_url || job.preview_url || '';
     if (img && !c.has_live_frame && prev && img.dataset.preview !== prev) { img.dataset.preview = prev; img.src = prev; }
   });
@@ -966,8 +966,8 @@ def _detail_concept_section(concept: dict[str, Any], detail: dict[str, Any], ind
         f'<div class="note">{len(ideas)} board ideas used · {_e(providers)}</div>'
         + (f'<a class="download" href="{_e(links.get("board"))}" target="_blank" rel="noopener">Open inspiration board ↗</a>' if links.get("board") else "")
         + '</div>'
-        f'<div class="stage-card"><div class="label">02 · Generated candidates</div><div class="thumbs grid2">{generation_html}</div>'
-        + (f'<div class="note">{len(candidates)} candidates · candidate {selected_candidate} is the VLM choice · similarity {chosen.get("similarity")}/64</div>' if chosen and chosen.get("similarity") is not None else f'<div class="note">{len(candidates)} generated candidate(s)</div>')
+        f'<div class="stage-card"><div class="label">02 · {"Generated candidates" if len(candidates) > 1 else "Generated reference"}</div><div class="thumbs grid2">{generation_html}</div>'
+        + (f'<div class="note">{len(candidates)} candidates · candidate {selected_candidate} is the VLM choice · similarity {chosen.get("similarity")}/64</div>' if chosen and chosen.get("similarity") is not None else '<div class="note">1 generated reference · used directly</div>')
         + '</div>'
         f'<div class="stage-card"><div class="label">03 · Chosen reference</div><div class="thumbs single-thumb">{ref_html}</div>'
         + (f'<div class="note">{_e(ref_note)}</div><a class="download" href="{_e(reference["download_url"])}" download>Download reference PNG ↓</a>' if reference else "")

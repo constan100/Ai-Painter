@@ -302,7 +302,7 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         imagegen_guidance=_float(
             env, "PAINTER_IMAGEGEN_GUIDANCE", 6.5 if imagegen_backend == "sd_cpp" else 0.0
         ),
-        imagegen_candidates=_int(env, "PAINTER_IMAGEGEN_CANDIDATES", 2),
+        imagegen_candidates=_int(env, "PAINTER_IMAGEGEN_CANDIDATES", 1),
         imagegen_similarity_threshold=_int(env, "PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD", 10),
         imagegen_max_side=_int(env, "PAINTER_IMAGEGEN_MAX_SIDE", 1024 if imagegen_backend == "sd_cpp" else 896),
         imagegen_timeout_s=_int(env, "PAINTER_IMAGEGEN_TIMEOUT_S", 3600),

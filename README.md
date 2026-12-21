@@ -2,7 +2,7 @@
 
 An external, local-first orchestration layer for:
 
-**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL Base GGUF + high-res fix generates original references -> similarity + VLM quality gates -> optional Hydrogen Brush oil paintings -> gallery with board, contact sheet, and download ZIP**
+**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL Base GGUF + high-res fix generates one reference per concept -> optional Hydrogen Brush oil painting -> gallery with board, contact sheet, and download ZIP**
 
 The Hydrogen Brush checkout in this workspace is the rendering dependency. This
 branch uses web images only as loose inspiration: it never hands a source photo
@@ -163,32 +163,32 @@ GPU lease. SearXNG at `http://localhost:8080` is needed only by the legacy
    viewpoint, lighting, palette, mood, details, image prompt, and negative prompt.
    The prompt explicitly forbids reproducing any supplied image. The concept
    variation text tells the VLM to make each concept distinct.
-7. The `sd_cpp` worker generates **two text-only candidates per concept** using
-   different seeds: SDXL Base GGUF at 1024 px for 24 steps, then a Lanczos high-res
-   pass at 0.45 denoise to the requested painting size (up to `hires_max_side`,
-   default 1600 px). It receives only the styled prompt and settings; no reference
-   image, img2img input, depth map, or source pixels are sent to it.
-8. A 64-bit perceptual difference hash compares each generated image with its
-   concept bundle's reference thumbnails. Near-copies are rejected. The VLM then
-   reviews acceptable candidates for painting quality and style adherence and
-   chooses the best; it can reject all.
-9. The chosen generated image becomes
-   `concepts/<concept_id>/download/reference.png` and is handed to Hydrogen Brush.
-   Up to **four concepts run in parallel** by default. Each concept gets a
-   `concepts/<concept_id>/final.png` and its own `hydrogen/oil.ora`.
-10. The localhost gallery shows the generated reference, live painting, brush
-    marker, source-idea thumbnails, style, seed, scene prompt, and final links.
-    It also links the [shared board](src/painter_pipeline/output_tools.py), contact
-    sheet, `paintings.zip`, result JSON, and run log.
-11. Completed concepts in the Studio have **Re-roll & repaint** buttons. That path
-    reuses the saved brief and reference bundle, generates new seeds, reruns the
-    gates, and paints a variant under `concepts/<concept>/variants/vN/` without
-    repeating searches.
+7. The `sd_cpp` worker generates **one text-only reference per concept**:
+   SDXL Base GGUF at 1024 px for 24 steps, then a Lanczos high-res pass at 0.45
+   denoise to the requested painting size (up to `hires_max_side`, default
+   1600 px). It receives only the styled prompt and settings; no reference image,
+   img2img input, depth map, or source pixels are sent to it.
+8. That generated image is used **directly** as
+   `concepts/<concept_id>/download/reference.png`. There is no multi-candidate
+   search, no similarity-originality gate, and no VLM choice between candidates.
+   The earlier VLM pass still writes the concept brief; the VLM quality chooser is
+   skipped.
+9. **Oil painting:** off by default. Off → the reference is copied to
+   `final.png` and made available immediately. On → Hydrogen Brush paints it;
+   Studio sets the number of parallel painters to the concept count. Painted runs
+   also produce `hydrogen/oil.ora`.
+10. The live Studio and unified live gallery show friendly stage progress, the
+    current step glowing, live canvases when painting is on, and the selected
+    image. Final runs build the shared board, contact sheet, `paintings.zip`,
+    result JSON, and static gallery snapshot.
+11. Completed concepts in the Studio have **Re-roll** controls. That path reuses
+    the saved brief, generates one new reference with a new seed, and follows the
+    original run's Oil painting setting. Variants live under
+    `concepts/<concept>/variants/vN/`.
 
-If a source fails, is rate-limited, has no suitable inspiration, produces no
-acceptable generation, or the VLM rejects both generated candidates, that concept
-is skipped. Other concepts continue. There is **no fallback to painting a source
-photo**.
+If a source fails, is rate-limited, has no suitable inspiration, or the single
+generated reference fails, that concept is skipped. Other concepts continue.
+There is **no fallback to painting a source photo**.
 
 General flags:
 
@@ -260,8 +260,8 @@ is still available through `--single-source` for comparison.
 | Filter + dedupe | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) with `enforce_license=False`, then URL/SHA-1 dedupe and at most five | Unique inspiration references per source; no source original saved as a painting input |
 | Shared board | `_plan_concept_bundles()` in [inspiration_pipeline.py](src/painter_pipeline/inspiration_pipeline.py) mixes ranked references across sources | `inspiration_board.json`, browsable `.html`, 1–3 refs per concept |
 | VLM brief | `create_inspiration_brief()` in [inspiration.py](src/painter_pipeline/inspiration.py) receives a concept bundle and writes `brief.json` | New original scene brief with style, aspect, and a text-only image prompt |
-| Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL Base GGUF + Lanczos high-res | Two new 1600 px text-only candidates per concept when painting at 1600 px |
-| Originality + quality | `compare_generated_to_references()` (64-bit dHash) and `choose_generated_candidate()` | Near-copies rejected; VLM selects best generated candidate or rejects all |
+| Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL Base GGUF + Lanczos high-res | One new text-only reference per concept, at the requested size |
+| Use directly | The single generated file is copied to `download/reference.png` | No similarity gate; no VLM candidate chooser; no alternate candidates |
 | Optional paint | With `--oil-painting` / `PAINTER_OIL_PAINTING=true`, concept states go to a thread pool and each worker calls `paint_with_hydrogen()` | One Docker oil painting per concept; Studio sets parallel workers to the chosen concept count. Off by default: the selected generated reference becomes `final.png` |
 | Gallery + outputs | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py), [output_tools.py](src/painter_pipeline/output_tools.py) | Unified Nocturne live/static gallery, live frames, contact sheet, board page, `paintings.zip` |
 | Interactive Studio | `StudioManager` / `serve_studio()` in [studio.py](src/painter_pipeline/studio.py), with [reroll.py](src/painter_pipeline/reroll.py) | Form, stop, run history, re-roll and repaint one saved concept |
@@ -396,6 +396,18 @@ the crescent/water/star **Nocturne logo**, and matching browser-tab icons:
   painted concept repaints as before.
 - The Archive/Stage label generated-only finals as **AI-generated original** and
   hide the Hydrogen Brush painting-time line.
+
+### Single generated reference
+
+- Each concept receives **one SDXL reference**, used directly; there are no
+  alternate candidates and no VLM “pick the strongest” pass.
+- The similarity/originality (dHash) gate is disabled for generated references.
+- With **4 concepts**, the default is **4 generated images total** (one per
+  concept), not 4 candidates per concept or 8 total.
+- The local VLM still writes the concept brief; only candidate comparison is gone.
+- Generation is faster because it does about half the reference image passes and
+  skips the similarity computation and chooser call. Oil painting time, if
+  enabled, is unchanged.
 
 ### Live gallery — unified Nocturne view
 
@@ -678,7 +690,7 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_IMAGEGEN_DEVICE` | `auto` | `auto`, `cuda`, or `cpu`; auto uses CUDA when at least 8 GiB VRAM is free |
 | `PAINTER_IMAGEGEN_STEPS` | `24` (`2` for diffusers) | Base inference steps per candidate |
 | `PAINTER_IMAGEGEN_GUIDANCE` | `6.5` (`0.0` for diffusers) | Base CFG/guidance scale |
-| `PAINTER_IMAGEGEN_CANDIDATES` | `2` | Text-only candidates generated per concept before quality selection |
+| `PAINTER_IMAGEGEN_CANDIDATES` | `1` | Legacy setting; the inspiration pipeline always generates one reference per concept |
 | `PAINTER_IMAGEGEN_MAX_SIDE` | `1024` (`896` for diffusers) | Long side of the base concept image |
 | `PAINTER_IMAGEGEN_SDCPP_EXE` | `.tools\stable-diffusion.cpp\sd-cli.exe` | stable-diffusion.cpp CUDA CLI |
 | `PAINTER_IMAGEGEN_SAMPLING_METHOD` | `dpm++2m` | sd.cpp sampler |
@@ -689,7 +701,7 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_IMAGEGEN_HIRES_UPSCALER` | `Lanczos` | Pixel upscaler; Latent at low denoise smeared detail in testing |
 | `PAINTER_IMAGEGEN_REFINER_MODEL` | empty | Optional separate img2img refiner GGUF; only a file compatible with sd.cpp works |
 | `PAINTER_IMAGEGEN_REFINER_STRENGTH` / `PAINTER_IMAGEGEN_REFINER_STEPS` | `0.22` / `20` | Refiner img2img strength and steps |
-| `PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD` | `10` | Reject generated candidates at or below this dHash Hamming distance |
+| `PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD` | `10` | Legacy value; the similarity gate is disabled in the inspiration pipeline |
 | `PAINTER_IMAGEGEN_TIMEOUT_S` | `3600` | Local generation worker timeout |
 | `PAINTER_IMAGEGEN_MANAGE_LLM` | `true` | Temporarily unload LM Studio's LLM for VRAM, then restore it |
 | `PAINTER_IMAGEGEN_PYTHON` / `PAINTER_IMAGEGEN_WORKER` | `.tools\imagegen-venv\Scripts\python.exe` / `scripts\imagegen_worker.py` | Isolated generator runtime and worker |

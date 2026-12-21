@@ -298,7 +298,7 @@ def run_inspiration_pipeline(
             "backend": settings.imagegen_backend,
             "model": settings.imagegen_model,
             "device": settings.imagegen_device,
-            "candidates_per_concept": settings.imagegen_candidates,
+            "candidates_per_concept": 1,
             "steps": settings.imagegen_steps,
             "guidance": settings.imagegen_guidance,
             "max_side": settings.imagegen_max_side,
@@ -310,7 +310,8 @@ def run_inspiration_pipeline(
             "hires_upscaler": settings.imagegen_hires_upscaler,
             "sampling_method": settings.imagegen_sampling_method,
             "refiner_model": settings.imagegen_refiner_model or None,
-            "similarity_threshold": settings.imagegen_similarity_threshold,
+            "similarity_threshold": None,
+            "candidate_policy": "single_generated_reference",
         },
     }
     logger.event(
@@ -762,7 +763,7 @@ def run_inspiration_pipeline(
                     brief["image_prompt"].rstrip()
                     + f"\n\nArtistic style: {style_value}."
                 )
-                for candidate_index in range(1, settings.imagegen_candidates + 1):
+                for candidate_index in range(1, 2):
                     job_id = f"{state['concept_id']}-{candidate_index}"
                     seed = deterministic_seed(
                         run_dir.name, state["concept_id"], style_value, aspect_value, candidate_index
@@ -799,7 +800,7 @@ def run_inspiration_pipeline(
             logger.event(
                 "imagegen_batch_requested",
                 f"concepts={len(brief_ready)} jobs={len(jobs)} model={settings.imagegen_model} "
-                f"candidates_per_concept={settings.imagegen_candidates} style={style_value!r} "
+                f"candidates_per_concept=1 style={style_value!r} "
                 f"aspect={aspect_value} max_side={settings.imagegen_max_side} reference_target={reference_max_side}",
                 concepts=[state["concept_id"] for state in brief_ready],
                 jobs=len(jobs),
@@ -824,7 +825,7 @@ def run_inspiration_pipeline(
                 if isinstance(item, dict)
             }
 
-            # ----- Similarity gate and VLM quality selection -----
+            # ----- One generated reference per concept, used directly -----
             for state in brief_ready:
                 source_dir = Path(state["source_dir"])
                 child_logger = RunLogger(source_dir, echo=False)
@@ -842,11 +843,6 @@ def run_inspiration_pipeline(
                                 }
                             )
                             continue
-                        similarity = compare_generated_to_references(
-                            output,
-                            state.get("reference_thumbnails", []),
-                            threshold=settings.imagegen_similarity_threshold,
-                        )
                         candidate_entries.append(
                             {
                                 "id": f"generated_{index}",
@@ -855,45 +851,25 @@ def run_inspiration_pipeline(
                                 "seed": job["seed"],
                                 "width": job["width"],
                                 "height": job["height"],
-                                "similarity": similarity,
                             }
                         )
                     state["generated_candidates"] = candidate_entries
                     state["imagegen_errors"] = generation_errors
-                    acceptable = [
-                        entry for entry in candidate_entries
-                        if not entry["similarity"].get("near_copy")
-                    ]
-                    state["near_copies"] = [
-                        {"id": entry["id"], "similarity": entry["similarity"]}
-                        for entry in candidate_entries
-                        if entry["similarity"].get("near_copy")
-                    ]
-                    logger.event(
-                        "imagegen_originality_checked",
-                        f"concept={state['concept_id']} candidates={len(candidate_entries)} accepted={len(acceptable)} "
-                        f"near_copies={len(state['near_copies'])} threshold={settings.imagegen_similarity_threshold}",
-                        concept_id=state["concept_id"],
-                        candidates=len(candidate_entries),
-                        accepted=len(acceptable),
-                        near_copies=len(state["near_copies"]),
-                    )
-                    if not acceptable:
+                    state["near_copies"] = []
+                    if not candidate_entries:
                         raise PipelineError(
-                            "all generated candidates were rejected as near-copies of reference thumbnails or generation failed"
+                            "the single generated reference failed or its output file is missing"
                         )
-                    generated_selection = choose_generated_candidate(
-                        settings, llm, state["brief_record"], acceptable, source_dir, child_logger
-                    )
+                    chosen_generated = candidate_entries[0]
+                    generated_selection = {
+                        "schema": "painter_generated_selection_v1",
+                        "mode": "single_candidate",
+                        "attempts": 0,
+                        "chosen_id": chosen_generated["id"],
+                        "reason": "",
+                        "scores": {},
+                    }
                     state["generated_selection"] = generated_selection
-                    if generated_selection.get("chosen_id") is None:
-                        raise PipelineError(
-                            "the VLM rejected every generated candidate: "
-                            + str(generated_selection.get("reason") or "no reason supplied")
-                        )
-                    chosen_generated = next(
-                        entry for entry in acceptable if entry["id"] == generated_selection["chosen_id"]
-                    )
                     state["chosen_generated"] = chosen_generated
                     reference_dir = source_dir / "download"
                     reference_dir.mkdir(exist_ok=False)
@@ -919,7 +895,8 @@ def run_inspiration_pipeline(
                         "image_prompt": state["brief"]["image_prompt"],
                         "brief": state["brief"],
                         "generated_selection": generated_selection,
-                        "originality_check": chosen_generated["similarity"],
+                        "originality_check": None,
+                        "candidate_policy": "single_generated_reference",
                         "reference_board_ids": state["reference_board_ids"],
                         "inspiration_references": state["inspiration_items"],
                         "files": {
@@ -948,13 +925,12 @@ def run_inspiration_pipeline(
                     logger.event(
                         "generated_reference_ready",
                         f"concept={state['concept_id']} title={state['brief']['title']!r} "
-                        f"seed={chosen_generated['seed']} similarity={chosen_generated['similarity'].get('hamming_distance')}/64 "
-                        f"style={style_value!r} reference={reference_path}",
+                        f"seed={chosen_generated['seed']} style={style_value!r} reference={reference_path}",
                         concept_id=state["concept_id"],
                         title=state["brief"]["title"],
                         seed=chosen_generated["seed"],
                         reference_path=str(reference_path),
-                        similarity=chosen_generated["similarity"],
+                        similarity=None,
                         style=style_value,
                     )
                 except Exception as exc:
@@ -990,7 +966,7 @@ def run_inspiration_pipeline(
                 logger.event("board_html_warning", f"could not update the inspiration board page: {exc}", error=str(exc))
             ready = [state for state in concept_states if state.get("status") == "ready"]
             if not ready:
-                raise PipelineError("No generated reference passed originality and quality checks")
+                raise PipelineError("No generated reference was produced")
             result["concepts"] = concept_states
 
             # ----- Optional oil painting, otherwise generated finals -----

@@ -2,32 +2,76 @@
 
 ## Result
 
-The current branch (`version-nocturne-v3`) implements the approved Nocturne v3
-update on top of the Archive/Stage and v2 live-drawing work. It adds:
+The current branch (`version-nocturne-v4`) makes image generation deliberately
+simple and faster:
 
-- **optional oil painting**, off by default; generated references become the final
-  images unless the user turns on the Studio **Oil painting** switch;
-- the simplified Studio form — **Concept count** is the only quantity control and
-  the number of parallel painters follows it automatically;
-- the animated **Creating your masterpiece** progress card with a flowing gold/blue
-  particle ribbon, five stages, a glowing active step and a calm status thumbnail;
-- a **four-stage** generated-only path without the Paint Details step;
-- plain-language progress everywhere — no pass numbers, brush sizes, logs, seeds or
-  prompts in the live Studio/live gallery;
-- a unified read-only **Nocturne live gallery** (same logo, typography, palette and
-  cards as the Studio) for both live runs and finished static snapshots.
+- SDXL generates **one reference per concept** instead of multiple candidates;
+- that single image is used **directly** — no similarity comparison and no VLM
+  candidate chooser;
+- the local VLM still writes the original concept brief; only its “pick the best
+  candidate” job is removed;
+- re-roll follows the same single-reference rule;
+- default `PAINTER_IMAGEGEN_CANDIDATES` is now **1**, and the pipeline forces one
+  even if the legacy environment value is set higher;
+- with 4 concepts, exactly **4 reference images** are now generated (one per
+  concept) instead of 8 with the old default of 2 each.
 
-The current branch has **79 passing unit tests**, plus real-server/real-Chrome
-verification of idle, single-live, four-way live, generated-only four-step and
-unified live-gallery states. The previous v2 branch (`version-nocturne-v2`)
-remains in the parent commit.
+All Nocturne v3 work (optional oil painting, animated progress card, glowing active
+step, friendly wording and unified live gallery) remains in place. The current
+branch has **79 passing unit tests**. The previous v3 commit is the parent.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Nocturne v3 — optional painting, friendly progress and unified live gallery (current)
+## Nocturne v4 — single generated reference per concept (current)
+
+### Candidate policy
+
+- Removed the multi-candidate loop in `inspiration_pipeline.py`: each concept now
+  creates exactly one generation job and one `generated/candidate_1.png`.
+- The single generated image is immediately recorded as
+  `chosen_generated`, with a synthetic
+  `generated_selection = {mode: "single_candidate", chosen_id: "generated_1", ...}`.
+- Removed `compare_generated_to_references(...)` from the pipeline and re-roll.
+  Generated images are not rejected by a dHash near-copy threshold.
+- Removed `choose_generated_candidate(...)` from the pipeline and re-roll. The VLM
+  still runs for `create_inspiration_brief`; it no longer compares candidate
+  references or rejects all of them.
+- The reference sidecar records `candidate_policy: "single_generated_reference"`
+  and `originality_check: null`; result metadata records
+  `candidates_per_concept: 1`, `similarity_threshold: null`.
+- `PAINTER_IMAGEGEN_CANDIDATES` default changed from 2 to 1 and `.env.example`
+  documents the single-reference policy. The pipeline hard-codes one generation
+  job per concept so an old environment value cannot reintroduce multiple
+  candidates.
+- Re-roll now needs only the saved brief, generates one image with a new seed, and
+  uses it directly. The requirement for saved reference thumbnails is gone.
+- Studio wording changed from “Choosing the strongest” to “Using the generated
+  reference”. The Stage shows “1 generated reference · used directly”.
+
+### Speed impact
+
+- Reference generation image work is halved by default: one SDXL pass per concept
+  instead of two. With 4 concepts this is 4 generated images instead of 8.
+- The dHash similarity comparison and one VLM chooser call per concept are removed.
+  The VLM brief/idea analysis still runs.
+- The oil-painting stage is unchanged: if Oil painting is on, Hydrogen Brush time
+  remains the dominant cost. If it is off (default), the faster generation path is
+  the whole run.
+
+### Verification
+
+- **79 tests pass** after updating pipeline/reroll assertions.
+- Pipeline test asserts 2 generation jobs for 2 concepts (one each), 1 candidate
+  per concept, zero VLM chooser calls, no similarity field, candidate policy in
+  the sidecar, and single-candidate metadata for both painted and generated-only
+  paths.
+- Re-roll test asserts 1 generated candidate, zero VLM chooser calls and
+  `similarity = None`.
+
+## Nocturne v3 — optional painting, friendly progress and unified live gallery (history)
 
 ### Optional oil painting
 
@@ -826,6 +870,9 @@ Model rationale:
 - Nocturne v3 additions: `PAINTER_OIL_PAINTING` default/toggle, Concept-driven
   parallel count, generated-only pipeline final/ZIP behavior, generated-only
   re-roll without paint, friendly live gallery fields and unified live-page markup.
+- Nocturne v4 additions: single generated reference per concept, direct reference
+  use, no similarity gate, zero VLM candidate-chooser calls, and generated-only
+  re-roll still using one new reference.
 - Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
   perceptual hashing, and a mocked two-source flow proving generator jobs are
   text-only and generated references reach the painters.

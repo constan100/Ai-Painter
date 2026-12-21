@@ -293,11 +293,11 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
     assert len(brief_calls) == 2 and all(item[1:] == (2, 2, "cinematic", "landscape") for item in brief_calls)
     assert len(generation_calls) == 1
     jobs = generation_calls[0]
-    assert len(jobs) == 4
+    assert len(jobs) == 2
     assert all("image" not in job and "reference" not in job and "source_image" not in job for job in jobs)
     assert all(job["prompt"].startswith(_valid_brief()["image_prompt"]) for job in jobs)
     assert all("Artistic style: cinematic." in job["prompt"] for job in jobs)
-    assert selection_calls == [("concept_1", 2), ("concept_2", 2)]
+    assert selection_calls == []
     assert len(paint_calls) == 2
     assert {provider for provider, _reference, _side in paint_calls} == {"concept_1", "concept_2"}
     assert all("concepts" in str(reference) and "download" in str(reference) for _provider, reference, _side in paint_calls)
@@ -307,8 +307,9 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
         assert len(state["reference_thumbnails"]) == 2
     for state in result["concepts"]:
         assert state["status"] == "completed"
-        assert len(state["generated_candidates"]) == 2
+        assert len(state["generated_candidates"]) == 1
         assert state["generated_selection"]["chosen_id"] == "generated_1"
+        assert state["generated_selection"]["mode"] == "single_candidate"
         assert state["concept_id"] in {"concept_1", "concept_2"}
         assert len(state["source_providers"]) == 2
         reference = Path(state["painting_reference_path"])
@@ -316,6 +317,8 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
         assert reference.read_bytes() != b""
         sidecar = json.loads((reference.parent / "reference.json").read_text(encoding="utf-8"))
         assert sidecar["origin"] == "ai_generated_from_text_brief"
+        assert sidecar["candidate_policy"] == "single_generated_reference"
+        assert sidecar["originality_check"] is None
         assert sidecar["source_pixels_used_by_generator"] is False
         assert sidecar["source_pixels_used_by_painter"] is False
         assert state["brief"]["title"].startswith("New ")
@@ -364,6 +367,10 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
     assert generated_result["summary"]["completed_images"] == 2
     assert generated_result["summary"]["oil_painting"] is False
     assert generated_result["live_view"]["mode"] == "generated_images_only"
+    assert generated_result["imagegen_requested"]["candidates_per_concept"] == 1
+    assert generated_result["imagegen_requested"]["candidate_policy"] == "single_generated_reference"
+    assert generated_result["imagegen_requested"]["similarity_threshold"] is None
+    assert selection_calls == []
     assert len(gallery_instances) == galleries_before
     assert len(paint_calls) == paints_before
     for concept in generated_result["concepts"]:

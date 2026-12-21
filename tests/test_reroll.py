@@ -107,6 +107,7 @@ def test_reroll_uses_new_seeds_and_records_variant(tmp_path, monkeypatch):
     settings = replace(load_settings(workspace=tmp_path), paint_max_side=640)
     generated = []
     paint_args = []
+    choose_calls = []
 
     def fake_generate(_settings, jobs, target_dir, logger):
         generated.append(jobs)
@@ -128,6 +129,7 @@ def test_reroll_uses_new_seeds_and_records_variant(tmp_path, monkeypatch):
         return {"model": "fake-sdxl", "device": "cpu", "jobs": results}
 
     def fake_choose(settings_arg, llm, brief_record, candidates, target_dir, logger):
+        choose_calls.append(len(candidates))
         return {
             "chosen_id": candidates[0]["id"],
             "reason": "Clean readable shapes and strong tonal separation make this a practical oil study.",
@@ -155,8 +157,10 @@ def test_reroll_uses_new_seeds_and_records_variant(tmp_path, monkeypatch):
     assert summary["variant_id"] == "concept_1_v2"
     assert summary["variant_of"] == "concept_1"
     assert summary["seed"] is not None
+    assert summary["similarity"] is None
     assert summary["relative_final_png"] == "concepts/concept_1/variants/v2/final.png"
-    assert len(generated) == 1 and len(generated[0]) == 2
+    assert len(generated) == 1 and len(generated[0]) == 1
+    assert choose_calls == []
     assert all("Artistic style: moody." in job["prompt"] for job in generated[0])
     assert paint_args == [("v2", Path(summary["reference_png"]), 640)]
     variant_dir = concept_dir / "variants" / "v2"
@@ -179,6 +183,7 @@ def test_reroll_generated_only_skips_painting(tmp_path, monkeypatch):
     result_path.write_text(json.dumps(result), encoding="utf-8")
     settings = replace(load_settings(workspace=tmp_path), paint_max_side=640)
     paint_calls = []
+    choose_calls = []
 
     def fake_generate(_settings, jobs, _target_dir, _logger):
         results = []
@@ -199,6 +204,7 @@ def test_reroll_generated_only_skips_painting(tmp_path, monkeypatch):
         return {"model": "fake-sdxl", "device": "cpu", "jobs": results}
 
     def fake_choose(_settings, _llm, _brief, candidates, _target_dir, _logger):
+        choose_calls.append(len(candidates))
         return {
             "chosen_id": candidates[0]["id"],
             "reason": "Clean readable shapes and strong tonal separation make this a practical image.",
@@ -221,6 +227,7 @@ def test_reroll_generated_only_skips_painting(tmp_path, monkeypatch):
     assert summary["painted_ora"] is None
     assert summary["paint_duration_s"] is None
     assert paint_calls == []
+    assert choose_calls == []
     variant_dir = Path(summary["final_png"]).parent
     assert (variant_dir / "final.png").is_file()
     assert (variant_dir / "download" / "reference.png").is_file()
