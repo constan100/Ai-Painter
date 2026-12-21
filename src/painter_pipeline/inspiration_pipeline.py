@@ -220,6 +220,12 @@ def run_inspiration_pipeline(
         raise ValueError("PAINTER_IMAGEGEN_CANDIDATES must be at least 1")
     if settings.imagegen_steps < 1:
         raise ValueError("PAINTER_IMAGEGEN_STEPS must be at least 1")
+    if settings.imagegen_hires_steps < 1:
+        raise ValueError("PAINTER_IMAGEGEN_HIRES_STEPS must be at least 1")
+    if settings.imagegen_hires_max_side < 0:
+        raise ValueError("PAINTER_IMAGEGEN_HIRES_MAX_SIDE must be zero or positive")
+    if not 0.0 < settings.imagegen_hires_denoise <= 1.0:
+        raise ValueError("PAINTER_IMAGEGEN_HIRES_DENOISE must be in (0, 1]")
     style_value = (settings.style if style is None else style).strip()[:200] or DEFAULT_STYLE
     aspect_value = (settings.imagegen_aspect if aspect is None else aspect).strip().lower()
     if aspect_value not in {"auto", "landscape", "portrait", "square"}:
@@ -228,6 +234,12 @@ def run_inspiration_pipeline(
     if requested_concepts < 0:
         raise ValueError("concept count must be zero (auto) or a positive number")
     source_order = parse_source_ids(source_ids if source_ids is not None else settings.multi_sources)
+    hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
+    reference_max_side = (
+        max(int(settings.imagegen_max_side), min(requested_max_side, int(settings.imagegen_hires_max_side)))
+        if hires_enabled
+        else int(settings.imagegen_max_side)
+    )
     run_dir = new_run_dir(settings, theme)
     logger = RunLogger(run_dir, echo=echo)
     result: dict[str, Any] = {
@@ -254,6 +266,14 @@ def run_inspiration_pipeline(
             "steps": settings.imagegen_steps,
             "guidance": settings.imagegen_guidance,
             "max_side": settings.imagegen_max_side,
+            "reference_max_side": reference_max_side,
+            "hires": hires_enabled,
+            "hires_max_side": settings.imagegen_hires_max_side,
+            "hires_steps": settings.imagegen_hires_steps,
+            "hires_denoise": settings.imagegen_hires_denoise,
+            "hires_upscaler": settings.imagegen_hires_upscaler,
+            "sampling_method": settings.imagegen_sampling_method,
+            "refiner_model": settings.imagegen_refiner_model or None,
             "similarity_threshold": settings.imagegen_similarity_threshold,
         },
     }
@@ -719,6 +739,7 @@ def run_inspiration_pipeline(
                             "output": str(output_path),
                             "width": width,
                             "height": height,
+                            "highres_max_side": reference_max_side,
                         }
                     )
                     jobs.append(
@@ -729,6 +750,7 @@ def run_inspiration_pipeline(
                             "seed": seed,
                             "width": width,
                             "height": height,
+                            "highres_max_side": reference_max_side,
                             "steps": settings.imagegen_steps,
                             "guidance": settings.imagegen_guidance,
                             "output": str(output_path),
@@ -742,7 +764,7 @@ def run_inspiration_pipeline(
                 "imagegen_batch_requested",
                 f"concepts={len(brief_ready)} jobs={len(jobs)} model={settings.imagegen_model} "
                 f"candidates_per_concept={settings.imagegen_candidates} style={style_value!r} "
-                f"aspect={aspect_value} max_side={settings.imagegen_max_side}",
+                f"aspect={aspect_value} max_side={settings.imagegen_max_side} reference_target={reference_max_side}",
                 concepts=[state["concept_id"] for state in brief_ready],
                 jobs=len(jobs),
                 style=style_value,

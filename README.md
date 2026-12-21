@@ -2,7 +2,7 @@
 
 An external, local-first orchestration layer for:
 
-**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL-Turbo generates original references -> similarity + VLM quality gates -> parallel oil paintings -> gallery with board, contact sheet, and download ZIP**
+**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL Base GGUF + high-res fix generates original references -> similarity + VLM quality gates -> parallel oil paintings -> gallery with board, contact sheet, and download ZIP**
 
 The Hydrogen Brush checkout in this workspace is the rendering dependency. This
 branch uses web images only as loose inspiration: it never hands a source photo
@@ -15,7 +15,7 @@ untouched and runnable.
 ## Verified environment
 
 - Windows (PowerShell), Docker Desktop with Linux containers.
-- NVIDIA RTX 5070 (12 GB) is used for SDXL-Turbo generation. Hydrogen Brush itself
+- NVIDIA RTX 5070 (12 GB) is used for SDXL Base GGUF generation. Hydrogen Brush itself
   still renders on CPU.
 - Local OpenAI-compatible endpoint: `http://localhost:1235/v1`.
 - Local model: `gemma4-12b-qat-uncensored-hauhaucs-balanced`.
@@ -25,9 +25,12 @@ untouched and runnable.
   Art Institute of Chicago, Cleveland Museum of Art, and NASA Image Library.
   Openverse's anonymous API is rate-limited; if throttled, that source is skipped
   and the others continue.
-- Local image generator: `stabilityai/sdxl-turbo` via Hugging Face diffusers in an
-  isolated `.tools/imagegen-venv` environment. On this PC the pipeline temporarily
-  unloads LM Studio's LLM to free VRAM, generates on CUDA, then reloads the LLM.
+- Local image generator: the downloaded SDXL Base 1.0 GGUF
+  (`sd_xl_base_1.0_0_Q4_K.gguf`) via `stable-diffusion.cpp` `sd-cli.exe` in
+  `.tools/stable-diffusion.cpp/`, with a Lanczos high-res second pass to the
+  painting resolution (up to 1600 px). On this PC the pipeline temporarily unloads
+  Bionic's LLM to free VRAM, generates on CUDA, then reloads the LLM. The older
+  `stabilityai/sdxl-turbo` diffusers backend remains as the fast fallback.
 - The legacy Commons-only path (`--single-source`) still uses `mcp-searxng`
   2.14.0 over stdio, with
   `SEARXNG_URL=http://localhost:8080`. The new Commons provider uses the official
@@ -46,6 +49,13 @@ untouched and runnable.
   640 × 480 in about 67 seconds each. The run includes a contact sheet, board page,
   and 20-file ZIP. A real re-roll, `concept_1_v2`, regenerated and repainted a new
   variant (seed 1314225481, similarity 34/64, 68 seconds).
+- Latest quality-generation smoke run:
+  `runs/20261221-010906-a-quiet-harbor-with-sailboats-at-blue-hour` (local,
+  untracked). One concept used 5 Art Institute references. Two SDXL Base Q4_K
+  candidates were generated at **1600 × 1216** using 24 base steps plus a
+  12-step Lanczos high-res pass at 0.45 denoise in 80.4 seconds total. The VLM
+  selected seed 320143641 at similarity 25/64. Hydrogen Brush painted the final
+  **1600 × 1216** PNG in 314 seconds.
 - Previous single-source high-resolution sample:
   [runs/hd-live-sample](runs/hd-live-sample). This run chose the public-domain *Loon Lighthouse Sunapee* for the idea
   “Stormy Lighthouse on a Jagged Cliff.” It produced a 1411 × 1600
@@ -90,6 +100,13 @@ It opens `http://127.0.0.1:8765/` with subject, source, style, aspect, concept,
 resolution, and parallel controls; Stop and per-concept Re-roll buttons; and a
 history of completed runs. Only one job runs at a time; the server is local-only.
 
+Quality generation uses the downloaded SDXL Base GGUF. Install the runtime once
+with `.\scripts\setup-sdcpp.ps1`; it fetches the pinned Windows CUDA
+`stable-diffusion.cpp` binaries into `.tools/`. The config auto-detects the Base
+GGUF at the standard LM Studio path on this PC. Otherwise set
+`PAINTER_IMAGEGEN_MODEL` to the `.gguf` path. The model itself is not downloaded by
+that script.
+
 If PowerShell refuses to run the script, use:
 
 ```powershell
@@ -106,8 +123,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
    `engine/_mypaint_bridge.c` and `engine/_ink_brush.cpp`.
 5. Imports the native engine and checks that upstream tracked files are clean.
 6. Creates `.tools/imagegen-venv`, installs CUDA PyTorch + diffusers, and downloads
-   `stabilityai/sdxl-turbo` into `.cache/huggingface`. Skip this only with
+   the fast `stabilityai/sdxl-turbo` fallback into `.cache/huggingface`. Skip this only with
    `.\scripts\setup.ps1 -SkipImageGen`.
+7. Quality generation uses `.\scripts\setup-sdcpp.ps1` once to install the pinned
+   `stable-diffusion.cpp` CUDA runtime; the SDXL Base GGUF is a manual download.
 
 On Windows, setup also raises the integrity label of `.venv` and uv's downloaded
 Python under `.tools/python` to Medium. Those directories can inherit a Low label
@@ -144,9 +163,11 @@ GPU lease. SearXNG at `http://localhost:8080` is needed only by the legacy
    viewpoint, lighting, palette, mood, details, image prompt, and negative prompt.
    The prompt explicitly forbids reproducing any supplied image. The concept
    variation text tells the VLM to make each concept distinct.
-7. The isolated SDXL-Turbo worker generates **two text-only candidates per concept**
-   using different seeds. It receives only the styled prompt and settings; no
-   reference image, img2img input, depth map, or source pixels are sent to it.
+7. The `sd_cpp` worker generates **two text-only candidates per concept** using
+   different seeds: SDXL Base GGUF at 1024 px for 24 steps, then a Lanczos high-res
+   pass at 0.45 denoise to the requested painting size (up to `hires_max_side`,
+   default 1600 px). It receives only the styled prompt and settings; no reference
+   image, img2img input, depth map, or source pixels are sent to it.
 8. A 64-bit perceptual difference hash compares each generated image with its
    concept bundle's reference thumbnails. Near-copies are rejected. The VLM then
    reviews acceptable candidates for painting quality and style adherence and
@@ -239,7 +260,7 @@ is still available through `--single-source` for comparison.
 | Filter + dedupe | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) with `enforce_license=False`, then URL/SHA-1 dedupe and at most five | Unique inspiration references per source; no source original saved as a painting input |
 | Shared board | `_plan_concept_bundles()` in [inspiration_pipeline.py](src/painter_pipeline/inspiration_pipeline.py) mixes ranked references across sources | `inspiration_board.json`, browsable `.html`, 1–3 refs per concept |
 | VLM brief | `create_inspiration_brief()` in [inspiration.py](src/painter_pipeline/inspiration.py) receives a concept bundle and writes `brief.json` | New original scene brief with style, aspect, and a text-only image prompt |
-| Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL-Turbo | Two new text-only candidates per concept |
+| Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL Base GGUF + Lanczos high-res | Two new 1600 px text-only candidates per concept when painting at 1600 px |
 | Originality + quality | `compare_generated_to_references()` (64-bit dHash) and `choose_generated_candidate()` | Near-copies rejected; VLM selects best generated candidate or rejects all |
 | Paint in parallel | Concept states from `run_inspiration_pipeline()` go to a thread pool; each worker calls `paint_with_hydrogen()` | One Docker oil painting per concept; default pool of four |
 | Gallery + outputs | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py), [output_tools.py](src/painter_pipeline/output_tools.py) | Per-concept reference/ideas/prompt, live frames, contact sheet, board page, `paintings.zip` |
@@ -560,13 +581,22 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_IMAGEGEN_ASPECT` | `auto` | `auto`, `landscape`, `portrait`, or `square`; `--aspect` overrides |
 | `PAINTER_CONCEPT_COUNT` | `0` | Cross-source concepts to make; 0 = automatic (up to four) |
 | `PAINTER_STUDIO_HOST` / `PAINTER_STUDIO_PORT` | `127.0.0.1` / `8765` | Local Studio bind address |
-| `PAINTER_IMAGEGEN_BACKEND` | `diffusers` | Local image-generation backend |
-| `PAINTER_IMAGEGEN_MODEL` | `stabilityai/sdxl-turbo` | Text-to-image model downloaded by setup |
+| `PAINTER_IMAGEGEN_BACKEND` | auto (`sd_cpp` when local runtime + Base GGUF exist, else `diffusers`) | `sd_cpp` is the quality backend; `diffusers` is the fast Turbo fallback |
+| `PAINTER_IMAGEGEN_MODEL` | downloaded SDXL Base `.gguf` path (or `stabilityai/sdxl-turbo` for diffusers) | Text-to-image model file/repo |
 | `PAINTER_IMAGEGEN_DEVICE` | `auto` | `auto`, `cuda`, or `cpu`; auto uses CUDA when at least 8 GiB VRAM is free |
-| `PAINTER_IMAGEGEN_STEPS` | `2` | SDXL-Turbo inference steps per candidate |
-| `PAINTER_IMAGEGEN_GUIDANCE` | `0.0` | SDXL-Turbo guidance scale |
+| `PAINTER_IMAGEGEN_STEPS` | `24` (`2` for diffusers) | Base inference steps per candidate |
+| `PAINTER_IMAGEGEN_GUIDANCE` | `6.5` (`0.0` for diffusers) | Base CFG/guidance scale |
 | `PAINTER_IMAGEGEN_CANDIDATES` | `2` | Text-only candidates generated per concept before quality selection |
-| `PAINTER_IMAGEGEN_MAX_SIDE` | `896` | Long side of generated reference images |
+| `PAINTER_IMAGEGEN_MAX_SIDE` | `1024` (`896` for diffusers) | Long side of the base concept image |
+| `PAINTER_IMAGEGEN_SDCPP_EXE` | `.tools\stable-diffusion.cpp\sd-cli.exe` | stable-diffusion.cpp CUDA CLI |
+| `PAINTER_IMAGEGEN_SAMPLING_METHOD` | `dpm++2m` | sd.cpp sampler |
+| `PAINTER_IMAGEGEN_HIRES` | `true` | Enable the Lanczos high-res fix for sd.cpp |
+| `PAINTER_IMAGEGEN_HIRES_MAX_SIDE` | `1600` | Maximum long side of the detailed reference |
+| `PAINTER_IMAGEGEN_HIRES_STEPS` | `12` | High-res second-pass steps |
+| `PAINTER_IMAGEGEN_HIRES_DENOISE` | `0.45` | High-res second-pass denoise strength |
+| `PAINTER_IMAGEGEN_HIRES_UPSCALER` | `Lanczos` | Pixel upscaler; Latent at low denoise smeared detail in testing |
+| `PAINTER_IMAGEGEN_REFINER_MODEL` | empty | Optional separate img2img refiner GGUF; only a file compatible with sd.cpp works |
+| `PAINTER_IMAGEGEN_REFINER_STRENGTH` / `PAINTER_IMAGEGEN_REFINER_STEPS` | `0.22` / `20` | Refiner img2img strength and steps |
 | `PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD` | `10` | Reject generated candidates at or below this dHash Hamming distance |
 | `PAINTER_IMAGEGEN_TIMEOUT_S` | `3600` | Local generation worker timeout |
 | `PAINTER_IMAGEGEN_MANAGE_LLM` | `true` | Temporarily unload LM Studio's LLM for VRAM, then restore it |
@@ -723,7 +753,7 @@ The Studio stores its subprocess logs under `.cache/studio-jobs/`.
 uv run pytest -q
 ```
 
-The 68 unit tests cover idea generation and validation, numbered input handling,
+The 74 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
@@ -735,7 +765,9 @@ brief validation, deterministic generation sizes/seeds, perceptual-hash near-cop
 detection, a mocked two-source shared-board inspiration flow proving text-only
 jobs reach the generator and generated references reach the painters, style/aspect
 propagation, board assignment, contact-sheet/board/ZIP outputs, Studio command
-construction and stop behavior, and the resume-style re-roll/repaint path.
+construction and stop behavior, the resume-style re-roll/repaint path, SDXL Base
+GGUF defaults/commands, Lanczos high-res target sizing, and optional refiner
+fallback.
 
 A provider-only smoke check confirmed live API results from all six sources.
 Openverse's anonymous quota was reached during repeated testing, so that source
@@ -769,7 +801,7 @@ hashes, and checks.
   stroke's path and approximate width. Hydrogen Brush's trial rounds can briefly
   show strokes that are later undone if the keep check rejects them.
 - **Idea generation is a proposal, not a guarantee.** The model writes the text
-  brief, and SDXL-Turbo makes the reference images. If a source yields no usable
+  brief, and SDXL Base (or the Turbo fallback) makes the reference images. If a source yields no usable
   brief, no acceptable generated candidate, or the VLM rejects them, the affected
   concept is skipped; no source photo is used as fallback.
 - **Source coverage is key-free, not exhaustive.** Six providers are included and
@@ -782,13 +814,16 @@ hashes, and checks.
   photographs rather than modern stock photos. NASA can return space, mission, or
   unrelated creative imagery. Wikimedia and Openverse are the photo-heavy sources.
   Result relevance varies by query.
-- **SDXL-Turbo is fast, not perfect.** References are generated at up to 896 px
-  with two steps. It can add stray signatures or text, distort objects, ignore
-  parts of the prompt, or produce weak anatomy. The VLM quality pass is fallible.
-  A generated candidate is a painting reference, not a guarantee of artistic or
-  factual correctness.
+- **SDXL Base Q4_K is higher quality, not perfect.** The default quality path
+  generates at 1024 px with 24 steps, then a 12-step Lanczos high-res pass to the
+  reference target (up to 1600 px by default). It can still add stray
+  signatures/text, distort objects, or ignore parts of a prompt; 4-bit quantization
+  also trades some quality for speed. The VLM quality pass is fallible. The fast
+  diffusers/Turbo fallback remains available with
+  `PAINTER_IMAGEGEN_BACKEND=diffusers`, `PAINTER_IMAGEGEN_MODEL=stabilityai/sdxl-turbo`,
+  steps 2, guidance 0, max side 896.
 - **Style is prompt guidance, not a fine-tuned guarantee.** `--style` changes the
-  brief and the positive diffusion prompt. SDXL-Turbo and the VLM may interpret a
+  brief and the positive diffusion prompt. SDXL Base and the VLM may interpret a
   style unevenly; stronger or more specific descriptors such as
   `"moody cinematic with warm lantern accents"` usually help.
 - **Shared-board bundles are balanced heuristically.** Each concept takes unused
@@ -806,11 +841,20 @@ hashes, and checks.
   thumbnails are used locally and source links are retained; the Met dimension
   probe downloads an original transiently. You are responsible for how you use or
   publish the result. This is not legal advice.
-- **The GPU lease depends on LM Studio.** The generator needs roughly 8 GiB free
-  VRAM. When `PAINTER_IMAGEGEN_MANAGE_LLM=true`, the pipeline unloads the LLM with
-  `lms`, generates, and reloads it. An interrupted run can leave the LLM unloaded;
-  reopen it in LM Studio before the next run. Without enough VRAM, the worker
-  falls back to CPU, which is much slower.
+- **The GPU lease depends on LM Studio/Bionic's `lms` CLI.** The sd.cpp quality
+  path fits the RTX 5070 only after the 12B LLM is unloaded. When
+  `PAINTER_IMAGEGEN_MANAGE_LLM=true`, the pipeline unloads the LLM with `lms`,
+  generates, and reloads it. An interrupted run can leave the LLM unloaded; reopen
+  it in Bionic before the next run. The sd.cpp worker does not auto-fall back to
+  CPU; set `PAINTER_IMAGEGEN_DEVICE=cpu` explicitly for that slow path. The
+  diffusers backend keeps its old CUDA-free-memory check/CPU fallback.
+- **The downloaded refiner GGUF is not usable by this runtime.** The GPUStack
+  `stable-diffusion-xl-refiner-1.0-Q4_0.gguf` failed sd.cpp validation because its
+  UNet channel shapes are tied to GPUStack's patched `llama-box` converter.
+  `PAINTER_IMAGEGEN_REFINER_MODEL` is therefore empty by default and the quality
+  improvement comes from SDXL Base plus the Lanczos high-res pass. If a refiner
+  GGUF compatible with stable-diffusion.cpp is supplied, the worker runs it as an
+  optional low-strength img2img polish and keeps the high-res base if it fails.
 - **Studio runs one job at a time.** Stop kills that process tree and the active
   painter containers; a partially written last shot may remain in the run folder.
   The Studio does not authenticate remote users and binds localhost by default.
@@ -837,6 +881,8 @@ hashes, and checks.
   `--single-source` path still has the old 1280 px watermark check and license
   policy.
 - **First-run downloads are large.** Setup fetches the Docker runtime, PyTorch CUDA,
-  diffusers, and the ~6.9 GB SDXL-Turbo model into project-local ignored folders.
-  After setup, the default flow talks to source APIs, the local LLM, the local
-  diffusion worker, and Docker; no cloud image generation is used.
+  diffusers, and the ~6.9 GB SDXL-Turbo fallback into project-local ignored folders;
+  `setup-sdcpp.ps1` fetches about 1 GB of compressed CUDA runtime/binaries. The
+  downloaded SDXL Base and refiner GGUFs remain in Bionic's model folder
+  (about 2.8 GB + 4.2 GB). After setup, the default flow talks to source APIs, the
+  local LLM, the local sd.cpp worker, and Docker; no cloud image generation is used.

@@ -127,6 +127,16 @@ class Settings:
     imagegen_python: Path
     imagegen_worker: Path
     imagegen_cache_dir: Path
+    imagegen_sdcpp_exe: Path
+    imagegen_sampling_method: str
+    imagegen_hires: bool
+    imagegen_hires_max_side: int
+    imagegen_hires_steps: int
+    imagegen_hires_denoise: float
+    imagegen_hires_upscaler: str
+    imagegen_refiner_model: str
+    imagegen_refiner_strength: float
+    imagegen_refiner_steps: int
     lms_exe: str
     style: str
     imagegen_aspect: str
@@ -142,6 +152,7 @@ class Settings:
         data["imagegen_python"] = str(self.imagegen_python)
         data["imagegen_worker"] = str(self.imagegen_worker)
         data["imagegen_cache_dir"] = str(self.imagegen_cache_dir)
+        data["imagegen_sdcpp_exe"] = str(self.imagegen_sdcpp_exe)
         data["search_mcp_command"] = list(self.search_mcp_command)
         data["fetch_mcp_command"] = list(self.fetch_mcp_command)
         data["multi_sources"] = list(self.multi_sources)
@@ -185,6 +196,38 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         fetch_args = ["mcp-server-fetch"]
 
     searxng_url = env.get("PAINTER_SEARXNG_URL", DEFAULT_SEARXNG_URL).rstrip("/")
+    default_sdcpp_exe = (workspace / ".tools" / "stable-diffusion.cpp" / "sd-cli.exe").resolve()
+    default_sdcpp_model = (
+        Path.home()
+        / ".lmstudio"
+        / "models"
+        / "kostakoff"
+        / "stable-diffusion-xl-base-1.0-GGUF"
+        / "sd_xl_base_1.0_0_Q4_K.gguf"
+    ).resolve()
+    default_backend = (
+        "sd_cpp" if default_sdcpp_model.is_file() and default_sdcpp_exe.is_file() else "diffusers"
+    )
+    imagegen_backend = env.get("PAINTER_IMAGEGEN_BACKEND", default_backend).strip().lower()
+    if imagegen_backend == "auto":
+        imagegen_backend = default_backend
+    if imagegen_backend not in {"diffusers", "sd_cpp"}:
+        raise ValueError("PAINTER_IMAGEGEN_BACKEND must be 'diffusers', 'sd_cpp', or 'auto'")
+    default_imagegen_model = (
+        str(default_sdcpp_model) if imagegen_backend == "sd_cpp" else "stabilityai/sdxl-turbo"
+    )
+    sdcpp_exe_value = Path(
+        env.get("PAINTER_IMAGEGEN_SDCPP_EXE", str(default_sdcpp_exe))
+    ).expanduser()
+    if not sdcpp_exe_value.is_absolute():
+        sdcpp_exe_value = workspace / sdcpp_exe_value
+    imagegen_sdcpp_exe = sdcpp_exe_value.resolve()
+    refiner_value = env.get("PAINTER_IMAGEGEN_REFINER_MODEL", "").strip()
+    if refiner_value:
+        refiner_path = Path(refiner_value).expanduser()
+        if not refiner_path.is_absolute():
+            refiner_path = workspace / refiner_path
+        refiner_value = str(refiner_path.resolve())
     return Settings(
         workspace=workspace,
         hydrogen_dir=Path(env.get("PAINTER_HYDROGEN_DIR", workspace / "hydrogen-brush-public")).resolve(),
@@ -251,14 +294,16 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         multi_candidates_per_source=_int(env, "PAINTER_MULTI_CANDIDATES_PER_SOURCE", 5),
         multi_paint_concurrency=_int(env, "PAINTER_MULTI_PAINT_CONCURRENCY", 4),
         license_gate=_bool(env, "PAINTER_LICENSE_GATE", False),
-        imagegen_backend=env.get("PAINTER_IMAGEGEN_BACKEND", "diffusers").strip().lower(),
-        imagegen_model=env.get("PAINTER_IMAGEGEN_MODEL", "stabilityai/sdxl-turbo"),
+        imagegen_backend=imagegen_backend,
+        imagegen_model=env.get("PAINTER_IMAGEGEN_MODEL", default_imagegen_model),
         imagegen_device=env.get("PAINTER_IMAGEGEN_DEVICE", "auto").strip().lower(),
-        imagegen_steps=_int(env, "PAINTER_IMAGEGEN_STEPS", 2),
-        imagegen_guidance=_float(env, "PAINTER_IMAGEGEN_GUIDANCE", 0.0),
+        imagegen_steps=_int(env, "PAINTER_IMAGEGEN_STEPS", 24 if imagegen_backend == "sd_cpp" else 2),
+        imagegen_guidance=_float(
+            env, "PAINTER_IMAGEGEN_GUIDANCE", 6.5 if imagegen_backend == "sd_cpp" else 0.0
+        ),
         imagegen_candidates=_int(env, "PAINTER_IMAGEGEN_CANDIDATES", 2),
         imagegen_similarity_threshold=_int(env, "PAINTER_IMAGEGEN_SIMILARITY_THRESHOLD", 10),
-        imagegen_max_side=_int(env, "PAINTER_IMAGEGEN_MAX_SIDE", 896),
+        imagegen_max_side=_int(env, "PAINTER_IMAGEGEN_MAX_SIDE", 1024 if imagegen_backend == "sd_cpp" else 896),
         imagegen_timeout_s=_int(env, "PAINTER_IMAGEGEN_TIMEOUT_S", 3600),
         imagegen_manage_llm=_bool(env, "PAINTER_IMAGEGEN_MANAGE_LLM", True),
         imagegen_python=Path(
@@ -273,6 +318,16 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         imagegen_cache_dir=Path(
             env.get("PAINTER_IMAGEGEN_CACHE_DIR", workspace / ".cache" / "huggingface")
         ).resolve(),
+        imagegen_sdcpp_exe=imagegen_sdcpp_exe,
+        imagegen_sampling_method=env.get("PAINTER_IMAGEGEN_SAMPLING_METHOD", "dpm++2m").strip().lower(),
+        imagegen_hires=_bool(env, "PAINTER_IMAGEGEN_HIRES", True),
+        imagegen_hires_max_side=_int(env, "PAINTER_IMAGEGEN_HIRES_MAX_SIDE", 1600),
+        imagegen_hires_steps=_int(env, "PAINTER_IMAGEGEN_HIRES_STEPS", 12),
+        imagegen_hires_denoise=_float(env, "PAINTER_IMAGEGEN_HIRES_DENOISE", 0.45),
+        imagegen_hires_upscaler=env.get("PAINTER_IMAGEGEN_HIRES_UPSCALER", "Lanczos").strip() or "Lanczos",
+        imagegen_refiner_model=refiner_value,
+        imagegen_refiner_strength=_float(env, "PAINTER_IMAGEGEN_REFINER_STRENGTH", 0.22),
+        imagegen_refiner_steps=_int(env, "PAINTER_IMAGEGEN_REFINER_STEPS", 20),
         lms_exe=env.get("PAINTER_LMS_EXE", "lms"),
         style=env.get("PAINTER_STYLE", "expressive painterly oil study").strip(),
         imagegen_aspect=env.get("PAINTER_IMAGEGEN_ASPECT", "auto").strip().lower(),

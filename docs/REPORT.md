@@ -2,23 +2,97 @@
 
 ## Result
 
-The current branch (`version-inspiration-studio`) builds on the unlicensed
-text-brief-driven inspiration flow. It adds a **style/aspect/concept parameter
-set**, a **shared board that mixes references across sources into concepts**, an
-**Interactive Studio** with Stop and per-concept Re-roll & repaint, and a richer
-gallery with source ideas, prompts, a contact sheet, and downloadable ZIP.
+The current branch (`version-quality-sdxl-base-refiner`) replaces the default
+2-step SDXL-Turbo generator with the user's downloaded **SDXL Base 1.0 Q4_K GGUF**
+running through **stable-diffusion.cpp**, followed by a **Lanczos high-res fix** to
+the requested painting resolution (up to 1600 px). This is the branch that makes
+larger painting sizes receive real generated detail instead of an upscaled 896 px
+reference. The older diffusers/Turbo path remains as a fast fallback.
 
-The current branch has **68 passing unit tests**, a real two-source/two-concept
-live run with parallel painting, a real re-roll/repaint variant, and a live
-Studio HTTP/JS smoke check. The previous generator branch remains in the parent
-commit; the original single-source flow is still available with `--single-source`.
+The current branch has **74 passing unit tests** and a completed real 1600 px
+pipeline smoke. The previous Studio branch (`version-inspiration-studio`) remains
+in the parent commit and supplies style parameters, the shared board, Studio, and
+output tools.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Studio branch (current)
+## Quality SDXL GGUF branch (current)
+
+### Runtime findings
+
+- Bionic/LM Studio indexed the two downloaded GGUFs as models, but its model API
+  lists them as `type: llm`; LM Studio/Bionic has no built-in diffusion endpoint.
+  The downloads are complete diffusion checkpoints, not chat models.
+- Direct diffusers `StableDiffusionXLPipeline.from_single_file(...)` loading of the
+  Base GGUF failed on quantized text-encoder shapes (`768` expected vs `432`).
+  These all-in-one GGUFs quantize components that diffusers does not load through
+  its GGUF path.
+- **stable-diffusion.cpp** accepted the Base GGUF fully. Pinned runtime release
+  `master-1278-f5917dd` uses `sd-cli.exe` plus the CUDA/cuBLAS DLLs and exposes
+  `--hires`, `--hires-upscaler`, `--hires-width/height`,
+  `--hires-denoising-strength`, and `--hires-steps`.
+- The GPUStack refiner GGUF failed with SDXL UNet channel-shape errors
+  (`1536` vs `768`, `768` vs `384`, etc.). Its model card says the GPUStack
+  quantization is experimental and tied to their patched `llama-box` runtime.
+  It is not usable with this sd.cpp build, so refiner remains an optional setting.
+  The working gain comes from Base + Lanczos high-res.
+
+### Implementation
+
+- `scripts/setup-sdcpp.ps1` downloads the pinned CUDA runtime archive and
+  `sd-cli.exe` package, verifies SHA-256, and extracts them under ignored
+  `.tools/stable-diffusion.cpp/`.
+- `config.py` auto-selects `imagegen_backend=sd_cpp` when both the runtime and the
+  standard LM Studio Base GGUF path exist; otherwise it falls back to `diffusers`.
+  For `sd_cpp`, defaults are Base steps 24, guidance 6.5, base long side 1024,
+  Lanczos high-res at 0.45 denoise / 12 steps, max reference side 1600,
+  sampler `dpm++2m`.
+- `scripts/imagegen_worker.py` has a dedicated sd.cpp branch. Each job runs
+  SDXL Base at `setup_generation_size()` (1024×768 for landscape), then a hires
+  pass to a grid-aligned target (`1600×1216` for a 1600 px landscape), writes the
+  final PNG, and records stage logs plus base/hires dimensions in its results.
+  An optional compatible refiner can run as a separate img2img stage; if that
+  stage fails, the worker keeps the successful high-res base and records the error.
+- `image_generation.py` passes backend/runtime/high-res/refiner arguments to the
+  worker. `inspiration_pipeline.py` and `reroll.py` compute the effective reference
+  target from painting resolution:
+  `max(imagegen_max_side, min(paint_max_side, hires_max_side))`.
+  Thus 1600 px painting => 1600 px generated reference; a smaller 640 px painting
+  still uses the 1024 px base without an unnecessary high-res pass.
+- `.env.example` documents the new settings; diffusers/Turbo remains selectable.
+
+### Verification
+
+- **Unit tests:** **74 passed**, including 6 new tests for SDXL defaults, Base/
+  high-res/refiner command construction, 1600 px target sizing, refiner-failure
+  fallback, and host worker arguments.
+- **Base generation:** real `sd-cli.exe` run at 1024×768, 24 steps, CFG 6.5,
+  dpm++2m, seed 1595728525, on CUDA: exit 0, 25.15 s end-to-end including load,
+  output `.cache/sdtest/base-1024.png`.
+- **High-res tuning:** default Latent upscaler at 0.35 denoise produced a clearly
+  smeared image. Lanczos at 0.45 denoise (12 steps) produced a crisp, detailed
+  1600×1216 image in 40.1 s total.
+- **Refiner test:** GPUStack refiner attempt exited 1 with the shape mismatch above;
+  no refiner was used in the successful pipeline.
+- **Real pipeline at 1600 px:** run
+  `20261221-010906-a-quiet-harbor-with-sailboats-at-blue-hour` (local, untracked),
+  source Art Institute, 5 board references, 1 concept, style `moody cinematic`,
+  aspect landscape. Two SDXL Base Q4_K candidates at **1600×1216** completed in
+  80.406 s total (about 40.1 s each). Both passed similarity; the VLM selected
+  `generated_2` (seed 320143641, similarity 25/64). Hydrogen Brush painted the
+  final **1600×1216** PNG in **314.094 s**; status completed. Result metadata
+  records `backend=sd_cpp`, steps 24, guidance 6.5, hires settings, and
+  `refiner_model=null`.
+- **First live attempt:** a worker startup log accidentally referenced `args.steps`
+  and exited before generation; fixed and re-verified by the 74-test suite and the
+  successful run above.
+- The failed preflight run folder remains untracked history under
+  `runs/20261221-010828-...`; it contains no generated images.
+
+## Studio branch (history)
 
 ### New controls and shared-board flow
 
@@ -496,10 +570,13 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **68 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **74 passed** (`uv run pytest -q`).
 - Studio-branch additions: style/aspect propagation, shared-board concept bundles,
   contact sheet/board/ZIP tools, Studio run tracking/stop/reroll command launch,
   mocked reroll/repaint, gallery idea/prompt/output rendering, and variant listing.
+- Quality-backend additions: SDXL GGUF defaults, Base/high-res/refiner command
+  construction, 1600 px target sizing, refiner-failure fallback, and worker
+  argument passing.
 - Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
   perceptual hashing, and a mocked two-source flow proving generator jobs are
   text-only and generated references reach the painters.
@@ -507,6 +584,15 @@ Model rationale:
   17.6 seconds (2 steps), and a two-candidate batch in 26.078 seconds including
   5.6 seconds pipeline load. The LLM GPU lease unloaded and restored
   `gemma4-12b-qat-uncensored-hauhaucs-balanced`.
+- Real quality generator: SDXL Base Q4_K GGUF on RTX 5070 CUDA via
+  stable-diffusion.cpp; 1024×768 / 24 steps in 25.15 s; Lanczos high-res to
+  1600×1216 at 0.45 denoise in 40.1 s; two-candidate real pipeline batch in
+  80.406 s.
+- Real 1600 px pipeline smoke: Art Institute source, 5 board references, one
+  concept, two 1600×1216 candidates, VLM winner similarity 25/64, final
+  1600×1216 painted in 314.094 s, status completed, refiner not used.
+- Refiner compatibility check: GPUStack Q4_0 refiner failed sd.cpp shape
+  validation; documented as optional/incompatible; Base + Lanczos path verified.
 - Real inspiration run: one Met source, three inspiration references, two
   generated candidates, VLM winner distance 29/64, final 640 × 480 PNG, paint
   duration 77.109 s, status completed.

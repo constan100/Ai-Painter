@@ -67,6 +67,13 @@ def reroll_concept(
     variant_dir.mkdir(parents=True, exist_ok=False)
     logger = RunLogger(variant_dir, echo=echo)
     style = str(result.get("style") or (parent.get("brief") or {}).get("style") or "expressive painterly oil study")
+    paint_max_side = int(result.get("paint_max_side_requested") or settings.paint_max_side)
+    hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
+    reference_max_side = (
+        max(int(settings.imagegen_max_side), min(paint_max_side, int(settings.imagegen_hires_max_side)))
+        if hires_enabled
+        else int(settings.imagegen_max_side)
+    )
     brief_record = copy.deepcopy(parent["brief_record"])
     brief_record["reference_thumbnails"] = [
         str((concept_dir / str(item)).resolve()) if not Path(str(item)).is_absolute() else str(item)
@@ -130,6 +137,7 @@ def reroll_concept(
                     "output": str(output_path),
                     "width": width,
                     "height": height,
+                    "highres_max_side": reference_max_side,
                 }
             )
             jobs.append(
@@ -140,6 +148,7 @@ def reroll_concept(
                     "seed": seed,
                     "width": width,
                     "height": height,
+                    "highres_max_side": reference_max_side,
                     "steps": settings.imagegen_steps,
                     "guidance": settings.imagegen_guidance,
                     "output": str(output_path),
@@ -223,8 +232,7 @@ def reroll_concept(
             },
         )
         state["painting_reference_path"] = str(reference_path)
-        max_side = int(result.get("paint_max_side_requested") or settings.paint_max_side)
-        paint = paint_with_hydrogen(settings, variant_dir, reference_path, logger, max_side=max_side)
+        paint = paint_with_hydrogen(settings, variant_dir, reference_path, logger, max_side=paint_max_side)
         final_export = finalize_png_export(variant_dir, paint, logger)
         elapsed = paint.get("duration_s")
         state.update(

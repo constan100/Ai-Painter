@@ -235,9 +235,9 @@ def run_imagegen_worker(
     *,
     lease: LMStudioLease | None = None,
 ) -> dict[str, Any]:
-    if settings.imagegen_backend != "diffusers":
+    if settings.imagegen_backend not in {"diffusers", "sd_cpp"}:
         raise ImageGenerationError(
-            f"unsupported PAINTER_IMAGEGEN_BACKEND={settings.imagegen_backend!r}; use 'diffusers'"
+            f"unsupported PAINTER_IMAGEGEN_BACKEND={settings.imagegen_backend!r}; use 'diffusers' or 'sd_cpp'"
         )
     if not jobs:
         return {"schema": "painter_imagegen_results_v1", "jobs": [], "model": settings.imagegen_model}
@@ -247,6 +247,19 @@ def run_imagegen_worker(
         )
     if not settings.imagegen_worker.is_file():
         raise ImageGenerationError(f"image-generation worker is missing: {settings.imagegen_worker}")
+    if settings.imagegen_backend == "sd_cpp":
+        if not settings.imagegen_sdcpp_exe.is_file():
+            raise ImageGenerationError(
+                f"stable-diffusion.cpp runtime is missing: {settings.imagegen_sdcpp_exe}. "
+                "Run scripts/setup-sdcpp.ps1."
+            )
+        model_path = Path(settings.imagegen_model).expanduser()
+        if not model_path.is_absolute():
+            model_path = settings.workspace / model_path
+        if not model_path.is_file():
+            raise ImageGenerationError(
+                f"SDXL GGUF model is missing: {model_path}. Set PAINTER_IMAGEGEN_MODEL to the .gguf file."
+            )
     jobs_path = run_dir / "imagegen_jobs.json"
     results_path = run_dir / "imagegen_results.json"
     log_path = run_dir / "imagegen_worker.log"
@@ -257,12 +270,35 @@ def run_imagegen_worker(
     command = [
         str(settings.imagegen_python),
         str(settings.imagegen_worker),
+        "--backend",
+        settings.imagegen_backend,
         "--model",
         settings.imagegen_model,
         "--cache-dir",
         str(settings.imagegen_cache_dir),
         "--device",
         settings.imagegen_device,
+        "--sd-cli",
+        str(settings.imagegen_sdcpp_exe),
+        "--sampling-method",
+        settings.imagegen_sampling_method,
+        "--hires" if settings.imagegen_hires else "--no-hires",
+        "--hires-max-side",
+        str(settings.imagegen_hires_max_side),
+        "--hires-steps",
+        str(settings.imagegen_hires_steps),
+        "--hires-denoise",
+        str(settings.imagegen_hires_denoise),
+        "--hires-upscaler",
+        settings.imagegen_hires_upscaler,
+        "--refiner-model",
+        settings.imagegen_refiner_model,
+        "--refiner-strength",
+        str(settings.imagegen_refiner_strength),
+        "--refiner-steps",
+        str(settings.imagegen_refiner_steps),
+        "--stage-timeout-s",
+        str(max(60, settings.imagegen_timeout_s)),
         "--jobs",
         str(jobs_path),
         "--results",
@@ -275,7 +311,7 @@ def run_imagegen_worker(
     logger.event(
         "imagegen_worker_started",
         f"jobs={len(jobs)} model={settings.imagegen_model} device={settings.imagegen_device} "
-        f"backend=diffusers log={log_path.name}",
+        f"backend={settings.imagegen_backend} log={log_path.name}",
         jobs=len(jobs),
         model=settings.imagegen_model,
         device=settings.imagegen_device,
