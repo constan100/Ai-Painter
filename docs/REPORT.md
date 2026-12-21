@@ -2,24 +2,66 @@
 
 ## Result
 
-The current branch (`version-studio-polish`) is a GUI-focused update on top of the
-SDXL Base GGUF quality backend and shared-board Studio. It adds a visual style
-select, a redesigned live-job control room with stage progress/live gallery/log,
-professional run-history cards, an in-Studio detailed run page showing every
-generation artifact, per-image download buttons, and restored per-concept
-**Re-roll & repaint** on the detail page.
+The current branch (`version-nocturne-ui`) implements the user-selected Nocturne
+design pair: **The Archive** as the gallery of every already-created painting and
+**The Stage** as the painting detail page. The main Studio also uses the Nocturne
+dark/gold full-bleed design.
 
-The current branch has **76 passing unit tests**, real-server HTTP/detail/download
-smokes against completed runs, and headless-Chrome visual checks of the homepage,
-detail page, and simulated active job. The previous quality branch
-(`version-quality-sdxl-base-refiner`) remains in the parent commit.
+The current branch has **76 passing unit tests**, live-server/headless-Chrome
+verification of the real Studio, Archive gallery, Stage detail page, and a
+simulated active job. The previous polish branch (`version-studio-polish`) remains
+in the parent commit.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Studio polish branch (current)
+## Nocturne UI branch (current)
+
+### Implemented views
+
+- **Studio (`/`)**: full-bleed hero using the latest existing painting, Nocturne
+  brand/nav, subject + style select + aspect + concept + canvas + parallel form,
+  source chip toggles, Begin painting, and a dynamic **Now playing** card. While a
+  job runs, the card shows a live candidate preview, status, current stage,
+  elapsed time, latest event, Live gallery, Run details, and Stop.
+- **Gallery — The Archive (`/gallery`)**: `StudioManager.gallery_artworks()`
+  enumerates every concept with a `final.png` across all runs (8 real works on
+  this workspace). The page has a working client-side search box and
+  All/Completed/Partial filters; cards show final image, status, style, dimensions,
+  seed, concept count, board-idea/candidate counts, and a Details link to the exact
+  concept anchor.
+- **Detail — The Stage (`/run/<run-id>`)**: museum-framed final painting, metadata
+  grid (style, seed, concept position, originality, completed, painting time), VLM
+  rationale, inspiration thumbnails, and a **From board to canvas** strip with
+  individual downloadable idea/candidate/stage/reference thumbnails. Root artifacts
+  (ZIP, contact sheet, result JSON, run log, board, live gallery) are linked.
+  Re-roll & repaint is restored; re-roll variants render their final/reference/
+  candidates/stages. Multi-concept runs get concept tabs and a Stage section per
+  concept.
+- **Nocturne UI code**: `nocturne_ui.py` contains the three page templates/CSS and
+  renderers. The obsolete `studio_ui.py` was removed. `studio.py` now routes `/`,
+  `/gallery`, `/run/<id>`, `/files/`, and `/download/` through Nocturne.
+- Detail data gained image width/height and paint duration; active jobs gained a
+  `preview_url` pointing to the newest generated candidate/final image.
+
+### Verification
+
+- **76 tests pass**, including updated Nocturne main/detail assertions and new
+  coverage for `/gallery`, gallery artwork enumeration, and concept anchors.
+- Real ephemeral-server HTTP smoke: `/`, `/gallery`, and `/run/<real-id>` returned
+  `200`; homepage JS and detail-page re-roll script passed `node --check`.
+- Headless-Chrome screenshots of the actual server pages reviewed:
+  `.cache/ui-previews/nocturne-live-home.png`,
+  `nocturne-live-gallery.png`, `nocturne-live-detail.png`, and
+  `nocturne-live-active.png` (simulated running job).
+- Archive screenshot shows 8 real existing paintings with search/filter controls.
+- Stage screenshot shows the real 1600 × 1216 final, reference/candidates/stages,
+  individual ↓ download buttons, re-roll, and root artifact links.
+- No new pipeline run was needed; existing completed/partial runs are used.
+
+## Studio polish branch (history)
 
 ### UI changes
 
@@ -637,6 +679,9 @@ Model rationale:
 - Studio-polish additions: run-detail artifact aggregation (candidates, stages,
   ideas, variants), HTTP homepage/detail rendering, attachment download bytes and
   headers, missing-run 404, style select data, and re-roll button markup.
+- Nocturne additions: gallery-wide artwork enumeration, `/gallery` Archive page
+  (search/filter data and concept anchors), Nocturne Stage rendering, live-preview
+  URL from active-job generated files, and updated main/detail HTTP assertions.
 - Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
   perceptual hashing, and a mocked two-source flow proving generator jobs are
   text-only and generated references reach the painters.

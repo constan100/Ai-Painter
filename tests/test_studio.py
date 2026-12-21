@@ -326,6 +326,11 @@ def test_studio_detail_collects_all_generation_artifacts_and_downloads(tmp_path,
 def test_studio_http_home_detail_and_png_download(tmp_path, monkeypatch):
     manager, _created = _manager(tmp_path, monkeypatch)
     run_id, _run_dir, concept_dir, _variant_dir = _make_ui_run(manager)
+    artworks = manager.gallery_artworks()
+    assert len(artworks) == 1
+    assert artworks[0]["title"] == "The UI Harbor"
+    assert artworks[0]["final_url"] == f"/files/{run_id}/concepts/concept_1/final.png"
+    assert artworks[0]["details_url"] == f"/run/{run_id}#concept_1"
     server = _QuietThreadingHTTPServer(("127.0.0.1", 0), _StudioHandler)
     server.daemon_threads = True
     server.manager = manager
@@ -338,20 +343,28 @@ def test_studio_http_home_detail_and_png_download(tmp_path, monkeypatch):
             assert home.status_code == 200
             assert '<select id="style">' in home.text
             assert "Open detailed page" in home.text
-            assert "Live control room" in home.text
+            assert "The studio is quiet" in home.text
+            assert "The archive" in home.text
+            gallery = client.get(base + "/gallery")
+            assert gallery.status_code == 200
+            assert "The <em>Archive.</em>" in gallery.text
+            assert "UI Harbor" in gallery.text
+            assert 'id="gallerySearch"' in gallery.text
+            assert f"/run/{run_id}#concept_1" in gallery.text
             state = client.get(base + "/api/state").json()
             assert state["styles"][0] == state["defaults"]["style"]
             assert state["generator"]["backend"]
             detail = client.get(base + f"/run/{run_id}")
             assert detail.status_code == 200
             for needle in (
-                "Final oil painting",
-                "Chosen generated reference",
+                "From board to canvas",
+                "Inspiration board",
                 "Generated candidates",
-                "High-resolution stages",
-                "Inspiration board ideas",
-                "Re-roll candidates",
+                "Chosen reference",
+                "Take it with you",
+                "Re-rolls",
                 "Re-roll &amp; repaint",
+                "Download final painting",
                 "Download PNG",
                 f"/download/{run_id}/concepts/concept_1/generated/candidate_2.png",
                 "Strong depth and clean shapes.",
@@ -363,7 +376,7 @@ def test_studio_http_home_detail_and_png_download(tmp_path, monkeypatch):
             assert "attachment" in download.headers.get("content-disposition", "")
             assert download.headers.get("content-type", "").startswith("image/png")
             missing = client.get(base + "/run/does-not-exist")
-            assert missing.status_code == 404 and "Back to Studio" in missing.text
+            assert missing.status_code == 404 and "Return to the Studio" in missing.text
     finally:
         server.shutdown()
         server.server_close()
