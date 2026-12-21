@@ -18,7 +18,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlparse
 
-from . import studio_ui
+from PIL import Image
+
+from . import nocturne_ui
 from .config import load_settings
 from .providers import DISPLAY_NAMES, parse_source_ids
 from .util import utc_now
@@ -147,6 +149,26 @@ class StudioManager:
         except OSError:
             return ""
 
+    def _job_preview_url(self, job: dict[str, Any]) -> str | None:
+        run_id = job.get("run_id")
+        if not run_id:
+            return None
+        run_dir = Path(str(job.get("run_dir") or (self.runs_dir / str(run_id))))
+        candidates: list[Path] = []
+        for pattern in (
+            "concepts/*/generated/candidate_*.png",
+            "concepts/*/variants/*/generated/candidate_*.png",
+        ):
+            candidates.extend(path for path in run_dir.glob(pattern) if path.is_file())
+        if candidates:
+            latest = max(candidates, key=lambda path: path.stat().st_mtime)
+            return f"/files/{run_id}/{latest.relative_to(run_dir).as_posix()}"
+        finals = [path for path in run_dir.glob("concepts/*/final.png") if path.is_file()]
+        if finals:
+            latest = max(finals, key=lambda path: path.stat().st_mtime)
+            return f"/files/{run_id}/{latest.relative_to(run_dir).as_posix()}"
+        return None
+
     def _public_job(self, job: dict[str, Any]) -> dict[str, Any]:
         self._refresh_job(job)
         public = {
@@ -158,6 +180,7 @@ class StudioManager:
             )
         }
         public["log_tail"] = self._log_tail(job)
+        public["preview_url"] = self._job_preview_url(job)
         return public
 
     def _active(self) -> dict[str, Any] | None:
@@ -510,6 +533,16 @@ class StudioManager:
                     "stages": stages,
                     "ideas": ideas,
                     "variants": variants,
+                    "paint_duration_s": state.get("elapsed_s")
+                    or (state.get("paint") or {}).get("duration_s"),
+                    "width": (
+                        (state.get("final_export") or {}).get("width")
+                        or ((state.get("paint") or {}).get("outputs") or {}).get("oil_png", {}).get("width")
+                    ),
+                    "height": (
+                        (state.get("final_export") or {}).get("height")
+                        or ((state.get("paint") or {}).get("outputs") or {}).get("oil_png", {}).get("height")
+                    ),
                 }
             )
         return {
@@ -625,6 +658,70 @@ class StudioManager:
             )
         return entries
 
+    def gallery_artworks(self, limit: int | None = None) -> list[dict[str, Any]]:
+        """Return every painted concept with a final PNG, newest runs first."""
+        artworks: list[dict[str, Any]] = []
+        try:
+            folders = [
+                path for path in self.runs_dir.iterdir() if path.is_dir() and (path / "result.json").is_file()
+            ]
+        except OSError:
+            return artworks
+        folders.sort(key=lambda path: (path / "result.json").stat().st_mtime, reverse=True)
+        for run_dir in folders:
+            run_id = run_dir.name
+            try:
+                result = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            run_status = str(result.get("status") or "unknown")
+            for order, state in enumerate(result.get("concepts") or []):
+                if not isinstance(state, dict):
+                    continue
+                concept_id = str(state.get("concept_id") or "")
+                final_rel = f"concepts/{concept_id}/final.png"
+                final_path = run_dir / final_rel
+                if not final_path.is_file():
+                    continue
+                brief = state.get("brief") or {}
+                chosen = state.get("chosen_generated") or {}
+                width = (state.get("final_export") or {}).get("width")
+                height = (state.get("final_export") or {}).get("height")
+                if not width or not height:
+                    try:
+                        with Image.open(final_path) as image:
+                            width, height = image.size
+                    except Exception:
+                        width = height = None
+                artworks.append(
+                    {
+                        "artwork_id": f"{run_id}:{concept_id}",
+                        "run_id": run_id,
+                        "concept_id": concept_id,
+                        "order": order,
+                        "title": brief.get("title") or concept_id,
+                        "subject": result.get("subject") or result.get("theme") or brief.get("title") or "",
+                        "style": brief.get("style") or result.get("style") or "—",
+                        "status": run_status,
+                        "width": width,
+                        "height": height,
+                        "seed": chosen.get("seed"),
+                        "board_ideas": len(state.get("inspiration_items") or []),
+                        "candidates": len(state.get("generated_candidates") or []),
+                        "concept_count": len(result.get("concepts") or []),
+                        "style_label": state.get("source_providers") or [],
+                        "completed_at": result.get("updated_at")
+                        or result.get("completed_at")
+                        or result.get("started_at"),
+                        "final_url": f"/files/{run_id}/{final_rel}",
+                        "download_url": f"/download/{run_id}/{final_rel}",
+                        "details_url": f"/run/{run_id}#{concept_id}",
+                    }
+                )
+        if limit is not None:
+            return artworks[:limit]
+        return artworks
+
     def snapshot(self) -> dict[str, Any]:
         with self.lock:
             recent = [self._public_job(job) for job in self.jobs[-10:]]
@@ -708,7 +805,13 @@ class _StudioHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/":
-                page = studio_ui.STUDIO_PAGE.replace("__CSS__", studio_ui.STUDIO_CSS)
+                artworks = manager.gallery_artworks(limit=4)
+                page = nocturne_ui.render_studio_page(
+                    artworks, artworks[0]["final_url"] if artworks else None
+                )
+                self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+            elif path == "/gallery":
+                page = nocturne_ui.render_gallery_page(manager.gallery_artworks())
                 self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
             elif path == "/api/state":
                 self._json(200, manager.snapshot())
@@ -716,19 +819,19 @@ class _StudioHandler(BaseHTTPRequestHandler):
                 run_id = unquote(path[len("/run/") :]).strip("/")
                 try:
                     detail = manager.get_run_detail(run_id)
-                    page = studio_ui.render_run_detail_page(detail)
+                    page = nocturne_ui.render_run_detail_page(detail)
                     self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
                 except StudioError as exc:
                     self._send(
                         404,
                         "text/html; charset=utf-8",
-                        studio_ui.render_not_found_page(str(exc)).encode("utf-8"),
+                        nocturne_ui.render_not_found_page(str(exc)).encode("utf-8"),
                     )
                 except Exception as exc:
                     self._send(
                         500,
                         "text/html; charset=utf-8",
-                        studio_ui.render_not_found_page(f"Could not load run details: {exc}").encode("utf-8"),
+                        nocturne_ui.render_not_found_page(f"Could not load run details: {exc}").encode("utf-8"),
                     )
             elif path.startswith("/download/"):
                 self._serve_file(manager, unquote(path[len("/download/") :]), download=True)

@@ -335,8 +335,11 @@ simulates that sharing violation and verifies the retry.
 uv run painter-loop --ui
 ```
 
-This starts a local control page at `http://127.0.0.1:8765/` and opens it in the
-default browser unless `--no-browser` is used. The page lets you:
+This starts the local **Nocturne** Studio at `http://127.0.0.1:8765/` and opens
+it in the default browser unless `--no-browser` is used. The Studio now uses a
+dark, gold-accented gallery style with three views:
+
+### Studio main page (`/`)
 
 - type the subject;
 - choose any of the six inspiration sources;
@@ -344,34 +347,51 @@ default browser unless `--no-browser` is used. The page lets you:
   cinematic, cinematic, impressionist, vibrant, minimalist, dramatic chiaroscuro,
   soft pastel, film noir, storybook illustration, watercolour wash, old master);
 - choose aspect, concept count, painting resolution, and parallel paint limit;
-- start a run and watch the **Live control room**: stage bar
-  (Search → Brief → Generate → Paint), latest event, elapsed time, live gallery
-  iframe, console log, and output links;
+- the full-bleed hero uses the latest existing painting as its background;
+- start a run and watch the **Now playing** card: candidate preview, status and
+  current stage (Search → Brief → Generate → Paint), elapsed time, latest event,
+  live-gallery link, run-details link, and Stop;
 - stop the active job (the Studio kills the pipeline process tree and active
   `painter-loop-*` Docker containers for that run);
-- browse professional **run history cards** showing a preview, status, style,
-  concept progress, board ideas, generated references, long side, device,
-  backend, concept thumbnails, gallery/board links, contact sheet, and ZIP;
-- open **Open detailed page** (`/run/<run-id>`) to see general run details,
-  model/high-res settings, summary statistics, the final oil painting, chosen
-  generated reference, full scene prompt, VLM rationale, every generated
-  candidate (with the VLM choice marked), high-resolution intermediate stages,
-  and the inspiration thumbnails used to reach the result;
-- download **any individual image/artifact** from the detail page through the
-  attachment route `/download/<run-id>/<path>` (final PNG, reference PNG,
-  candidates, high-res stages, inspiration thumbnails/JPGs, or variants), plus
-  ZIP/contact-sheet/result downloads;
-- press **Re-roll & repaint** on a completed concept in the detail page. This runs
+- recent works appear as Nocturne archive cards with title, style, partial/completed
+  badge, concept number and **Open detailed page** link.
+
+### Gallery — The Archive (`/gallery`)
+
+- Shows **every painted concept with a final PNG**, not only one image per run.
+- Search box filters by title, style, subject, run id and concept id.
+- **All works / Completed / Partial** filters update the grid live.
+- Cards show final image, status, style, dimensions, seed, concept count, board
+  ideas, generated candidates, and a **Details →** link to the exact concept
+  (`/run/<run-id>#concept_id`).
+
+### Detail page — The Stage (`/run/<run-id>`)
+
+- Large museum-framed final painting with dimensions and open/download links.
+- Metadata panel: style, seed, concept position, originality/similarity, completion
+  time, painting duration, VLM rationale, inspiration idea previews.
+- **From board to canvas** strip:
+  - inspiration board thumbnails (each opens full size and has its own ↓ download)
+  - generated candidates (VLM choice highlighted) and high-res intermediate stages
+  - chosen generated reference with download
+  - root artifacts: `paintings.zip`, contact sheet, `result.json`, `run.log`,
+    inspiration board and static gallery links
+- **Re-roll & repaint** on completed concepts (returns to Studio after starting).
+- Re-roll variants, when present, show their final, reference, candidates and stages.
+- Runs with multiple concepts show concept tabs and a full Stage section per concept.
+
+Individual artifacts use the attachment route `/download/<run-id>/<path>` (final
+PNG, reference PNG, candidates, high-res stages, inspiration thumbnails/JPGs, or
+variants). The re-roll button runs
   [reroll.py](src/painter_pipeline/reroll.py), reuses the saved concept brief and
   reference set, generates new seeds, reruns similarity and VLM quality gates, and
   paints a variant under `concepts/<concept>/variants/vN/`. Search and brief
-  writing are not repeated. The original painting stays intact and re-roll
-  candidates/stages appear in the detail page.
+  writing are not repeated; the original painting stays intact.
 
 Only one Studio job runs at a time. The Studio server itself is single-user and
 binds `127.0.0.1`; it serves run files through path-checked `/files/`, `/download/`,
-and `/run/` routes. The UI is implemented in
-[studio_ui.py](src/painter_pipeline/studio_ui.py).
+`/run/` and `/gallery` routes. The UI is implemented in
+[nocturne_ui.py](src/painter_pipeline/nocturne_ui.py).
 Use `PAINTER_STUDIO_HOST` / `PAINTER_STUDIO_PORT` to change the address.
 
 ## Resolution and paint time
@@ -785,7 +805,8 @@ propagation, board assignment, contact-sheet/board/ZIP outputs, Studio command
 construction and stop behavior, the resume-style re-roll/repaint path, SDXL Base
 GGUF defaults/commands, Lanczos high-res target sizing, optional refiner
 fallback, Studio artifact collection, detail-page rendering, and attachment
-downloads.
+downloads, Archive gallery artwork enumeration/render, and Nocturne gallery/detail
+routes.
 
 A provider-only smoke check confirmed live API results from all six sources.
 Openverse's anonymous quota was reached during repeated testing, so that source
