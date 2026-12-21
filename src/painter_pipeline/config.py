@@ -137,6 +137,7 @@ class Settings:
     imagegen_refiner_model: str
     imagegen_refiner_strength: float
     imagegen_refiner_steps: int
+    oil_painting: bool
     lms_exe: str
     style: str
     imagegen_aspect: str
@@ -328,6 +329,7 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         imagegen_refiner_model=refiner_value,
         imagegen_refiner_strength=_float(env, "PAINTER_IMAGEGEN_REFINER_STRENGTH", 0.22),
         imagegen_refiner_steps=_int(env, "PAINTER_IMAGEGEN_REFINER_STEPS", 20),
+        oil_painting=_bool(env, "PAINTER_OIL_PAINTING", False),
         lms_exe=env.get("PAINTER_LMS_EXE", "lms"),
         style=env.get("PAINTER_STYLE", "expressive painterly oil study").strip(),
         imagegen_aspect=env.get("PAINTER_IMAGEGEN_ASPECT", "auto").strip().lower(),

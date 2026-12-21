@@ -48,7 +48,6 @@ def test_studio_starts_run_with_all_form_controls_and_tracks_log(tmp_path, monke
             "aspect": "portrait",
             "concepts": 3,
             "resolution": 1024,
-            "parallel": 2,
         }
     )
     assert job["status"] == "running"
@@ -60,10 +59,13 @@ def test_studio_starts_run_with_all_form_controls_and_tracks_log(tmp_path, monke
         ("--aspect", "portrait"),
         ("--concepts", "3"),
         ("--resolution", "1024"),
-        ("--parallel", "2"),
+        ("--parallel", "3"),
         ("--sources", "met,nasa"),
     ):
         assert command[command.index(flag) + 1] == value
+    assert "--no-oil-painting" in command
+    assert job["oil_painting"] is False
+    assert job["parallel"] == 3
     assert "--no-browser" in command
     log_path = Path(manager.jobs[0]["log_path"])
     log_path.write_text(
@@ -83,6 +85,27 @@ def test_studio_starts_run_with_all_form_controls_and_tracks_log(tmp_path, monke
     finished = next(item for item in state["jobs"] if item["id"] == started_id)
     assert finished["status"] == "completed"
     assert finished["exit_code"] == 0
+
+
+def test_studio_oil_painting_toggle_and_parallel_follows_concepts(tmp_path, monkeypatch):
+    manager, created = _manager(tmp_path, monkeypatch)
+    defaults = manager.snapshot()["defaults"]
+    assert defaults["oil_painting"] is False
+    job = manager.start_run(
+        {
+            "subject": "a candlelit studio",
+            "sources": ["met"],
+            "concepts": 2,
+            "resolution": 1024,
+            "oil_painting": True,
+        }
+    )
+    command = created[0]["command"]
+    assert "--oil-painting" in command
+    assert command[command.index("--parallel") + 1] == "2"
+    assert job["oil_painting"] is True
+    assert job["parallel"] == 2
+    assert manager.snapshot()["active"]["oil_painting"] is True
 
 
 def test_studio_rejects_second_job_until_first_finishes(tmp_path, monkeypatch):

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -68,6 +70,7 @@ def reroll_concept(
     logger = RunLogger(variant_dir, echo=echo)
     style = str(result.get("style") or (parent.get("brief") or {}).get("style") or "expressive painterly oil study")
     paint_max_side = int(result.get("paint_max_side_requested") or settings.paint_max_side)
+    oil_painting = bool(result.get("oil_painting", result.get("paint_enabled", True)))
     hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
     reference_max_side = (
         max(int(settings.imagegen_max_side), min(paint_max_side, int(settings.imagegen_hires_max_side)))
@@ -232,15 +235,34 @@ def reroll_concept(
             },
         )
         state["painting_reference_path"] = str(reference_path)
-        paint = paint_with_hydrogen(settings, variant_dir, reference_path, logger, max_side=paint_max_side)
-        final_export = finalize_png_export(variant_dir, paint, logger)
-        elapsed = paint.get("duration_s")
+        if oil_painting:
+            paint = paint_with_hydrogen(settings, variant_dir, reference_path, logger, max_side=paint_max_side)
+            final_export = finalize_png_export(variant_dir, paint, logger)
+            elapsed = paint.get("duration_s")
+        else:
+            final_path = variant_dir / "final.png"
+            shutil.copyfile(reference_path, final_path)
+            with Image.open(final_path) as final_image:
+                final_width, final_height = final_image.size
+            paint = {
+                "mode": "generated_image_only",
+                "skipped_oil_painting": True,
+                "duration_s": 0.0,
+            }
+            final_export = {
+                "path": str(final_path),
+                "width": final_width,
+                "height": final_height,
+                "sha256": hashlib.sha256(final_path.read_bytes()).hexdigest(),
+            }
+            elapsed = 0.0
         state.update(
             {
                 "status": "completed",
                 "paint": paint,
                 "final_export": final_export,
                 "elapsed_s": elapsed,
+                "oil_painting": oil_painting,
                 "completed_at": utc_now(),
             }
         )
@@ -254,8 +276,9 @@ def reroll_concept(
             "final_png": str(variant_dir / "final.png"),
             "relative_final_png": relative_final,
             "reference_png": str(reference_path),
-            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora"),
-            "paint_duration_s": elapsed,
+            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora") if oil_painting else None,
+            "paint_duration_s": elapsed if oil_painting else None,
+            "oil_painting": oil_painting,
             "width": final_export.get("width"),
             "height": final_export.get("height"),
             "sha256": final_export.get("sha256"),
@@ -267,7 +290,7 @@ def reroll_concept(
             "run_log": str(variant_dir / "run.log"),
             "result_json": str(variant_dir / "result.json"),
             "final_png": str(variant_dir / "final.png"),
-            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora"),
+            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora") if oil_painting else None,
             "generated_reference": str(reference_path),
         }
         parent.setdefault("variants", []).append(variant_summary)

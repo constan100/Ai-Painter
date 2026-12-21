@@ -70,6 +70,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="maximum paintings to render simultaneously (default: 4)",
     )
     parser.add_argument(
+        "--oil-painting",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="paint the chosen generated references with Hydrogen Brush (default: off; use the generated image as final)",
+    )
+    parser.add_argument(
         "--style",
         default=None,
         metavar="STYLE",
@@ -174,6 +180,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 style=args.style,
                 aspect=args.aspect,
                 concept_count=args.concepts,
+                oil_painting=args.oil_painting,
                 **common,
             )
     except PipelineFailure as exc:

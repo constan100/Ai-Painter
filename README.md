@@ -2,7 +2,7 @@
 
 An external, local-first orchestration layer for:
 
-**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL Base GGUF + high-res fix generates original references -> similarity + VLM quality gates -> parallel oil paintings -> gallery with board, contact sheet, and download ZIP**
+**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL Base GGUF + high-res fix generates original references -> similarity + VLM quality gates -> optional Hydrogen Brush oil paintings -> gallery with board, contact sheet, and download ZIP**
 
 The Hydrogen Brush checkout in this workspace is the rendering dependency. This
 branch uses web images only as loose inspiration: it never hands a source photo
@@ -262,8 +262,8 @@ is still available through `--single-source` for comparison.
 | VLM brief | `create_inspiration_brief()` in [inspiration.py](src/painter_pipeline/inspiration.py) receives a concept bundle and writes `brief.json` | New original scene brief with style, aspect, and a text-only image prompt |
 | Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL Base GGUF + Lanczos high-res | Two new 1600 px text-only candidates per concept when painting at 1600 px |
 | Originality + quality | `compare_generated_to_references()` (64-bit dHash) and `choose_generated_candidate()` | Near-copies rejected; VLM selects best generated candidate or rejects all |
-| Paint in parallel | Concept states from `run_inspiration_pipeline()` go to a thread pool; each worker calls `paint_with_hydrogen()` | One Docker oil painting per concept; default pool of four |
-| Gallery + outputs | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py), [output_tools.py](src/painter_pipeline/output_tools.py) | Per-concept reference/ideas/prompt, live frames, contact sheet, board page, `paintings.zip` |
+| Optional paint | With `--oil-painting` / `PAINTER_OIL_PAINTING=true`, concept states go to a thread pool and each worker calls `paint_with_hydrogen()` | One Docker oil painting per concept; Studio sets parallel workers to the chosen concept count. Off by default: the selected generated reference becomes `final.png` |
+| Gallery + outputs | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py), [output_tools.py](src/painter_pipeline/output_tools.py) | Unified Nocturne live/static gallery, live frames, contact sheet, board page, `paintings.zip` |
 | Interactive Studio | `StudioManager` / `serve_studio()` in [studio.py](src/painter_pipeline/studio.py), with [reroll.py](src/painter_pipeline/reroll.py) | Form, stop, run history, re-roll and repaint one saved concept |
 | Export | `finalize_png_export()` in [exporting.py](src/painter_pipeline/exporting.py) inside each worker | Per-concept `final.png`; converts non-PNG output or extracts an ORA merged image if needed |
 
@@ -350,33 +350,63 @@ the crescent/water/star **Nocturne logo**, and matching browser-tab icons:
 - pick a **visual style from a select** (expressive painterly oil study, moody
   cinematic, cinematic, impressionist, vibrant, minimalist, dramatic chiaroscuro,
   soft pastel, film noir, storybook illustration, watercolour wash, old master);
-- choose aspect, concept count, painting resolution, and parallel paint limit;
+- choose aspect, concept count and canvas resolution — there is no separate
+  parallel setting; all concepts use one worker per concept automatically;
+- leave **Oil painting** off (the default) to use the selected generated
+  references as the final images, or turn it on to paint them in oil with
+  Hydrogen Brush;
 - the full-bleed hero uses the latest existing painting as its background;
-- start a run and watch the embedded **Live drawing** panel: the actual live
-  painting frame from the local gallery viewer (polled into the Nocturne canvas),
-  status/percentage, current painting pass, large Search → Brief → Generate → Paint
-  stage bar, elapsed time, live-gallery link, and Stop;
-- before the live frames are available, the panel shows the generated candidate or
-  chosen reference preview;
+- start a run and watch the animated **Creating your masterpiece** progress card:
+  a flowing gold/blue particle ribbon, five icon stages, a glowing active step,
+  a scene thumbnail, and calm status text such as “Finding the perfect
+  atmosphere…”;
+- the stage bar is driven by real work, not logs: **Explore Ideas → Analyze Visuals
+  → Compose Scene → Paint Details → Finalize**. When oil painting is off, the
+  Paint Details step disappears and **Compose Scene** leads directly to
+  **Finalize**;
+- raw pass numbers, brush sizes, model phases and log lines are not shown in the
+  live Studio — only friendly wording and a simple percentage;
 - stop the active job (the Studio kills the pipeline process tree and active
   `painter-loop-*` Docker containers for that run);
 - recent works appear as Nocturne archive cards with title, style, partial/completed
   badge, concept number and **Open detailed page** link.
 
-### Multiple drawings in parallel — Live atelier
+### Live atelier — one or many concepts
 
-- When more than one concept is active, the Studio switches from the single
-  **Live drawing** panel to a full-width **Live atelier**.
+- The active run replaces the creation form with the full-width **Live atelier**.
+- **1 concept:** one large live canvas beneath the progress card.
 - **2 concepts:** two large live canvases side by side.
 - **3–4+ concepts:** a responsive 2×2 Live atelier grid (one card per concept).
-- Every card has its own concept number, title, live canvas frame, painting pass
-  text, real progress percentage from `preview/state.json`, progress bar, status,
-  and a link to that concept on The Stage.
-- The run-level header shows total painters active, overall Search → Brief →
-  Generate → Paint progress, elapsed time, Open live gallery, and one **Stop job**
-  for the whole run.
-- If `Parallel paints` is lower than the number of concepts, queued concepts stay
-  in the grid as preparing cards until a painter slot is available.
+- Every card has its own concept number, title, live canvas frame, friendly stage
+  text (“Building the scene”, “Adding detail”, “Finishing touches”), a real
+  progress percentage from `preview/state.json`, a progress bar, and a Stage link.
+- The run-level header shows the concept count, total painters active, overall
+  stage progress, elapsed time, Open live gallery, and one **Stop job**.
+- For generated-only runs the cards show the selected generated image and friendly
+  generation stages; there is no live painting viewer.
+
+### Optional oil painting
+
+- Default: **off**. `PAINTER_OIL_PAINTING=false`. The VLM-selected generated
+  reference is copied to `final.png`; no Hydrogen Brush worker or ORA is created.
+- Enable in the Studio with the **Oil painting** switch, with CLI
+  `--oil-painting`, or with `PAINTER_OIL_PAINTING=true`.
+- The `--no-oil-painting` flag can override a true environment setting.
+- Re-rolling a generated-only concept also stays generated-only; re-rolling a
+  painted concept repaints as before.
+- The Archive/Stage label generated-only finals as **AI-generated original** and
+  hide the Hydrogen Brush painting-time line.
+
+### Live gallery — unified Nocturne view
+
+- Opening **Open live gallery** now shows the same Nocturne header, gold palette,
+  serif typography and large card layout as the Studio.
+- It is read-only: run title, friendly overall stage bar, painter count, elapsed
+  time and one card per concept.
+- Cards show only title, live/final image, calm stage text, percentage and progress
+  bar. Reference thumbnails, seeds, prompts, logs and sources are no longer shown
+  on the live page.
+- A finished run writes the same Nocturne-styled static `live.html` snapshot.
 
 ### Gallery — The Archive (`/gallery`)
 
@@ -389,7 +419,9 @@ the crescent/water/star **Nocturne logo**, and matching browser-tab icons:
 
 ### Detail page — The Stage (`/run/<run-id>`)
 
-- Large museum-framed final painting with dimensions and open/download links.
+- Large museum-framed final image with dimensions and open/download links; it is
+  labelled “final oil painting” only when oil painting ran, otherwise
+  “AI-generated original · no oil pass”.
 - Metadata panel: style, seed, concept position, originality/similarity, completion
   time, painting duration, VLM rationale, inspiration idea previews.
 - **From board to canvas** strip:
@@ -398,7 +430,8 @@ the crescent/water/star **Nocturne logo**, and matching browser-tab icons:
   - chosen generated reference with download
   - root artifacts: `paintings.zip`, contact sheet, `result.json`, `run.log`,
     inspiration board and static gallery links
-- **Re-roll & repaint** on completed concepts (returns to Studio after starting).
+- **Re-roll & repaint** on completed painted concepts; generated-only concepts show
+  **Re-roll image** and skip painting again.
 - Re-roll variants, when present, show their final, reference, candidates and stages.
 - Runs with multiple concepts show concept tabs and a full Stage section per concept.
 
@@ -812,7 +845,7 @@ The Studio stores its subprocess logs under `.cache/studio-jobs/`.
 uv run pytest -q
 ```
 
-The 77 unit tests cover idea generation and validation, numbered input handling,
+The 79 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
@@ -828,7 +861,8 @@ construction and stop behavior, the resume-style re-roll/repaint path, SDXL Base
 GGUF defaults/commands, Lanczos high-res target sizing, optional refiner
 fallback, Studio artifact collection, detail-page rendering, and attachment
 downloads, Archive gallery artwork enumeration/render, and Nocturne gallery/detail
-routes, logo/favicon asset serving, and live concept paint-progress extraction.
+routes, logo/favicon asset serving, live concept paint-progress extraction,
+generated-only finalization/re-roll, and the optional oil-painting Studio flags.
 
 A provider-only smoke check confirmed live API results from all six sources.
 Openverse's anonymous quota was reached during repeated testing, so that source

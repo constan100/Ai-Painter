@@ -27,6 +27,10 @@ def _card(tmp_path, slug, label):
                 "canvas_width": 1600,
                 "canvas_height": 1067,
                 "elapsed_s": 42.0,
+                "pass_index": 2,
+                "pass_total": 6,
+                "round": 1,
+                "round_total": 3,
                 "marker": {
                     "points": [[0.1, 0.2], [0.4, 0.5]],
                     "size_px": 24,
@@ -70,6 +74,9 @@ def test_gallery_state_and_page_update_cards_without_meta_refresh(tmp_path):
     assert first["status"] == "painting"
     assert first["image_url"] == "/frame/openverse?v=12"
     assert first["marker"]["points"][0] == [0.1, 0.2]
+    assert first["friendly_stage"] == "Painting the piece"
+    assert first["friendly_detail"] == "Building the scene"
+    assert first["progress_pct"] == 22.2
     assert first["progress_text"].startswith("first line")
     assert first["license_text"] == "CC0 · An Artist"
     assert second["status"] == "queued"
@@ -81,8 +88,11 @@ def test_gallery_state_and_page_update_cards_without_meta_refresh(tmp_path):
     page = view._live_page()
     assert "new EventSource('/events')" in page
     assert 'data-slot="openverse"' in page
-    assert 'data-role="marker"' in page
-    assert 'data-role="reference"' in page
+    assert "Nocturne" in page
+    assert "Live gallery" in page
+    assert "NOCTURNE · LIVE GALLERY" in page
+    assert 'data-role="bar"' in page
+    assert "reference and progress" not in page.lower()
     assert 'http-equiv="refresh"' not in page.lower()
     assert "location.reload" not in page
 
@@ -112,12 +122,13 @@ def test_gallery_finish_writes_static_snapshot_using_relative_files(tmp_path):
     view.set_worker_status("artic", "completed", elapsed_s=100.0)
     view.finish(result={"status": "completed"})
     page = (tmp_path / "live.html").read_text(encoding="utf-8")
-    assert "Parallel run" in page
+    assert "NOCTURNE · LIVE GALLERY" in page
+    assert "Ready to view" in page
     assert "sources/artic/final.png" in page
     assert "sources/artic/hydrogen/oil.ora" not in page
-    assert "sources/artic/run.log" in page
+    assert "sources/artic/run.log" not in page
     assert "EventSource" not in page
-    assert "Completed" in page
+    assert "Completed" not in page
 
 
 def test_gallery_queued_cards_appear_before_workers_start(tmp_path):
@@ -174,7 +185,7 @@ def test_gallery_serves_combined_page_sse_and_per_card_files(tmp_path):
     assert "Stopped" in (tmp_path / "live.html").read_text(encoding="utf-8")
 
 
-def test_gallery_shows_board_ideas_style_prompt_and_output_links(tmp_path):
+def test_gallery_hides_technical_metadata_and_keeps_clean_static_snapshot(tmp_path):
     cards = [_card(tmp_path, "concept_1", "Concept 1")]
     idea_path = tmp_path / "sources" / "met" / "thumbs" / "met-c001.jpg"
     idea_path.parent.mkdir(parents=True)
@@ -204,9 +215,10 @@ def test_gallery_shows_board_ideas_style_prompt_and_output_links(tmp_path):
         linger_s=0,
     )
     live = view._live_page()
-    assert '/idea/concept_1/0' in live
-    assert "Scene brief prompt" in live
-    assert "An original quiet harbor" in live
+    assert "/idea/concept_1/0" not in live
+    assert "Scene brief prompt" not in live
+    assert "An original quiet harbor" not in live
+    assert "Nocturne" in live and "Live gallery" in live
     view.set_worker_status("concept_1", "completed", elapsed_s=12.0)
     result = {
         "artifacts": {
@@ -221,8 +233,8 @@ def test_gallery_shows_board_ideas_style_prompt_and_output_links(tmp_path):
     (tmp_path / "run.log").write_text("run\n", encoding="utf-8")
     view.finish(result=result)
     static = (tmp_path / "live.html").read_text(encoding="utf-8")
-    assert "Style:</strong> moody" in static
-    assert "Seed:</strong> 4242" in static
-    assert "sources/met/thumbs/met-c001.jpg" in static
-    assert "contact-sheet.jpg" in static and "paintings.zip" in static
-    assert "inspiration_board.html" in static
+    assert "moody" in static
+    assert "Seed" not in static
+    assert "sources/met/thumbs/met-c001.jpg" not in static
+    assert "contact-sheet.jpg" not in static
+    assert "inspiration_board.html" not in static

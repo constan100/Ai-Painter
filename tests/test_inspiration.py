@@ -282,6 +282,7 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
         style="cinematic",
         aspect="landscape",
         concept_count=2,
+        oil_painting=True,
     )
     assert result["schema"] == "painter_inspiration_result_v2"
     assert result["status"] == "completed"
@@ -341,3 +342,37 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
         assert "concepts/concept_1/final.png" in names
     saved = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
     assert saved["status"] == "completed" and len(saved["paintings"]) == 2
+
+    # Generated-only run: the chosen AI references become final images, with no
+    # gallery viewer and no Hydrogen Brush paint calls.
+    galleries_before = len(gallery_instances)
+    paints_before = len(paint_calls)
+    generated_result = inspiration_module.run_inspiration_pipeline(
+        "a lantern-lit harbor at dusk",
+        workspace=tmp_path,
+        echo=False,
+        open_viewer=False,
+        concurrency=2,
+        source_ids=providers,
+        style="cinematic",
+        aspect="landscape",
+        concept_count=2,
+        oil_painting=False,
+    )
+    assert generated_result["oil_painting"] is False
+    assert generated_result["status"] == "completed"
+    assert generated_result["summary"]["completed_images"] == 2
+    assert generated_result["summary"]["oil_painting"] is False
+    assert generated_result["live_view"]["mode"] == "generated_images_only"
+    assert len(gallery_instances) == galleries_before
+    assert len(paint_calls) == paints_before
+    for concept in generated_result["concepts"]:
+        assert concept["status"] == "completed"
+        assert concept["paint"]["mode"] == "generated_image_only"
+        assert Path(concept["final_export"]["path"]).is_file()
+        assert not (Path(concept["source_dir"]) / "hydrogen" / "oil.ora").exists()
+    generated_zip = Path(generated_result["artifacts"]["output_zip"])
+    with __import__("zipfile").ZipFile(generated_zip) as archive:
+        names = archive.namelist()
+        assert "concepts/concept_1/final.png" in names
+        assert not any(name.endswith("hydrogen/oil.ora") for name in names)

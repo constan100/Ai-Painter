@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import shutil
 import traceback
 from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -143,6 +145,37 @@ def _inspiration_drawings(states: list[dict[str, Any]], style: str) -> list[dict
     return drawings
 
 
+def _finalize_generated_only(state: dict[str, Any]) -> dict[str, Any]:
+    """Use the VLM-selected generated reference as the final image."""
+    source_dir = Path(str(state["source_dir"]))
+    artifacts = state.get("artifacts") or _source_paths(source_dir)
+    reference_value = state.get("painting_reference_path") or artifacts.get("reference_png")
+    reference = Path(str(reference_value))
+    if not reference.is_file():
+        raise FileNotFoundError(f"Generated reference is missing for {state.get('concept_id')}: {reference}")
+    final_path = source_dir / "final.png"
+    shutil.copyfile(reference, final_path)
+    with Image.open(final_path) as final_image:
+        width, height = final_image.size
+    state["status"] = "completed"
+    state["elapsed_s"] = 0.0
+    state["paint"] = {
+        "mode": "generated_image_only",
+        "skipped_oil_painting": True,
+        "duration_s": 0.0,
+    }
+    state["final_export"] = {
+        "path": str(final_path),
+        "width": width,
+        "height": height,
+        "sha256": hashlib.sha256(final_path.read_bytes()).hexdigest(),
+    }
+    artifacts["final_png"] = str(final_path)
+    state["artifacts"] = artifacts
+    write_json(source_dir / "result.json", state)
+    return state
+
+
 def _plan_concept_bundles(
     source_order: list[str],
     source_buckets: dict[str, dict[str, Any]],
@@ -201,6 +234,7 @@ def run_inspiration_pipeline(
     style: str | None = None,
     aspect: str | None = None,
     concept_count: int | None = None,
+    oil_painting: bool | None = None,
 ) -> dict[str, Any]:
     if theme is not None:
         theme = " ".join(theme.split())
@@ -234,6 +268,7 @@ def run_inspiration_pipeline(
     if requested_concepts < 0:
         raise ValueError("concept count must be zero (auto) or a positive number")
     source_order = parse_source_ids(source_ids if source_ids is not None else settings.multi_sources)
+    oil_painting_value = bool(settings.oil_painting if oil_painting is None else oil_painting)
     hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
     reference_max_side = (
         max(int(settings.imagegen_max_side), min(requested_max_side, int(settings.imagegen_hires_max_side)))
@@ -253,6 +288,7 @@ def run_inspiration_pipeline(
         "style": style_value,
         "imagegen_aspect": aspect_value,
         "concept_count_requested": requested_concepts,
+        "oil_painting": oil_painting_value,
         "paint_max_side_requested": requested_max_side,
         "parallel_paint_requested": requested_concurrency,
         "started_at": utc_now(),
@@ -957,49 +993,71 @@ def run_inspiration_pipeline(
                 raise PipelineError("No generated reference passed originality and quality checks")
             result["concepts"] = concept_states
 
-            # ----- Parallel painting -----
-            cards = _make_gallery_cards(ready, style_value)
-            viewer = GalleryPaintingView(
-                run_dir,
-                display_title or theme,
-                cards,
-                logger,
-                open_browser=settings.open_viewer if open_viewer is None else open_viewer,
-                refresh_s=settings.viewer_refresh_s,
-                linger_s=settings.viewer_linger_s,
-            )
-            viewer.start()
-            worker_count = min(requested_concurrency, len(ready))
-            logger.event(
-                "parallel_paint_started",
-                f"concepts={','.join(state['concept_id'] for state in ready)} workers={worker_count} max_side={requested_max_side}",
-                concepts=[state["concept_id"] for state in ready],
-                workers=worker_count,
-                max_side=requested_max_side,
-            )
-            with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="painter-concept") as pool:
-                futures = {
-                    pool.submit(
-                        _paint_source,
-                        state,
-                        settings,
-                        logger,
-                        viewer,
-                        requested_max_side,
-                    ): state["concept_id"]
-                    for state in ready
-                }
-                for future in as_completed(futures):
-                    concept_id = futures[future]
+            # ----- Optional oil painting, otherwise generated finals -----
+            viewer = None
+            worker_count = 0
+            if oil_painting_value:
+                cards = _make_gallery_cards(ready, style_value)
+                viewer = GalleryPaintingView(
+                    run_dir,
+                    display_title or theme,
+                    cards,
+                    logger,
+                    open_browser=settings.open_viewer if open_viewer is None else open_viewer,
+                    refresh_s=settings.viewer_refresh_s,
+                    linger_s=settings.viewer_linger_s,
+                    studio_url=f"http://{settings.studio_host}:{settings.studio_port}/",
+                )
+                viewer.start()
+                worker_count = min(requested_concurrency, len(ready))
+                logger.event(
+                    "parallel_paint_started",
+                    f"concepts={','.join(state['concept_id'] for state in ready)} workers={worker_count} max_side={requested_max_side}",
+                    concepts=[state["concept_id"] for state in ready],
+                    workers=worker_count,
+                    max_side=requested_max_side,
+                )
+                with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="painter-concept") as pool:
+                    futures = {
+                        pool.submit(
+                            _paint_source,
+                            state,
+                            settings,
+                            logger,
+                            viewer,
+                            requested_max_side,
+                        ): state["concept_id"]
+                        for state in ready
+                    }
+                    for future in as_completed(futures):
+                        concept_id = futures[future]
+                        try:
+                            future.result()
+                        except Exception as exc:
+                            logger.event(
+                                "paint_worker_exception",
+                                f"concept={concept_id} {type(exc).__name__}: {exc}",
+                                concept_id=concept_id,
+                                error=str(exc),
+                            )
+            else:
+                logger.event(
+                    "oil_painting_skipped",
+                    "Oil painting is off; the chosen generated references will be the final images.",
+                )
+                for state in ready:
                     try:
-                        future.result()
+                        _finalize_generated_only(state)
                     except Exception as exc:
+                        state["status"] = "failed"
+                        state["error"] = _error_dict(exc)
                         logger.event(
-                            "paint_worker_exception",
-                            f"concept={concept_id} {type(exc).__name__}: {exc}",
-                            concept_id=concept_id,
+                            "generated_final_failed",
+                            f"concept={state['concept_id']} {type(exc).__name__}: {exc}",
+                            concept_id=state["concept_id"],
                             error=str(exc),
                         )
+                        write_json(Path(state["source_dir"]) / "result.json", state)
             drawings = _inspiration_drawings(concept_states, style_value)
             failed_concepts = [state["concept_id"] for state in concept_states if state.get("status") == "failed"]
             failed_sources = [state["provider_id"] for state in source_states if state.get("status") == "failed"]
@@ -1009,6 +1067,7 @@ def run_inspiration_pipeline(
                 run_dir / "contact-sheet.jpg",
                 subject=display_title or theme,
                 style=style_value,
+                oil_painting=oil_painting_value,
             )
             result["sources"] = source_states
             result["concepts"] = concept_states
@@ -1020,6 +1079,8 @@ def run_inspiration_pipeline(
                 "concepts_planned": len(bundles),
                 "concepts_briefed": len(brief_ready),
                 "completed_paintings": len(drawings),
+                "completed_images": len(drawings),
+                "oil_painting": oil_painting_value,
                 "failed_concepts": failed_concepts,
                 "failed_sources": failed_sources,
                 "skipped_sources": skipped_sources,
@@ -1056,16 +1117,24 @@ def run_inspiration_pipeline(
                 },
             }
             result["artifacts"] = artifacts
-            result["live_view"] = {
-                "mode": "gallery_sse_partial_update",
-                "poll_s": settings.viewer_refresh_s,
-                "max_side": requested_max_side,
-                "parallel_workers": worker_count,
-                "preview_fps": settings.preview_fps,
-                "preview_max_side": settings.preview_max_side,
-                "reference": "AI-generated image from a text-only brief",
-                "style": style_value,
-            }
+            if oil_painting_value:
+                result["live_view"] = {
+                    "mode": "gallery_sse_partial_update",
+                    "poll_s": settings.viewer_refresh_s,
+                    "max_side": requested_max_side,
+                    "parallel_workers": worker_count,
+                    "preview_fps": settings.preview_fps,
+                    "preview_max_side": settings.preview_max_side,
+                    "reference": "AI-generated image from a text-only brief",
+                    "style": style_value,
+                }
+            else:
+                result["live_view"] = {
+                    "mode": "generated_images_only",
+                    "parallel_workers": 0,
+                    "reference": "AI-generated image from a text-only brief",
+                    "style": style_value,
+                }
             if drawings:
                 result["status"] = "partial" if failed_concepts or failed_sources else "completed"
             else:
