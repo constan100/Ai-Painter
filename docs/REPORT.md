@@ -18,7 +18,7 @@ simple and faster:
 
 All Nocturne v3 work (optional oil painting, animated progress card, glowing active
 step, friendly wording and unified live gallery) remains in place. The current
-branch has **79 passing unit tests**. The previous v3 commit is the parent.
+branch has **80 passing unit tests**. The previous v3 commit is the parent.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
@@ -48,6 +48,11 @@ original absolute artifact paths while links here use the preserved copies.
   candidates.
 - Re-roll now needs only the saved brief, generates one image with a new seed, and
   uses it directly. The requirement for saved reference thumbnails is gone.
+- The imagegen worker writes its final stage to
+  `generated/stages/candidate_1-hires.png` and copies that file to
+  `generated/candidate_1.png`. `StudioManager.get_run_detail()` now hashes stage
+  files and hides any stage that is byte-identical to a candidate, so the Stage
+  displays the single reference only once.
 - Studio wording changed from “Choosing the strongest” to “Using the generated
   reference”. The Stage shows “1 generated reference · used directly”.
 
@@ -63,7 +68,8 @@ original absolute artifact paths while links here use the preserved copies.
 
 ### Verification
 
-- **79 tests pass** after updating pipeline/reroll assertions.
+- **80 tests pass** after updating pipeline/reroll assertions and adding the
+  byte-identical stage dedupe test.
 - Pipeline test asserts 2 generation jobs for 2 concepts (one each), 1 candidate
   per concept, zero VLM chooser calls, no similarity field, candidate policy in
   the sidecar, and single-candidate metadata for both painted and generated-only
@@ -851,7 +857,7 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **79 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **80 passed** (`uv run pytest -q`).
 - Studio-branch additions: style/aspect propagation, shared-board concept bundles,
   contact sheet/board/ZIP tools, Studio run tracking/stop/reroll command launch,
   mocked reroll/repaint, gallery idea/prompt/output rendering, and variant listing.

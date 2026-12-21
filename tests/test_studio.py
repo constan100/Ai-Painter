@@ -346,6 +346,18 @@ def test_studio_detail_collects_all_generation_artifacts_and_downloads(tmp_path,
     assert listed["summary"]["board_references"] == 1
 
 
+def test_studio_detail_hides_byte_identical_generated_stage(tmp_path, monkeypatch):
+    manager, _created = _manager(tmp_path, monkeypatch)
+    run_id, _run_dir, concept_dir, _variant_dir = _make_ui_run(manager)
+    candidate = concept_dir / "generated" / "candidate_1.png"
+    stage = concept_dir / "generated" / "stages" / "candidate_1-hires.png"
+    stage.write_bytes(candidate.read_bytes())
+    detail = manager.get_run_detail(run_id)
+    concept = detail["concepts"][0]
+    assert len(concept["candidates"]) == 2
+    assert concept["stages"] == []
+
+
 def test_studio_http_home_detail_and_png_download(tmp_path, monkeypatch):
     manager, _created = _manager(tmp_path, monkeypatch)
     run_id, _run_dir, concept_dir, _variant_dir = _make_ui_run(manager)

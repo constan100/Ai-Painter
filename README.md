@@ -405,6 +405,8 @@ the crescent/water/star **Nocturne logo**, and matching browser-tab icons:
 - With **4 concepts**, the default is **4 generated images total** (one per
   concept), not 4 candidates per concept or 8 total.
 - The local VLM still writes the concept brief; only candidate comparison is gone.
+- The Stage deduplicates a generated stage that is byte-identical to the single
+  candidate, so the same reference appears only once.
 - Generation is faster because it does about half the reference image passes and
   skips the similarity computation and chooser call. Oil painting time, if
   enabled, is unchanged.
@@ -857,7 +859,7 @@ The Studio stores its subprocess logs under `.cache/studio-jobs/`.
 uv run pytest -q
 ```
 
-The 79 unit tests cover idea generation and validation, numbered input handling,
+The 80 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
