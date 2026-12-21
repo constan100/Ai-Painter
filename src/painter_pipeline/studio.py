@@ -169,6 +169,87 @@ class StudioManager:
             return f"/files/{run_id}/{latest.relative_to(run_dir).as_posix()}"
         return None
 
+    def _job_live_concepts(self, job: dict[str, Any]) -> list[dict[str, Any]]:
+        """Describe each concept currently being generated or painted."""
+        run_id = job.get("run_id")
+        if not run_id:
+            return []
+        run_dir = Path(str(job.get("run_dir") or (self.runs_dir / str(run_id))))
+        concepts_dir = run_dir / "concepts"
+        if not concepts_dir.is_dir():
+            return []
+        concepts: list[dict[str, Any]] = []
+        try:
+            folders = sorted(path for path in concepts_dir.glob("concept_*") if path.is_dir())
+        except OSError:
+            return concepts
+        for concept_dir in folders:
+            concept_id = concept_dir.name
+            title = concept_id
+            try:
+                brief_doc = json.loads((concept_dir / "brief.json").read_text(encoding="utf-8"))
+                brief = brief_doc.get("brief") if isinstance(brief_doc.get("brief"), dict) else brief_doc
+                title = str(brief.get("title") or title)
+            except Exception:
+                pass
+            preview_rel: str | None = None
+            for rel in ("final.png", "download/reference.png"):
+                if (concept_dir / rel).is_file():
+                    preview_rel = f"concepts/{concept_id}/{rel}"
+                    break
+            if preview_rel is None:
+                generated = concept_dir / "generated"
+                candidates = sorted(generated.glob("candidate_*.png"), key=lambda path: path.stat().st_mtime, reverse=True) if generated.is_dir() else []
+                if candidates:
+                    preview_rel = candidates[0].relative_to(run_dir).as_posix()
+            phase_text = ""
+            progress_pct: float | None = None
+            seq = 0
+            paint_elapsed_s: float | None = None
+            preview_path = concept_dir / "preview" / "state.json"
+            if preview_path.is_file():
+                try:
+                    preview = json.loads(preview_path.read_text(encoding="utf-8"))
+                    seq = int(preview.get("seq") or 0)
+                    phase_text = str(preview.get("phase_text") or "")
+                    paint_elapsed_s = preview.get("elapsed_s")
+                    pass_total = int(preview.get("pass_total") or 0)
+                    pass_index = int(preview.get("pass_index") or 0)
+                    round_index = int(preview.get("round") or 0)
+                    round_total = int(preview.get("round_total") or 0)
+                    if pass_total > 0:
+                        fraction = (round_index / round_total) if round_total else 0.0
+                        progress_pct = round(
+                            max(0.0, min(1.0, ((pass_index - 1) + fraction) / pass_total)) * 100.0, 1
+                        )
+                except Exception:
+                    pass
+            has_live_frame = seq > 0 and progress_pct is not None
+            if (concept_dir / "final.png").is_file():
+                status = "completed"
+            elif has_live_frame:
+                status = "painting"
+            elif (concept_dir / "download" / "reference.png").is_file():
+                status = "ready"
+            elif preview_rel:
+                status = "generating"
+            else:
+                status = "preparing"
+            concepts.append(
+                {
+                    "concept_id": concept_id,
+                    "title": title,
+                    "preview_url": f"/files/{run_id}/{preview_rel}" if preview_rel else None,
+                    "has_live_frame": has_live_frame,
+                    "progress_pct": progress_pct,
+                    "phase_text": phase_text,
+                    "paint_elapsed_s": paint_elapsed_s,
+                    "seq": seq,
+                    "status": status,
+                }
+            )
+        return concepts
+
     def _public_job(self, job: dict[str, Any]) -> dict[str, Any]:
         self._refresh_job(job)
         public = {
@@ -181,6 +262,7 @@ class StudioManager:
         }
         public["log_tail"] = self._log_tail(job)
         public["preview_url"] = self._job_preview_url(job)
+        public["live_concepts"] = self._job_live_concepts(job)
         return public
 
     def _active(self) -> dict[str, Any] | None:
@@ -815,6 +897,13 @@ class _StudioHandler(BaseHTTPRequestHandler):
                 self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
             elif path == "/api/state":
                 self._json(200, manager.snapshot())
+            elif path.startswith("/assets/"):
+                asset = nocturne_ui.asset(unquote(path[len("/assets/") :]))
+                if asset is None:
+                    self._send(404, "text/plain; charset=utf-8", b"not found\n")
+                else:
+                    content_type, data = asset
+                    self._send(200, content_type, data)
             elif path.startswith("/run/"):
                 run_id = unquote(path[len("/run/") :]).strip("/")
                 try:

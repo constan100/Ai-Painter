@@ -2,22 +2,86 @@
 
 ## Result
 
-The current branch (`version-nocturne-ui`) implements the user-selected Nocturne
-design pair: **The Archive** as the gallery of every already-created painting and
-**The Stage** as the painting detail page. The main Studio also uses the Nocturne
-dark/gold full-bleed design.
+The current branch (`version-nocturne-v2`) is the approved Nocturne v2 update on
+top of the Archive gallery and Stage detail implementation. It adds:
 
-The current branch has **76 passing unit tests**, live-server/headless-Chrome
-verification of the real Studio, Archive gallery, Stage detail page, and a
-simulated active job. The previous polish branch (`version-studio-polish`) remains
-in the parent commit.
+- a new crescent/quiet-water/star **Nocturne logo** in every page header;
+- matching **SVG + PNG browser-tab favicons** served by the Studio;
+- **larger typography across Studio, Archive and Stage** (bigger nav, labels,
+  metadata, captions, quotes, buttons and download links);
+- a real embedded **Live drawing** panel for one concept, polling actual live
+  painting frames from the gallery viewer;
+- a **Live atelier** that switches to a 2-up or 2×2 grid when multiple concepts
+  are painting in parallel, with per-concept live frames and real progress from
+  `preview/state.json`.
+
+The current branch has **77 passing unit tests**, plus real-server/headless-Chrome
+verification of idle, single-live, 2-up/4-up multi-live, Archive and Stage. The
+previous Nocturne branch (`version-nocturne-ui`) remains in the parent commit.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Nocturne UI branch (current)
+## Nocturne v2 — logo, readability and live drawing (current)
+
+### Logo and typography
+
+- Package assets: `src/painter_pipeline/assets/nocturne-logo.svg`,
+  `nocturne-favicon.svg`, and `nocturne-favicon.png`.
+- Served through the local Studio `/assets/` route; every Studio, Gallery, Stage
+  and not-found page includes header logo and favicon links.
+- Typography scale increased across the site: Studio lead 17px, form labels 11px,
+  inputs 13px, subject 24px; Archive title 61px, cards 25px with 13px metadata;
+  Stage title 54px, metadata values 14px, quote 17px, artifact labels 11px,
+  captions 10px, downloads 12px.
+
+### Live drawing mechanism
+
+- `StudioManager._job_live_concepts()` scans the active run's concept folders and
+  returns per-concept title, preview image URL, phase text, pass/round progress
+  percentage, elapsed paint time, sequence number and `has_live_frame`.
+- `_public_job()` now includes `live_concepts`; the front-end polls `/api/state`
+  every 1.2 s and refreshes live frames every 450 ms.
+- When a job reaches painting, `job.gallery_url` is present from the existing
+  `GalleryPaintingView` SSE process. Each Nocturne canvas loads
+  `${gallery_url}/frame/<concept_id>?t=<timestamp>` — the same real live frame
+  route the original gallery uses — and loads asynchronously via an `Image`
+  preloader before swapping the visible canvas.
+- Before live frames exist, the canvas uses the generated candidate/reference
+  preview. With no active job the page returns to the normal Studio hero.
+
+### Parallel interface
+
+- **1 concept:** hero layout with the large `Live drawing` panel on the right
+  (actual frame, stage pills, phase text, elapsed time, gallery link, Stop).
+- **2 concepts:** full-width Live atelier with two side-by-side live painting cards.
+- **3–4+ concepts:** 2×2 Live atelier grid. Each card shows concept number/title,
+  live canvas, phase text, real percentage/progress bar, status and a Stage link.
+- Run-level header: concept/painter counts, overall stage bar, elapsed time, Open
+  live gallery and one Stop/whole run button.
+- Archive stays server-rendered; after a run completes the next page load shows new
+  works.
+
+### Verification
+
+- **77 tests pass** (added gallery artwork enumeration, live concept progress
+  extraction, favicon/logo asset routes and Nocturne page assertions).
+- `/assets/nocturne-logo.svg`, `nocturne-favicon.svg`, and `nocturne-favicon.png`
+  returned 200 with correct content types.
+- Real idle Studio screenshot confirms logo, enlarged typography and header/tab
+  icon links: `.cache/ui-previews/nocturne-v2/verify-idle.png`.
+- Simulated active single-concept run with a real frame server: actual harbor
+  `live.jpg` loaded into the embedded Nocturne Live drawing panel at 44% with phase
+  text `Pass 3/6…`, stage bar and Stop: `verify-active-single.png`.
+- Simulated active four-concept run with real beach live frames: 2×2 Live atelier
+  loaded all four frames with per-concept percentages (78/39/94/56%), phase text,
+  progress bars and Stage links: `verify-active-multi.png`.
+- `node --check` passed for the new Studio JavaScript.
+- Previews before implementation: `.cache/ui-previews/nocturne-v2/index.html`.
+
+## Nocturne UI branch (history)
 
 ### Implemented views
 
@@ -669,7 +733,7 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **76 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **77 passed** (`uv run pytest -q`).
 - Studio-branch additions: style/aspect propagation, shared-board concept bundles,
   contact sheet/board/ZIP tools, Studio run tracking/stop/reroll command launch,
   mocked reroll/repaint, gallery idea/prompt/output rendering, and variant listing.
@@ -682,6 +746,9 @@ Model rationale:
 - Nocturne additions: gallery-wide artwork enumeration, `/gallery` Archive page
   (search/filter data and concept anchors), Nocturne Stage rendering, live-preview
   URL from active-job generated files, and updated main/detail HTTP assertions.
+- Nocturne v2 additions: logo/SVG/PNG favicon asset routes and page tags, live
+  concept data from `preview/state.json` (title, phase, percentage, seq, paint
+  elapsed), and main-page assertions for embedded live markup.
 - Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
   perceptual hashing, and a mocked two-source flow proving generator jobs are
   text-only and generated references reach the painters.
