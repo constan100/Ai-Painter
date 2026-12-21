@@ -337,7 +337,11 @@ uv run painter-loop --ui
 
 This starts the local **Nocturne** Studio at `http://127.0.0.1:8765/` and opens
 it in the default browser unless `--no-browser` is used. The Studio now uses a
-dark, gold-accented gallery style with three views:
+dark, gold-accented gallery style with **larger, more readable typography**,
+the crescent/water/star **Nocturne logo**, and matching browser-tab icons:
+
+- header mark: `/assets/nocturne-logo.svg`
+- tab icons: `/assets/nocturne-favicon.svg` and `/assets/nocturne-favicon.png`
 
 ### Studio main page (`/`)
 
@@ -348,13 +352,31 @@ dark, gold-accented gallery style with three views:
   soft pastel, film noir, storybook illustration, watercolour wash, old master);
 - choose aspect, concept count, painting resolution, and parallel paint limit;
 - the full-bleed hero uses the latest existing painting as its background;
-- start a run and watch the **Now playing** card: candidate preview, status and
-  current stage (Search → Brief → Generate → Paint), elapsed time, latest event,
-  live-gallery link, run-details link, and Stop;
+- start a run and watch the embedded **Live drawing** panel: the actual live
+  painting frame from the local gallery viewer (polled into the Nocturne canvas),
+  status/percentage, current painting pass, large Search → Brief → Generate → Paint
+  stage bar, elapsed time, live-gallery link, and Stop;
+- before the live frames are available, the panel shows the generated candidate or
+  chosen reference preview;
 - stop the active job (the Studio kills the pipeline process tree and active
   `painter-loop-*` Docker containers for that run);
 - recent works appear as Nocturne archive cards with title, style, partial/completed
   badge, concept number and **Open detailed page** link.
+
+### Multiple drawings in parallel — Live atelier
+
+- When more than one concept is active, the Studio switches from the single
+  **Live drawing** panel to a full-width **Live atelier**.
+- **2 concepts:** two large live canvases side by side.
+- **3–4+ concepts:** a responsive 2×2 Live atelier grid (one card per concept).
+- Every card has its own concept number, title, live canvas frame, painting pass
+  text, real progress percentage from `preview/state.json`, progress bar, status,
+  and a link to that concept on The Stage.
+- The run-level header shows total painters active, overall Search → Brief →
+  Generate → Paint progress, elapsed time, Open live gallery, and one **Stop job**
+  for the whole run.
+- If `Parallel paints` is lower than the number of concepts, queued concepts stay
+  in the grid as preparing cards until a painter slot is available.
 
 ### Gallery — The Archive (`/gallery`)
 
@@ -390,7 +412,7 @@ variants). The re-roll button runs
 
 Only one Studio job runs at a time. The Studio server itself is single-user and
 binds `127.0.0.1`; it serves run files through path-checked `/files/`, `/download/`,
-`/run/` and `/gallery` routes. The UI is implemented in
+`/run/`, `/gallery`, and `/assets/` routes. The UI is implemented in
 [nocturne_ui.py](src/painter_pipeline/nocturne_ui.py).
 Use `PAINTER_STUDIO_HOST` / `PAINTER_STUDIO_PORT` to change the address.
 
@@ -790,7 +812,7 @@ The Studio stores its subprocess logs under `.cache/studio-jobs/`.
 uv run pytest -q
 ```
 
-The 76 unit tests cover idea generation and validation, numbered input handling,
+The 77 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
@@ -806,7 +828,7 @@ construction and stop behavior, the resume-style re-roll/repaint path, SDXL Base
 GGUF defaults/commands, Lanczos high-res target sizing, optional refiner
 fallback, Studio artifact collection, detail-page rendering, and attachment
 downloads, Archive gallery artwork enumeration/render, and Nocturne gallery/detail
-routes.
+routes, logo/favicon asset serving, and live concept paint-progress extraction.
 
 A provider-only smoke check confirmed live API results from all six sources.
 Openverse's anonymous quota was reached during repeated testing, so that source

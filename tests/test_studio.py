@@ -345,6 +345,12 @@ def test_studio_http_home_detail_and_png_download(tmp_path, monkeypatch):
             assert "Open detailed page" in home.text
             assert "The studio is quiet" in home.text
             assert "The archive" in home.text
+            assert '/assets/nocturne-logo.svg' in home.text
+            assert 'nocturne-favicon.svg' in home.text
+            logo = client.get(base + "/assets/nocturne-logo.svg")
+            assert logo.status_code == 200 and logo.headers["content-type"].startswith("image/svg+xml")
+            favicon = client.get(base + "/assets/nocturne-favicon.png")
+            assert favicon.status_code == 200 and favicon.headers["content-type"].startswith("image/png")
             gallery = client.get(base + "/gallery")
             assert gallery.status_code == 200
             assert "The <em>Archive.</em>" in gallery.text
@@ -366,6 +372,7 @@ def test_studio_http_home_detail_and_png_download(tmp_path, monkeypatch):
                 "Re-roll &amp; repaint",
                 "Download final painting",
                 "Download PNG",
+                "nocturne-logo.svg",
                 f"/download/{run_id}/concepts/concept_1/generated/candidate_2.png",
                 "Strong depth and clean shapes.",
             ):
@@ -381,3 +388,42 @@ def test_studio_http_home_detail_and_png_download(tmp_path, monkeypatch):
         server.shutdown()
         server.server_close()
         thread.join(3)
+
+
+def test_studio_live_concepts_reads_real_paint_progress(tmp_path, monkeypatch):
+    manager, _created = _manager(tmp_path, monkeypatch)
+    run_dir = manager.runs_dir / "20990101-000002-live"
+    concept_dir = run_dir / "concepts" / "concept_1"
+    (concept_dir / "preview").mkdir(parents=True)
+    (concept_dir / "download").mkdir()
+    (concept_dir / "brief.json").write_text(
+        json.dumps({"brief": {"title": "The Live Harbor"}}), encoding="utf-8"
+    )
+    Image.new("RGB", (32, 24), (70, 100, 130)).save(concept_dir / "download" / "reference.png")
+    (concept_dir / "preview" / "state.json").write_text(
+        json.dumps(
+            {
+                "seq": 42,
+                "phase_text": "Pass 2/6 - brush 28px - round 1/3",
+                "pass_index": 2,
+                "pass_total": 6,
+                "round": 1,
+                "round_total": 3,
+                "elapsed_s": 33.5,
+            }
+        ),
+        encoding="utf-8",
+    )
+    job = {"run_id": run_dir.name, "run_dir": str(run_dir)}
+    concepts = manager._job_live_concepts(job)
+    assert len(concepts) == 1
+    concept = concepts[0]
+    assert concept["title"] == "The Live Harbor"
+    assert concept["status"] == "painting"
+    assert concept["has_live_frame"] is True
+    assert concept["seq"] == 42
+    assert abs(concept["progress_pct"] - 22.2) < 0.2
+    assert concept["phase_text"].startswith("Pass 2/6")
+    assert concept["preview_url"] == f"/files/{run_dir.name}/concepts/concept_1/download/reference.png"
+    public = manager._public_job(job)
+    assert public["live_concepts"][0]["title"] == "The Live Harbor"

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Nocturne mark">
+  <defs>
+    <radialGradient id="gold" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fff0ce"/>
+      <stop offset="0.55" stop-color="#e4bd7f"/>
+      <stop offset="1" stop-color="#b88848"/>
+    </radialGradient>
+    <mask id="moon">
+      <rect width="128" height="128" fill="white"/>
+      <circle cx="67" cy="47" r="20" fill="black"/>
+    </mask>
+  </defs>
+  <rect x="3" y="3" width="122" height="122" rx="29" fill="#0b0a08"/>
+  <circle cx="64" cy="64" r="54" fill="none" stroke="#d8ae70" stroke-width="1.5" opacity=".78"/>
+  <circle cx="57" cy="54" r="22" fill="url(#gold)" mask="url(#moon)"/>
+  <path d="M25 83 C38 77 51 77 64 83 C77 89 90 89 103 83" fill="none" stroke="#e0b77a" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M33 93 C43 89 54 89 64 93 C74 97 85 97 95 93" fill="none" stroke="#8f6f42" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+  <path d="M89 28 L91.7 34.2 L98 36.8 L91.7 39.4 L89 45.6 L86.3 39.4 L80 36.8 L86.3 34.2 Z" fill="#f0d09a"/>
+</svg>
