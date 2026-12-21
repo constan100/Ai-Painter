@@ -130,7 +130,7 @@ def fetch_vlm_thumbnails(
                 continue
             response = None
             try:
-                response = client.get(url)
+                response = client.get(url, headers=candidate.request_headers or None)
                 response.raise_for_status()
                 if len(response.content) > max_data_bytes:
                     raise ValueError(f"thumbnail larger than {max_data_bytes} bytes")

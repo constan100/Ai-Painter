@@ -11,3 +11,4 @@ runs/*
 !runs/interactive-sample/
 !runs/hd-live-sample/
 !runs/upstream-demo-check/
+.env.example

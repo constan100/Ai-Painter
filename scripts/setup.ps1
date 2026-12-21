@@ -2,7 +2,8 @@
 param(
     [switch]$SkipDockerBuild,
     [switch]$SkipNpm,
-    [switch]$SkipSync
+    [switch]$SkipSync,
+    [switch]$SkipImageGen
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,7 +22,7 @@ $env:npm_config_cache = Join-Path $Cache 'npm'
 $env:npm_config_update_notifier = 'false'
 
 if (-not $SkipSync) {
-    Write-Host '[1/4] Syncing the orchestrator Python environment (Python 3.12)...'
+    Write-Host '[1/5] Syncing the orchestrator Python environment (Python 3.12)...'
     & uv sync --extra dev --python 3.12
     if ($LASTEXITCODE -ne 0) { throw 'uv sync failed' }
     if ($env:OS -eq 'Windows_NT') {
@@ -36,12 +37,12 @@ if (-not $SkipSync) {
         }
     }
 } else {
-    Write-Host '[1/4] Skipping uv sync'
+    Write-Host '[1/5] Skipping uv sync'
 }
 
 $McpCli = Join-Path $Root '.tools\mcp-searxng\node_modules\mcp-searxng\dist\cli.js'
 if (-not $SkipNpm -and -not (Test-Path -LiteralPath $McpCli)) {
-    Write-Host '[2/4] Installing mcp-searxng 2.14.0 locally...'
+    Write-Host '[2/5] Installing mcp-searxng 2.14.0 locally...'
     $McpDir = Join-Path $Tools 'mcp-searxng'
     New-Item -ItemType Directory -Path $McpDir -Force | Out-Null
     Push-Location $McpDir
@@ -52,19 +53,19 @@ if (-not $SkipNpm -and -not (Test-Path -LiteralPath $McpCli)) {
         Pop-Location
     }
 } else {
-    Write-Host '[2/4] mcp-searxng already installed or skipped'
+    Write-Host '[2/5] mcp-searxng already installed or skipped'
 }
 
 $Image = 'painter-hydrogen-brush:local'
 if (-not $SkipDockerBuild) {
-    Write-Host '[3/4] Building the local Hydrogen Brush Linux runtime image...'
+    Write-Host '[3/5] Building the local Hydrogen Brush Linux runtime image...'
     & docker build --file (Join-Path $Root 'docker\hydrogen\Dockerfile') --tag $Image (Join-Path $Root 'docker\hydrogen')
     if ($LASTEXITCODE -ne 0) { throw 'docker build failed' }
 } else {
-    Write-Host '[3/4] Skipping Docker image build'
+    Write-Host '[3/5] Skipping Docker image build'
 }
 
-Write-Host '[4/4] Compiling the unchanged upstream C bridge for Linux and smoke-testing imports...'
+Write-Host '[4/5] Compiling the unchanged upstream C bridge for Linux and smoke-testing imports...'
 $Repo = Join-Path $Root 'hydrogen-brush-public'
 & docker run --rm --volume "${Root}:/workspace" --workdir /workspace/hydrogen-brush-public $Image `
     bash -lc 'cc -shared -fPIC -O3 engine/_mypaint_bridge.c $(pkg-config --cflags libmypaint) -o engine/_mypaint_bridge.so $(pkg-config --libs libmypaint) -lm'
@@ -82,9 +83,15 @@ if ($LASTEXITCODE -eq 0) {
     if ($Dirty) { $Dirty | ForEach-Object { Write-Host "  $_" } }
 }
 
+if (-not $SkipImageGen) {
+    Write-Host ''
+    Write-Host '[5/5] Setting up the local image-generation runtime...'
+    & (Join-Path $PSScriptRoot 'setup-imagegen.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'image-generation setup failed' }
+}
+
 Write-Host ''
-Write-Host 'Setup complete. Run the interactive loop with:'
-Write-Host '  uv run painter-loop'
-Write-Host 'Type the number of the photo idea you want. The rest is automatic.'
-Write-Host 'Known-theme mode:'
+Write-Host 'Setup complete. Give a subject to paint:'
 Write-Host '  uv run painter-loop "a lighthouse on a rocky coast at sunset"'
+Write-Host 'Or omit the subject to let the local model propose ideas:'
+Write-Host '  uv run painter-loop'

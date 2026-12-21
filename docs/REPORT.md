@@ -2,17 +2,358 @@
 
 ## Result
 
-The local pipeline now has an interactive default: the text model proposes five
-numbered photo ideas, one number is typed, and search -> license filter -> local
-VLM choice -> high-resolution watermark gate -> download -> live stroke-preview
-painting -> final PNG export runs automatically. The default output is 1600 px.
-The current verified run is copied to
-[runs/hd-live-sample](../runs/hd-live-sample).
+The current branch (`version-studio-polish`) is a GUI-focused update on top of the
+SDXL Base GGUF quality backend and shared-board Studio. It adds a visual style
+select, a redesigned live-job control room with stage progress/live gallery/log,
+professional run-history cards, an in-Studio detailed run page showing every
+generation artifact, per-image download buttons, and restored per-concept
+**Re-roll & repaint** on the detail page.
+
+The current branch has **76 passing unit tests**, real-server HTTP/detail/download
+smokes against completed runs, and headless-Chrome visual checks of the homepage,
+detail page, and simulated active job. The previous quality branch
+(`version-quality-sdxl-base-refiner`) remains in the parent commit.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
+
+## Studio polish branch (current)
+
+### UI changes
+
+- **Style input is now a select** with the default plus moody cinematic, cinematic,
+  impressionist, vibrant, minimalist, dramatic chiaroscuro, soft pastel, film noir,
+  storybook illustration, watercolour wash, and old master. A custom configured
+  default is still inserted as an option.
+- **Homepage redesign** (`studio_ui.py`): branded header with generator/backend
+  pill, composed form panel, source chips, three-column settings row, improved
+  buttons, dark glass panels, gradients, focus states, responsive layout.
+- **Live control room:** active job title/status, metadata chips, a four-stage
+  progress bar derived from the log, latest event, ticking elapsed timer, live
+  gallery iframe when the viewer URL appears, live output links, console log, and
+  stop button. The form also exposes Stop while active. The idle state has a
+  designed orb/placeholder instead of an empty panel.
+- **Run-history cards:** preview image/status badge, subject, run id, style,
+  updated time, chips for completed concepts, board ideas, generated references,
+  long side, workers, device, and backend, plus concept thumbnails, gallery/board
+  links, contact-sheet and ZIP downloads, and the **Open detailed page** primary
+  button.
+- **Detailed run page** (`GET /run/<run-id>`): run result header, status, run id,
+  style, generator/model/device/steps/guidance/high-res target, summary stat cards,
+  links/downloads for gallery, board, result JSON, run log, full ZIP, and contact
+  sheet. Per concept it shows the final oil painting, chosen generated reference,
+  full scene/negative prompt, VLM rationale and similarity, all generated
+  candidates (selected one marked), high-res intermediate stages, and inspiration
+  board thumbnails used. Re-roll variants show their final, reference, candidates,
+  and stages too.
+- **Individual downloads:** every media card/figure has a Download link through
+  `/download/<run-id>/<relative-path>`, which serves the file with
+  `Content-Disposition: attachment`. Gallery/board/result/log remain viewable via
+  path-checked `/files/` links. PNG, JPG thumbnails, contact sheet, ZIP, and JSON
+  use the same safe run-relative path resolver.
+- **Re-roll & repaint** was restored on each completed concept in the detail page;
+  it POSTs to the existing `/api/reroll` and returns to the home live control room.
+- Old inline CSS/JS was removed from `studio.py`; `studio_ui.py` is now the single
+  source for the homepage/detail rendering.
+
+### Verification
+
+- **76 unit tests pass** (2 new Studio tests: artifact collection and HTTP
+  homepage/detail/attachment download).
+- Ephemeral real-server smoke: homepage `200` with `<select id="style">` and
+  detailed-page controls; detail page `200` included final/reference/candidates/
+  stages/ideas/variants and 12 download links for the real 1600 px run; PNG
+  download returned `200`, `image/png`, `Content-Disposition: attachment`, and
+  exact file bytes; missing run returned a designed 404 page.
+- `node --check` passed for the new homepage JavaScript and the detail-page
+  re-roll script.
+- Headless Chrome screenshots reviewed: homepage with style select and run cards,
+  active-job control room with stage bar/console/links, detail page full height,
+  and lower artifact sections (generated candidates, high-res stages, inspiration
+  ideas, variants).
+- No new pipeline run was needed for the UI branch; the existing completed
+  1600 px quality run and prior 640 px runs were used as real data.
+
+## Quality SDXL GGUF branch (history)
+
+### Runtime findings
+
+- Bionic/LM Studio indexed the two downloaded GGUFs as models, but its model API
+  lists them as `type: llm`; LM Studio/Bionic has no built-in diffusion endpoint.
+  The downloads are complete diffusion checkpoints, not chat models.
+- Direct diffusers `StableDiffusionXLPipeline.from_single_file(...)` loading of the
+  Base GGUF failed on quantized text-encoder shapes (`768` expected vs `432`).
+  These all-in-one GGUFs quantize components that diffusers does not load through
+  its GGUF path.
+- **stable-diffusion.cpp** accepted the Base GGUF fully. Pinned runtime release
+  `master-1278-f5917dd` uses `sd-cli.exe` plus the CUDA/cuBLAS DLLs and exposes
+  `--hires`, `--hires-upscaler`, `--hires-width/height`,
+  `--hires-denoising-strength`, and `--hires-steps`.
+- The GPUStack refiner GGUF failed with SDXL UNet channel-shape errors
+  (`1536` vs `768`, `768` vs `384`, etc.). Its model card says the GPUStack
+  quantization is experimental and tied to their patched `llama-box` runtime.
+  It is not usable with this sd.cpp build, so refiner remains an optional setting.
+  The working gain comes from Base + Lanczos high-res.
+
+### Implementation
+
+- `scripts/setup-sdcpp.ps1` downloads the pinned CUDA runtime archive and
+  `sd-cli.exe` package, verifies SHA-256, and extracts them under ignored
+  `.tools/stable-diffusion.cpp/`.
+- `config.py` auto-selects `imagegen_backend=sd_cpp` when both the runtime and the
+  standard LM Studio Base GGUF path exist; otherwise it falls back to `diffusers`.
+  For `sd_cpp`, defaults are Base steps 24, guidance 6.5, base long side 1024,
+  Lanczos high-res at 0.45 denoise / 12 steps, max reference side 1600,
+  sampler `dpm++2m`.
+- `scripts/imagegen_worker.py` has a dedicated sd.cpp branch. Each job runs
+  SDXL Base at `setup_generation_size()` (1024×768 for landscape), then a hires
+  pass to a grid-aligned target (`1600×1216` for a 1600 px landscape), writes the
+  final PNG, and records stage logs plus base/hires dimensions in its results.
+  An optional compatible refiner can run as a separate img2img stage; if that
+  stage fails, the worker keeps the successful high-res base and records the error.
+- `image_generation.py` passes backend/runtime/high-res/refiner arguments to the
+  worker. `inspiration_pipeline.py` and `reroll.py` compute the effective reference
+  target from painting resolution:
+  `max(imagegen_max_side, min(paint_max_side, hires_max_side))`.
+  Thus 1600 px painting => 1600 px generated reference; a smaller 640 px painting
+  still uses the 1024 px base without an unnecessary high-res pass.
+- `.env.example` documents the new settings; diffusers/Turbo remains selectable.
+
+### Verification
+
+- **Unit tests:** **74 passed**, including 6 new tests for SDXL defaults, Base/
+  high-res/refiner command construction, 1600 px target sizing, refiner-failure
+  fallback, and host worker arguments.
+- **Base generation:** real `sd-cli.exe` run at 1024×768, 24 steps, CFG 6.5,
+  dpm++2m, seed 1595728525, on CUDA: exit 0, 25.15 s end-to-end including load,
+  output `.cache/sdtest/base-1024.png`.
+- **High-res tuning:** default Latent upscaler at 0.35 denoise produced a clearly
+  smeared image. Lanczos at 0.45 denoise (12 steps) produced a crisp, detailed
+  1600×1216 image in 40.1 s total.
+- **Refiner test:** GPUStack refiner attempt exited 1 with the shape mismatch above;
+  no refiner was used in the successful pipeline.
+- **Real pipeline at 1600 px:** run
+  `20261221-010906-a-quiet-harbor-with-sailboats-at-blue-hour` (local, untracked),
+  source Art Institute, 5 board references, 1 concept, style `moody cinematic`,
+  aspect landscape. Two SDXL Base Q4_K candidates at **1600×1216** completed in
+  80.406 s total (about 40.1 s each). Both passed similarity; the VLM selected
+  `generated_2` (seed 320143641, similarity 25/64). Hydrogen Brush painted the
+  final **1600×1216** PNG in **314.094 s**; status completed. Result metadata
+  records `backend=sd_cpp`, steps 24, guidance 6.5, hires settings, and
+  `refiner_model=null`.
+- **First live attempt:** a worker startup log accidentally referenced `args.steps`
+  and exited before generation; fixed and re-verified by the 74-test suite and the
+  successful run above.
+- The failed preflight run folder remains untracked history under
+  `runs/20261221-010828-...`; it contains no generated images.
+
+## Studio branch (history)
+
+### New controls and shared-board flow
+
+- **Style:** `--style "moody cinematic"` (or free text) is sent to the VLM brief
+  prompt, written to the brief JSON, and appended to the positive SDXL prompt. The
+  QA prompt asks the VLM to favour candidates that express the requested style.
+- **Aspect and concepts:** `--aspect auto|landscape|portrait|square` and
+  `--concepts N` (0 = automatic, at most four when enough sources contribute).
+  Environment equivalents are `PAINTER_STYLE`, `PAINTER_IMAGEGEN_ASPECT`, and
+  `PAINTER_CONCEPT_COUNT`.
+- **Shared inspiration board:** source search now only fills `sources/<source>/...`
+  with candidate metadata and reference thumbnails. All thumbnails are ranked into
+  one board (`inspiration_board.json` plus `inspiration_board.html`). The board is
+  assigned to cross-source concept bundles (normally 1–3 references each) by
+  `_plan_concept_bundles()`. Briefs, generated candidates, references, and painted
+  results now live under `concepts/<concept_id>/`.
+- Each concept gets its own VLM scene brief, style/aspect instructions, variation
+  hint, two SDXL candidates, dHash/originality gate, VLM quality pass, generated
+  reference, and Hydrogen Brush painting. Up to four concepts paint in parallel.
+
+### Gallery and output tools
+
+- Gallery concept cards now include the source idea thumbnails that inspired the
+  concept, style, seed, complete scene prompt, generated reference, progress/frames,
+  and final links. The live page also exposes output links as they become available.
+- `output_tools.py` builds a labeled `contact-sheet.jpg`, a browsable
+  `inspiration_board.html`, and `paintings.zip` containing finals, generated
+  references, briefs, ORAs, board files, result/log, and a README.
+- Both the live SSE gallery and the static final `live.html` include links to these
+  outputs. The static gallery keeps the per-concept idea thumbnails and metadata.
+
+### Interactive Studio
+
+- `uv run painter-loop --ui` starts `studio.py` at `http://127.0.0.1:8765/`.
+- The local page offers subject, source checkboxes, free-form style with examples,
+  aspect, concept count, resolution, and parallel controls.
+- It starts the normal pipeline as a separate process, reads its run id/gallery URL
+  from the log, shows the active job's log tail, and lists completed runs/concepts.
+- **Stop** kills the active pipeline process tree and the corresponding active
+  `painter-loop-*` Docker containers.
+- **Re-roll & repaint** starts `reroll.py` for one saved completed concept. It
+  reuses the saved `brief_record` and reference thumbnails, generates new seeds,
+  reruns the similarity/VLM quality gates, paints a variant under
+  `concepts/<concept>/variants/vN/`, and appends the variant summary to the run's
+  `result.json`. Searches and brief creation are not repeated.
+- Only one Studio job runs at a time. It binds localhost; `/files/` resolves paths
+  under the selected run directory and rejects traversal.
+
+### Studio-branch verification
+
+- `compileall` and **68 unit tests pass**. New tests cover style/aspect propagation,
+  cross-source board planning, contact sheet/board/ZIP creation, Studio command
+  construction/job tracking/stop, re-roll generation and repaint with mocked
+  painters, gallery idea/prompt/output rendering, and variant listing.
+- **Real two-source shared-board run:**
+  `runs/20261221-001205-a-quiet-harbor-with-sailboats-at-blue-hour` (local,
+  untracked). `--sources met,artic --style "moody cinematic" --aspect landscape
+  --concepts 2 --resolution 640 --parallel 2` produced a 6-reference board from
+  The Met and Art Institute. Concept 1 mixed both sources; concept 2 used Art
+  Institute references when Met's queue was exhausted. Two VLM briefs produced
+  4 SDXL candidates on CUDA in 29.938 s. Winners passed dHash at 35/64 and 30/64.
+  Both paintings completed in parallel in 66.313 s and 67.609 s; status completed.
+  The run produced a contact sheet, a 20-entry `paintings.zip`, a board HTML page,
+  and a completed `live.html` with idea strips/prompts/links.
+- **Real re-roll:** `concept_1_v2` regenerated two candidates (26.438 s CUDA),
+  VLM-selected `generated_2`, passed similarity at 34/64, and painted a new
+  640 × 480 variant in 68.359 s. The original concept_1 remained intact; the run's
+  result.json and Studio `list_runs()` included the completed variant.
+- **Studio HTTP/JS smoke:** the local page returned 200 with all controls, state JSON
+  listed 6 sources and the completed run variants, and the embedded JavaScript
+  passed `node --check`.
+- Newest live run was at 640 px; no 1600 px batch was run on this branch.
+
+## Parent inspiration-generator branch (history)
+
+### Policy change
+
+- `PAINTER_LICENSE_GATE` defaults to `false`. License IDs, share-alike flags, and
+  attribution requirements are descriptive metadata only and no longer reject a
+  candidate. `license_id="not-evaluated"` identifies the inspiration placeholder.
+- Openverse queries omit the license allowlist. The Met, Art Institute, and
+  Cleveland adapters no longer require public-domain/CC0 flags, and NASA is enabled
+  as a sixth source. Library of Congress remains omitted because automated access
+  hit a Cloudflare challenge.
+- Technical filtering is retained: readable MIME type, minimum dimensions/pixels,
+  aspect ratio, and rejection of logos/maps/other text-heavy material. Museum
+  records retain `allow_artwork=true`.
+- `PAINTER_LICENSE_GATE=true` re-enables the old provider metadata allowlist where
+  it exists. Legacy `--single-source` still enforces its original license check.
+
+### Original-image synthesis pipeline
+
+1. Search providers return raw candidates; `inspiration_pipeline.py` filters,
+   deduplicates by URL/SHA-1, keeps at most five per source, and saves only their
+   thumbnails. No source original is saved as a generation/painting input. The Met
+   adapter transiently fetches originals in memory to read dimensions.
+2. `inspiration.create_inspiration_brief()` sends thumbnails and metadata to the
+   local VLM. The prompt forbids recreating any single image and requests a new
+   arrangement, setting, viewpoint, lighting, palette, mood, details, image prompt,
+   and negative prompt. The validated result is saved as `sources/<source>/brief.json`.
+3. Jobs passed to `scripts/imagegen_worker.py` contain only prompt, negative prompt,
+   seed, size, steps, guidance, and output path. There is no image input, img2img,
+   reference tensor, or source pixels in the diffusion call path.
+4. The isolated `.tools/imagegen-venv` uses PyTorch 2.10 CUDA and diffusers 0.43.
+   SDXL-Turbo is cached in `.cache/huggingface` (~6.9 GB). `scripts/setup-imagegen.ps1`
+   installs the runtime and downloads the ungated model; `setup.ps1` invokes it.
+5. On Windows, `image_generation.LMStudioLease` queries `lms ps --json`, unloads the
+   loaded LLM to free VRAM, runs the worker (`device=auto`), and reloads the LLM in
+   a `finally` block. Without sufficient VRAM the worker falls back to CPU.
+6. Each generated PNG is compared to the source thumbnails using 64-bit dHash;
+   Hamming distance <= 10 is rejected as a near-copy. The VLM quality pass sees the
+   remaining generated candidates, can reject anatomy/perspective defects, text,
+   signatures, logos, or poor composition, and picks the best candidate (or null).
+7. The chosen generated image becomes `sources/<source>/download/reference.png`.
+   Its sidecar records `origin=ai_generated_from_text_brief`,
+   `source_pixels_used_by_generator=false`, and `source_pixels_used_by_painter=false`.
+   The existing parallel painter/gallery path then paints and displays it.
+
+### Live verification
+
+- **GPU model worker:** a text-only smoke job produced an 896 × 672 PNG on CUDA in
+  17.6 seconds after model load (SDXL-Turbo, 2 steps). The LLM was unloaded and
+  restored successfully.
+- **End-to-end inspiration run:** run
+  `20261220-224829-a-weathered-lighthouse-on-a-rocky-coast-at` (local, untracked)
+  searched The Met; 5 candidates were discovered, 3 passed technical filters and
+  became inspiration references. The VLM wrote the brief *The Sentinel of Cobalt
+  Tides*. Two 896 × 672 candidates generated on CUDA in a 26.078-second worker batch
+  (pipeline load 5.6 s; 16.016 s first image; 0.688 s second image). Both passed the
+  similarity gate. The VLM selected `generated_1`; its nearest-reference dHash
+  distance was **29/64** against a threshold of 10. Hydrogen Brush then painted a
+  **640 × 480** `final.png` in **77.109 seconds**, SHA-256
+  `9bf26141ffe4e9daeb291d67c81286eb4c48d79935c5a3dcc954ce5b1a8df8fb`.
+  The total run was 21:48:29Z–21:53:49Z. Afterward `lms ps --json` showed the LLM
+  loaded again.
+- **Not yet live-tested:** a multi-source batch with two or more simultaneous real
+  paintings. Parallelism and gallery behavior are covered by mocked orchestration and
+  HTTP/SSE tests; the one-source run exercised the real VLM, diffusion, quality gate,
+  Docker painting, export, and LLM restore.
+
+
+## Parent-branch multi-source flow (license-gated history)
+
+### Source adapters
+
+| Source | API / discovery | Access | License gate |
+|---|---|---|---|
+| Wikimedia Commons | MediaWiki API; SearXNG and Openverse Wikimedia-index fallback | No key | Existing explicit Commons extmetadata allowlist |
+| Openverse | `api.openverse.org/v1/images` | No key; anonymous rate-limited | Only CC0, PDM, and CC BY with matching Creative Commons URL; CC BY requires creator |
+| The Met | `/public/collection/v1.1/search` then `/objects/<id>` | No key | `isPublicDomain=true`; Open Access CC0 |
+| Art Institute of Chicago | `/api/v1/artworks/search` + IIIF | No key; sends requested `AIC-User-Agent` header | `is_public_domain=true`; Open Access CC0 |
+| Cleveland Museum of Art | Open Access `/api/artworks/` | No key | `share_license_status=CC0` |
+
+NASA was not enabled: its image API returns no per-image open-license field, so
+accepting it would weaken the explicit-license rule. Library of Congress returned
+a Cloudflare challenge in testing. Wikimedia's Cirrus search intermittently
+returned `cirrussearch-too-busy-error`; the Commons adapter falls back to SearXNG
+Commons queries, then to Openverse's Wikimedia index, then reads license facts from
+the official Commons API. Openverse's Wikimedia mirrors are excluded from the
+Openverse pool so they do not crowd out five genuinely new references. When the
+anonymous Openverse quota was exhausted during probing, its adapter failed fast
+with the retry-after hint; other sources continue and the batch can still complete.
+
+### Selection, deduplication, and parallel painting
+
+- `providers.py` maps API records to `Candidate`, preserving provider item ID,
+  reference page, image URL, thumbnail, high-resolution inspection URL, license
+  evidence, and dimensions. The Met adapter reads original dimensions from the
+  public image. The Art Institute adapter uses a capped 2400 px IIIF image so a
+  canvas over 6000 px is not needlessly downloaded.
+- `filtering.py` keeps the existing photo-suitability rules. Museum records carry
+  `allow_artwork=true`, allowing painting/drawing categories from museum APIs while
+  still rejecting maps, logos, text-heavy material, unclear licenses, bad MIME,
+  low resolution, and extreme aspect ratios.
+- `multi_pipeline.py` filters each source, then removes cross-source duplicates by
+  normalized source/image URL and provider SHA-1. It takes at most five approved
+  unique candidates per source and sends that source's thumbnails to
+  `choose_candidate()`. The existing per-source high-resolution watermark gate
+  remains active.
+- Winners are downloaded into `sources/<source>/download/` and submitted to a
+  `ThreadPoolExecutor`. Each worker calls the existing
+  `paint_with_hydrogen()` and `finalize_png_export()` with its own run directory,
+  Docker container name, log, preview state, ORA, and final PNG. Default pool size
+  is four; extra winners wait.
+- `gallery_viewer.py` serves one localhost page with one card per source. SSE
+  updates only card state, image frames, brush marker, progress, status, and final
+  links. At the end it writes a static combined `live.html`.
+
+### Verification status
+
+- **55 unit tests passed**, including nine provider API/mapping tests, a full
+  two-source orchestration test with a thread barrier proving both painters run
+  concurrently, a source-failure continuation test, and an actual gallery HTTP/SSE
+  test.
+- **Live provider-only smoke:** for `lighthouse`, the raw candidate counts were
+  Commons 30, Openverse 30, The Met 6, Art Institute 29, Cleveland 9. After the
+  provider license/suitability checks, before deduplication, Commons had 28
+  approved, Openverse 28, The Met 6, Art Institute 25, and Cleveland 8. This
+  preceded the final Openverse Wikimedia-mirror exclusion and the anonymous quota
+  exhaustion.
+- The CLI was exercised through `--help`; no live LLM selection, Docker paint, or
+  multi-painting batch was run for this branch. The previous run and screenshot
+  remain labeled as earlier single-source evidence.
+
 
 ## Hydrogen Brush findings
 
@@ -159,7 +500,7 @@ The source download is also preserved as
 [download/source.jpg](../runs/sample/download/source.jpg), SHA-256
 `2ee9059843a6b3e2311a6ce040dd83a652ae31a19662f3536c402b4169abe9e1`.
 
-## Current default-flow run — 1600 px, SSE viewer, stroke preview
+## Previous single-source run — 1600 px, SSE viewer, stroke preview
 
 Run ID: `20261220-211057-photo-ideas` (copied to
 [runs/hd-live-sample](../runs/hd-live-sample)). The run started at 20:10:57Z and
@@ -286,7 +627,44 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **40 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **76 passed** (`uv run pytest -q`).
+- Studio-branch additions: style/aspect propagation, shared-board concept bundles,
+  contact sheet/board/ZIP tools, Studio run tracking/stop/reroll command launch,
+  mocked reroll/repaint, gallery idea/prompt/output rendering, and variant listing.
+- Quality-backend additions: SDXL GGUF defaults, Base/high-res/refiner command
+  construction, 1600 px target sizing, refiner-failure fallback, and worker
+  argument passing.
+- Studio-polish additions: run-detail artifact aggregation (candidates, stages,
+  ideas, variants), HTTP homepage/detail rendering, attachment download bytes and
+  headers, missing-run 404, style select data, and re-roll button markup.
+- Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
+  perceptual hashing, and a mocked two-source flow proving generator jobs are
+  text-only and generated references reach the painters.
+- Real image generator: SDXL-Turbo on RTX 5070 CUDA; one 896 × 672 candidate in
+  17.6 seconds (2 steps), and a two-candidate batch in 26.078 seconds including
+  5.6 seconds pipeline load. The LLM GPU lease unloaded and restored
+  `gemma4-12b-qat-uncensored-hauhaucs-balanced`.
+- Real quality generator: SDXL Base Q4_K GGUF on RTX 5070 CUDA via
+  stable-diffusion.cpp; 1024×768 / 24 steps in 25.15 s; Lanczos high-res to
+  1600×1216 at 0.45 denoise in 40.1 s; two-candidate real pipeline batch in
+  80.406 s.
+- Real 1600 px pipeline smoke: Art Institute source, 5 board references, one
+  concept, two 1600×1216 candidates, VLM winner similarity 25/64, final
+  1600×1216 painted in 314.094 s, status completed, refiner not used.
+- Refiner compatibility check: GPUStack Q4_0 refiner failed sd.cpp shape
+  validation; documented as optional/incompatible; Base + Lanczos path verified.
+- Real inspiration run: one Met source, three inspiration references, two
+  generated candidates, VLM winner distance 29/64, final 640 × 480 PNG, paint
+  duration 77.109 s, status completed.
+- Real shared-board/style run: two sources, six board references, two concepts
+  with three references each, style `moody cinematic`, four candidates, two
+  parallel 640 × 480 paintings (66.313 s and 67.609 s), completed contact sheet
+  and 20-file ZIP.
+- Real reroll: `concept_1_v2` generated and painted a new 640 × 480 variant
+  (26.438 s generation, similarity 34/64, 68.359 s paint) and appeared in the
+  Studio's run list.
+- Studio HTTP/JS smoke: page `200`, state listed 6 sources and run history, and
+  the embedded JS syntax passed `node --check`.
 - Windows sharing regression: the preview/state writer now retries transient
   rename denials from host-side reads. Unit tests cover successful retry, exhausted
   retries, and non-retryable I/O errors.
@@ -310,9 +688,10 @@ Model rationale:
   clients itself. To have Bionic's agent start the loop autonomously, expose
   `uv run painter-loop` through a Bionic terminal/code tool or register a
   thin MCP wrapper. This was not added to Bionic's configuration.
-- The interactive section needs one typed number. The requested subject is not
-  silently replaced if it has no license-safe candidate; the run stops with the
-  reason and artifacts instead.
+- The no-subject idea picker needs one typed number. A quoted subject skips it.
+  The requested subject is never silently replaced; individual sources that yield
+  no valid candidate are skipped, and the run stops only if no source produces a
+  painting.
 - Stroke animation is sampled: compressed 720 px preview frames are emitted at a
   target 10 fps (6.37 fps average measured), not one frame per dab. The brush
   marker follows the newest planned stroke's approximate path/width. Temporary
@@ -323,12 +702,16 @@ Model rationale:
   mounts, a reader can briefly make the rename fail with `PermissionError`; the
   writer now retries for a short bounded period. This addresses a sharing race
   observed during live viewing without changing the painter or browser logic.
-- Search results vary between runs because they come from live SearXNG engines.
-  Some engines can be rate-limited or return degraded results; the pipeline logs
-  failures and tries alternate planned queries. A run fails closed if no candidate
-  passes the filters.
-- Eligibility is intentionally limited to Wikimedia Commons File pages, which keeps
-  license verification machine-checkable at the cost of search breadth.
+- Source APIs and search engines can be rate-limited or unavailable. Openverse's
+  anonymous quota can stop that source until reset; Wikimedia's search can be busy
+  (with fallbacks); SEarXNG engines returned CAPTCHA/degraded responses during
+  testing. These failures are logged and the other sources continue.
+- Source coverage is limited to APIs that provide explicit per-image licenses.
+  NASA lacks per-image license metadata; Library of Congress blocked automated
+  access in testing. The Met/AIC/Cleveland sources mostly return artworks (often
+  old drawings or paintings) rather than contemporary stock photos. That is useful
+  for painting references but gives a different character from the photo-heavy
+  sources.
 - The local model sometimes uses its whole completion budget for hidden reasoning
   or emits a duplicated quote before a JSON key. The orchestrator has bounded
   retries (default 3 attempts, starting at 4,096 tokens), doubles the token budget,
@@ -341,7 +724,7 @@ Model rationale:
   thumbnail missed, and flagged candidates are excluded before re-selection.
   This is still a model-based guard, not a guarantee. Text-only mode cannot
   visually inspect watermarks at all, though the separate watermark gate still
-  runs when enabled. Keep attribution when redistributing CC-BY images. Commons
+  runs when enabled. Keep attribution when redistributing CC-BY images. Source
   metadata and this filter are not a legal guarantee.
 - Windows setup uses Docker Desktop because upstream's engine paths target macOS;
   painting is CPU-only in that container. The workspace venv may inherit a Low
@@ -353,9 +736,11 @@ Model rationale:
 ```powershell
 cd C:\Users\mehdi\Desktop\Painter
 .\scripts\setup.ps1
-uv run painter-loop
-# or keep using a known theme:
 uv run painter-loop "a lighthouse on a rocky coast at sunset"
+# or let the local model propose numbered ideas first:
+uv run painter-loop
+# earlier Commons-only single-painting flow:
+uv run painter-loop "a lighthouse on a rocky coast at sunset" --single-source
 ```
 
 Use `uv run painter-loop --mode text` or

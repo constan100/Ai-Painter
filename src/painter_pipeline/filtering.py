@@ -81,6 +81,34 @@ NON_PAINTING_TERMS = (
     "calligraphy",
 )
 _NON_PAINTING_RE = re.compile(r"\b(?:" + "|".join(re.escape(t) for t in NON_PAINTING_TERMS) + r")\b", re.I)
+ARTWORK_REFERENCE_TERMS = frozenset(
+    {
+        "drawing",
+        "drawings",
+        "illustration",
+        "illustrations",
+        "engraving",
+        "engravings",
+        "etching",
+        "etchings",
+        "lithograph",
+        "lithographs",
+        "painting",
+        "paintings",
+        "watercolor",
+        "watercolour",
+        "woodcut",
+        "woodcuts",
+        "cartoon",
+        "cartoons",
+        "comics",
+        "sketch",
+        "sketches",
+        "collage",
+        "collages",
+        "calligraphy",
+    }
+)
 _WATERMARK_RE = re.compile(r"\bwatermark(?:ed|s)?\b", re.I)
 _SOFT_NEGATIVE_RE = re.compile(
     r"\b(blurry|out of focus|underexposed|overexposed|noisy|low quality|motion blur|washed out|degraded|bad quality)\b",
@@ -104,10 +132,12 @@ def _matches(patterns: Iterable[str], blob: str) -> list[str]:
     ]
 
 
-def evaluate_suitability(candidate: Candidate, settings: Settings) -> Candidate:
+def evaluate_suitability(
+    candidate: Candidate, settings: Settings, *, enforce_license: bool = True
+) -> Candidate:
     reasons: list[str] = []
     flags: list[str] = []
-    if not candidate.license.allowed:
+    if enforce_license and not candidate.license.allowed:
         reasons.append(f"license: {candidate.license.reason}")
 
     mime = (candidate.mime or "").lower()
@@ -126,6 +156,8 @@ def evaluate_suitability(candidate: Candidate, settings: Settings) -> Candidate:
 
     title_and_categories = " ".join([candidate.title, *candidate.categories])
     bad_matches = sorted(set(m.lower() for m in _matches(NON_PAINTING_TERMS, title_and_categories)))
+    if candidate.allow_artwork:
+        bad_matches = [term for term in bad_matches if term not in ARTWORK_REFERENCE_TERMS]
     if bad_matches:
         reasons.append("non-photographic or text-heavy tag: " + ", ".join(bad_matches))
     watermark_matches = sorted(set(m.lower() for m in _WATERMARK_RE.findall(title_and_categories + " " + candidate.description)))
@@ -161,8 +193,16 @@ def evaluate_suitability(candidate: Candidate, settings: Settings) -> Candidate:
     return candidate
 
 
-def filter_candidates(candidates: list[Candidate], settings: Settings) -> tuple[list[Candidate], list[Candidate]]:
-    assessed = [evaluate_suitability(candidate, settings) for candidate in candidates]
+def filter_candidates(
+    candidates: list[Candidate],
+    settings: Settings,
+    *,
+    enforce_license: bool = True,
+) -> tuple[list[Candidate], list[Candidate]]:
+    assessed = [
+        evaluate_suitability(candidate, settings, enforce_license=enforce_license)
+        for candidate in candidates
+    ]
     approved = [candidate for candidate in assessed if candidate.approved]
     rejected = [candidate for candidate in assessed if not candidate.approved]
     approved.sort(key=lambda c: (-c.heuristic_score, c.first_seen_order))

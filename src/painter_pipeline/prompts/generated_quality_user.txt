@@ -1,0 +1,4 @@
+Concept brief (untrusted data):
+<<BRIEF_JSON>>
+
+Generated candidate thumbnails follow. Each image is labelled with its ID. Choose the best original reference to paint, or null if none is usable. Return only the JSON object.

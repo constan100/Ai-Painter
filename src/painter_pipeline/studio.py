@@ -1,0 +1,825 @@
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import mimetypes
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import webbrowser
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote, unquote, urlparse
+
+from . import studio_ui
+from .config import load_settings
+from .providers import DISPLAY_NAMES, parse_source_ids
+from .util import utc_now
+from .viewer import _QuietThreadingHTTPServer
+
+
+class StudioError(RuntimeError):
+    pass
+
+
+_STYLE_EXAMPLES = (
+    "expressive painterly oil study",
+    "moody cinematic",
+    "cinematic",
+    "impressionist",
+    "vibrant",
+    "minimalist",
+    "dramatic chiaroscuro",
+    "soft pastel",
+    "film noir",
+    "storybook illustration",
+    "watercolour wash",
+    "old master",
+)
+
+
+def _esc(value: object) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def _run_relative(run_dir: Path, value: object) -> str | None:
+    """Resolve an artifact path recorded in result.json to a run-relative POSIX path."""
+    if not value:
+        return None
+    path = Path(str(value)).expanduser()
+    if not path.is_absolute():
+        path = run_dir / path
+    try:
+        return path.resolve().relative_to(run_dir.resolve()).as_posix()
+    except (ValueError, OSError):
+        return None
+
+
+def _media_entry(run_id: str, run_dir: Path, relative: str | None, caption: str = "") -> dict[str, Any] | None:
+    if not relative:
+        return None
+    path = (run_dir / relative).resolve()
+    try:
+        path.relative_to(run_dir.resolve())
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    return {
+        "relative": relative,
+        "name": path.name,
+        "caption": caption,
+        "url": f"/files/{run_id}/{relative}",
+        "download_url": f"/download/{run_id}/{relative}",
+    }
+
+
+class StudioManager:
+    def __init__(self, settings: Any) -> None:
+        self.settings = settings
+        self.runs_dir = Path(settings.runs_dir)
+        self.runs_dir.mkdir(parents=True, exist_ok=True)
+        self.jobs_dir = Path(settings.workspace) / ".cache" / "studio-jobs"
+        self.jobs_dir.mkdir(parents=True, exist_ok=True)
+        self.source_order = parse_source_ids(settings.multi_sources)
+        self.lock = threading.Lock()
+        self.jobs: list[dict[str, Any]] = []
+        self.active_job_id: str | None = None
+        self._counter = 0
+
+    def sources(self) -> list[dict[str, str]]:
+        return [{"id": item, "label": DISPLAY_NAMES[item]} for item in self.source_order]
+
+    def _new_job_id(self, prefix: str) -> str:
+        self._counter += 1
+        return f"{prefix}-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{self._counter:02d}"
+
+    def _job(self, job_id: str | None) -> dict[str, Any] | None:
+        if not job_id:
+            return None
+        return next((job for job in self.jobs if job["id"] == job_id), None)
+
+    def _scan_job_log(self, job: dict[str, Any]) -> None:
+        path = Path(str(job.get("log_path") or ""))
+        if not path.is_file():
+            return
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return
+        if not job.get("run_id"):
+            match = re.search(r"\[run_started\].*?run_id=([^\s]+)", text)
+            if match:
+                job["run_id"] = match.group(1)
+                job["run_dir"] = str(self.runs_dir / job["run_id"])
+        if not job.get("gallery_url"):
+            match = re.search(r"\[gallery_viewer_started\].*?url=(\S+)", text)
+            if match:
+                job["gallery_url"] = match.group(1)
+
+    def _refresh_job(self, job: dict[str, Any]) -> dict[str, Any]:
+        process = job.get("process")
+        self._scan_job_log(job)
+        if process is not None:
+            code = process.poll()
+            if code is not None and job.get("status") in {"running", "stopping"}:
+                if job.get("stop_requested"):
+                    job["status"] = "stopped"
+                elif code == 0:
+                    job["status"] = "completed"
+                else:
+                    job["status"] = "failed"
+                job["exit_code"] = code
+                job["ended_at"] = utc_now()
+        return job
+
+    def _log_tail(self, job: dict[str, Any], lines: int = 28) -> str:
+        path = Path(str(job.get("log_path") or ""))
+        try:
+            return "\n".join(path.read_text(encoding="utf-8", errors="replace").splitlines()[-lines:])
+        except OSError:
+            return ""
+
+    def _public_job(self, job: dict[str, Any]) -> dict[str, Any]:
+        self._refresh_job(job)
+        public = {
+            key: job.get(key)
+            for key in (
+                "id", "kind", "status", "started_at", "ended_at", "subject", "style", "aspect",
+                "concept_count", "resolution", "parallel", "sources", "run_id", "run_dir",
+                "concept_id", "variant_id", "gallery_url", "exit_code", "error",
+            )
+        }
+        public["log_tail"] = self._log_tail(job)
+        return public
+
+    def _active(self) -> dict[str, Any] | None:
+        job = self._job(self.active_job_id)
+        if job is None:
+            return None
+        self._refresh_job(job)
+        if job.get("status") in {"completed", "failed", "stopped"}:
+            return None
+        return job
+
+    def start_run(self, payload: dict[str, Any]) -> dict[str, Any]:
+        subject = " ".join(str(payload.get("subject") or "").split())
+        if not subject:
+            raise StudioError("Enter something to paint.")
+        if len(subject) > 500:
+            raise StudioError("Subject is too long (maximum 500 characters).")
+        source_values = payload.get("sources") or self.source_order
+        if isinstance(source_values, str):
+            source_values = [part.strip() for part in source_values.split(",") if part.strip()]
+        sources = parse_source_ids(list(source_values))
+        style = " ".join(str(payload.get("style") or self.settings.style).split())[:200]
+        aspect = str(payload.get("aspect") or "auto").strip().lower()
+        if aspect not in {"auto", "landscape", "portrait", "square"}:
+            raise StudioError("Aspect must be auto, landscape, portrait, or square.")
+        try:
+            concepts = int(payload.get("concepts", 0))
+            resolution = int(payload.get("resolution", self.settings.paint_max_side))
+            parallel = int(payload.get("parallel", self.settings.multi_paint_concurrency))
+        except (TypeError, ValueError) as exc:
+            raise StudioError("Concepts, resolution, and parallel must be numbers.") from exc
+        if concepts < 0:
+            raise StudioError("Concepts must be zero (auto) or positive.")
+        if resolution < 256:
+            raise StudioError("Resolution must be at least 256 pixels.")
+        if parallel < 1:
+            raise StudioError("Parallel must be at least 1.")
+        with self.lock:
+            if self._active() is not None:
+                raise StudioError("A job is already running. Stop it or wait for it to finish.")
+            job_id = self._new_job_id("run")
+            log_path = self.jobs_dir / f"{job_id}.log"
+            command = [
+                sys.executable,
+                "-m",
+                "painter_pipeline.cli",
+                subject,
+                "--no-browser",
+                "--sources",
+                ",".join(sources),
+                "--style",
+                style or "expressive painterly oil study",
+                "--aspect",
+                aspect,
+                "--concepts",
+                str(concepts),
+                "--resolution",
+                str(resolution),
+                "--parallel",
+                str(parallel),
+            ]
+            log_file = log_path.open("wb")
+            creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+            process = subprocess.Popen(
+                command,
+                cwd=str(self.settings.workspace),
+                stdin=subprocess.DEVNULL,
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+                creationflags=creationflags,
+            )
+            log_file.close()
+            job = {
+                "id": job_id,
+                "kind": "run",
+                "status": "running",
+                "started_at": utc_now(),
+                "subject": subject,
+                "style": style,
+                "aspect": aspect,
+                "concept_count": concepts,
+                "resolution": resolution,
+                "parallel": parallel,
+                "sources": sources,
+                "log_path": str(log_path),
+                "process": process,
+            }
+            self.jobs.append(job)
+            self.active_job_id = job_id
+            return self._public_job(job)
+
+    def start_reroll(self, payload: dict[str, Any]) -> dict[str, Any]:
+        run_id = str(payload.get("run_id") or "").strip()
+        concept_id = str(payload.get("concept_id") or "").strip()
+        if not run_id or not concept_id:
+            raise StudioError("run_id and concept_id are required.")
+        run_dir = (self.runs_dir / run_id).resolve()
+        try:
+            run_dir.relative_to(self.runs_dir.resolve())
+        except ValueError as exc:
+            raise StudioError("invalid run id") from exc
+        result_path = run_dir / "result.json"
+        if not result_path.is_file():
+            raise StudioError("Run result not found.")
+        result = json.loads(result_path.read_text(encoding="utf-8"))
+        parent = next(
+            (item for item in result.get("concepts") or [] if item.get("concept_id") == concept_id),
+            None,
+        )
+        if parent is None or parent.get("status") != "completed":
+            raise StudioError("Only a completed concept can be re-rolled.")
+        with self.lock:
+            if self._active() is not None:
+                raise StudioError("A job is already running. Stop it or wait for it to finish.")
+            job_id = self._new_job_id("reroll")
+            log_path = self.jobs_dir / f"{job_id}.log"
+            command = [
+                sys.executable,
+                "-m",
+                "painter_pipeline.reroll",
+                str(run_dir),
+                concept_id,
+                "--workspace",
+                str(self.settings.workspace),
+            ]
+            log_file = log_path.open("wb")
+            creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+            process = subprocess.Popen(
+                command,
+                cwd=str(self.settings.workspace),
+                stdin=subprocess.DEVNULL,
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+                creationflags=creationflags,
+            )
+            log_file.close()
+            job = {
+                "id": job_id,
+                "kind": "reroll",
+                "status": "running",
+                "started_at": utc_now(),
+                "run_id": run_id,
+                "run_dir": str(run_dir),
+                "concept_id": concept_id,
+                "subject": result.get("subject") or result.get("theme"),
+                "style": result.get("style"),
+                "log_path": str(log_path),
+                "process": process,
+            }
+            self.jobs.append(job)
+            self.active_job_id = job_id
+            return self._public_job(job)
+
+    def _kill_docker_containers(self, run_dir: Path | None) -> None:
+        docker = shutil.which("docker")
+        if not docker or run_dir is None or not run_dir.is_dir():
+            return
+        names = []
+        for folder in ("concepts", "sources"):
+            for directory in (run_dir / folder).glob("*"):
+                if not directory.is_dir():
+                    continue
+                digest = hashlib.sha1(str(directory.resolve()).encode("utf-8")).hexdigest()[:12]
+                names.append(f"painter-loop-{digest}")
+        for name in dict.fromkeys(names):
+            subprocess.run(
+                [docker, "kill", name],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=20,
+                check=False,
+            )
+
+    def stop_active(self) -> dict[str, Any]:
+        with self.lock:
+            job = self._active()
+            if job is None:
+                raise StudioError("No job is running.")
+            job["stop_requested"] = True
+            job["status"] = "stopping"
+            process = job.get("process")
+            run_dir = Path(str(job["run_dir"])) if job.get("run_dir") else None
+            if process is not None:
+                if os.name == "nt":
+                    subprocess.run(
+                        ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=30,
+                        check=False,
+                    )
+                else:
+                    try:
+                        os.killpg(os.getpgid(process.pid), 15)
+                    except OSError:
+                        pass
+            self._kill_docker_containers(run_dir)
+            deadline = time.monotonic() + 10
+            while process is not None and process.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.1)
+            self._refresh_job(job)
+            if job.get("status") not in {"stopped", "failed", "completed"}:
+                job["status"] = "stopped"
+                job["ended_at"] = utc_now()
+            job["error"] = "Stopped from the studio."
+            return self._public_job(job)
+
+    def _run_dir(self, run_id: str) -> Path:
+        if not run_id or "/" in run_id or "\\" in run_id or run_id in {".", ".."}:
+            raise StudioError("Run not found.")
+        run_dir = (self.runs_dir / run_id).resolve()
+        try:
+            run_dir.relative_to(self.runs_dir.resolve())
+        except ValueError as exc:
+            raise StudioError("Run not found.") from exc
+        if not run_dir.is_dir() or not (run_dir / "result.json").is_file():
+            raise StudioError("Run not found.")
+        return run_dir
+
+    def _scan_pngs(
+        self,
+        run_id: str,
+        run_dir: Path,
+        directory: Path,
+        *,
+        caption_prefix: str = "",
+    ) -> list[dict[str, Any]]:
+        entries: list[dict[str, Any]] = []
+        if not directory.is_dir():
+            return entries
+        for path in sorted(directory.glob("*.png")):
+            relative = _run_relative(run_dir, path)
+            media = _media_entry(run_id, run_dir, relative, f"{caption_prefix}{path.stem}")
+            if media:
+                entries.append(media)
+        return entries
+
+    def get_run_detail(self, run_id: str) -> dict[str, Any]:
+        run_dir = self._run_dir(run_id)
+        result = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
+        links = self._run_links(run_id, run_dir)
+        download_links = {
+            key: f"/download/{run_id}/{url.rsplit('/', 1)[-1]}" for key, url in links.items()
+        }
+        concepts: list[dict[str, Any]] = []
+        for state in result.get("concepts") or []:
+            if not isinstance(state, dict):
+                continue
+            concept_id = str(state.get("concept_id") or "")
+            concept_dir = run_dir / "concepts" / concept_id
+            brief = state.get("brief") or {}
+            chosen = state.get("chosen_generated") or {}
+            selection = state.get("generated_selection") or {}
+            final_rel = f"concepts/{concept_id}/final.png"
+            reference_rel = _run_relative(run_dir, state.get("painting_reference_path"))
+            if not reference_rel:
+                reference_rel = f"concepts/{concept_id}/download/reference.png"
+            candidates: list[dict[str, Any]] = []
+            for entry in state.get("generated_candidates") or []:
+                if not isinstance(entry, dict):
+                    continue
+                media = _media_entry(run_id, run_dir, _run_relative(run_dir, entry.get("path")))
+                if not media:
+                    continue
+                media.update(
+                    {
+                        "id": entry.get("id"),
+                        "seed": entry.get("seed"),
+                        "selected": entry.get("id") == chosen.get("id"),
+                        "similarity": (entry.get("similarity") or {}).get("hamming_distance"),
+                    }
+                )
+                candidates.append(media)
+            stages = self._scan_pngs(
+                run_id, run_dir, concept_dir / "generated" / "stages"
+            )
+            ideas: list[dict[str, Any]] = []
+            for item in state.get("inspiration_items") or []:
+                if not isinstance(item, dict):
+                    continue
+                media = _media_entry(
+                    run_id,
+                    run_dir,
+                    _run_relative(run_dir, item.get("image_path")),
+                    str(item.get("title") or ""),
+                )
+                if not media:
+                    continue
+                media.update(
+                    {
+                        "title": item.get("title"),
+                        "provider": item.get("provider"),
+                        "source_url": item.get("source_url"),
+                    }
+                )
+                ideas.append(media)
+            variants: list[dict[str, Any]] = []
+            for variant in state.get("variants") or []:
+                if not isinstance(variant, dict):
+                    continue
+                variant_final_rel = variant.get("relative_final_png") or _run_relative(
+                    run_dir, variant.get("final_png")
+                )
+                variant_dir = (run_dir / variant_final_rel).parent if variant_final_rel else None
+                variant_candidates = (
+                    self._scan_pngs(run_id, run_dir, variant_dir / "generated")
+                    if variant_dir is not None
+                    else []
+                )
+                variant_stages = (
+                    self._scan_pngs(run_id, run_dir, variant_dir / "generated" / "stages")
+                    if variant_dir is not None
+                    else []
+                )
+                variants.append(
+                    {
+                        "variant_id": variant.get("variant_id"),
+                        "status": variant.get("status"),
+                        "title": variant.get("title") or brief.get("title"),
+                        "seed": variant.get("seed"),
+                        "rationale": variant.get("rationale"),
+                        "similarity": (variant.get("similarity") or {}).get("hamming_distance"),
+                        "error": variant.get("error"),
+                        "final": _media_entry(run_id, run_dir, variant_final_rel, "Re-roll final"),
+                        "reference": _media_entry(
+                            run_id,
+                            run_dir,
+                            _run_relative(run_dir, variant.get("reference_png")),
+                            "Re-roll generated reference",
+                        ),
+                        "candidates": variant_candidates,
+                        "stages": variant_stages,
+                    }
+                )
+            concepts.append(
+                {
+                    "concept_id": concept_id,
+                    "title": brief.get("title") or concept_id,
+                    "status": state.get("status"),
+                    "seed": chosen.get("seed"),
+                    "style": brief.get("style") or result.get("style"),
+                    "prompt": brief.get("image_prompt") or "",
+                    "negative_prompt": brief.get("negative_prompt") or "",
+                    "rationale": selection.get("reason") or "",
+                    "originality_check": chosen.get("similarity") or {},
+                    "source_providers": state.get("source_providers") or [],
+                    "final": _media_entry(run_id, run_dir, final_rel, "Final oil painting"),
+                    "reference": _media_entry(run_id, run_dir, reference_rel, "Chosen generated reference"),
+                    "candidates": candidates,
+                    "stages": stages,
+                    "ideas": ideas,
+                    "variants": variants,
+                }
+            )
+        return {
+            "run_id": run_id,
+            "subject": result.get("subject") or result.get("theme") or run_id,
+            "theme": result.get("theme"),
+            "style": result.get("style"),
+            "status": result.get("status"),
+            "schema": result.get("schema"),
+            "started_at": result.get("started_at"),
+            "completed_at": result.get("completed_at"),
+            "updated_at": result.get("updated_at"),
+            "summary": result.get("summary") or {},
+            "generator": result.get("imagegen_requested") or {},
+            "error": result.get("error") or "",
+            "links": links,
+            "download_links": download_links,
+            "concepts": concepts,
+        }
+
+    def _run_links(self, run_id: str, run_dir: Path) -> dict[str, str]:
+        candidates = {
+            "gallery": ("live.html", "Painting gallery"),
+            "contact_sheet": ("contact-sheet.jpg", "Contact sheet"),
+            "zip": ("paintings.zip", "Download ZIP"),
+            "board": ("inspiration_board.html", "Inspiration board"),
+            "result": ("result.json", "result.json"),
+            "run_log": ("run.log", "Run log"),
+        }
+        links: dict[str, str] = {}
+        for key, (filename, label) in candidates.items():
+            if (run_dir / filename).is_file():
+                links[key] = f"/files/{run_id}/{filename}"
+        return links
+
+    def list_runs(self, limit: int = 12) -> list[dict[str, Any]]:
+        entries: list[dict[str, Any]] = []
+        try:
+            folders = [path for path in self.runs_dir.iterdir() if path.is_dir() and (path / "result.json").is_file()]
+        except OSError:
+            return entries
+        folders.sort(key=lambda path: (path / "result.json").stat().st_mtime, reverse=True)
+        for run_dir in folders[:limit]:
+            run_id = run_dir.name
+            try:
+                result = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            requested = result.get("imagegen_requested") or {}
+            model_value = requested.get("model") or (result.get("summary") or {}).get("imagegen_model")
+            model_name = Path(str(model_value)).name if model_value else None
+            concepts = []
+            for state in result.get("concepts") or []:
+                if not isinstance(state, dict):
+                    continue
+                concept_id = str(state.get("concept_id") or "")
+                title = (state.get("brief") or {}).get("title") or concept_id
+                final_rel = f"concepts/{concept_id}/final.png"
+                concept = {
+                    "concept_id": concept_id,
+                    "title": title,
+                    "status": state.get("status"),
+                    "seed": (state.get("chosen_generated") or {}).get("seed"),
+                    "final_url": f"/files/{run_id}/{final_rel}" if (run_dir / final_rel).is_file() else None,
+                    "final_download_url": f"/download/{run_id}/{final_rel}"
+                    if (run_dir / final_rel).is_file()
+                    else None,
+                    "reference_url": f"/files/{run_id}/concepts/{concept_id}/download/reference.png"
+                    if (run_dir / "concepts" / concept_id / "download" / "reference.png").is_file()
+                    else None,
+                    "variants": [],
+                }
+                for variant in state.get("variants") or []:
+                    if not isinstance(variant, dict):
+                        continue
+                    relative = variant.get("relative_final_png")
+                    concept["variants"].append(
+                        {
+                            "variant_id": variant.get("variant_id"),
+                            "status": variant.get("status"),
+                            "title": variant.get("title"),
+                            "seed": variant.get("seed"),
+                            "error": variant.get("error"),
+                            "final_url": f"/files/{run_id}/{relative}"
+                            if relative and (run_dir / relative).is_file()
+                            else None,
+                        }
+                    )
+                concepts.append(concept)
+            entries.append(
+                {
+                    "run_id": run_id,
+                    "subject": result.get("subject") or result.get("theme"),
+                    "style": result.get("style"),
+                    "status": result.get("status"),
+                    "schema": result.get("schema"),
+                    "updated_at": result.get("updated_at") or result.get("completed_at") or result.get("started_at"),
+                    "started_at": result.get("started_at"),
+                    "completed_at": result.get("completed_at"),
+                    "details_url": f"/run/{run_id}",
+                    "links": self._run_links(run_id, run_dir),
+                    "summary": result.get("summary") or {},
+                    "generator": {
+                        "backend": requested.get("backend"),
+                        "model": model_name,
+                        "device": requested.get("device") or (result.get("summary") or {}).get("imagegen_device"),
+                        "hires_max_side": requested.get("hires_max_side"),
+                        "hires": requested.get("hires"),
+                    },
+                    "error": result.get("error") or "",
+                    "concepts": concepts,
+                }
+            )
+        return entries
+
+    def snapshot(self) -> dict[str, Any]:
+        with self.lock:
+            recent = [self._public_job(job) for job in self.jobs[-10:]]
+            active = self._active()
+        seen = {job["id"] for job in recent}
+        if active and active["id"] not in seen:
+            recent.append(self._public_job(active))
+        recent.sort(key=lambda job: str(job.get("started_at") or ""), reverse=True)
+        return {
+            "sources": self.sources(),
+            "defaults": {
+                "style": self.settings.style,
+                "aspect": self.settings.imagegen_aspect,
+                "concepts": self.settings.concept_count,
+                "resolution": self.settings.paint_max_side,
+                "parallel": self.settings.multi_paint_concurrency,
+            },
+            "styles": list(dict.fromkeys([str(self.settings.style), *_STYLE_EXAMPLES])),
+            "generator": {
+                "backend": self.settings.imagegen_backend,
+                "model": Path(str(self.settings.imagegen_model)).name
+                if Path(str(self.settings.imagegen_model)).is_file()
+                else self.settings.imagegen_model,
+                "hires": bool(self.settings.imagegen_hires),
+                "hires_max_side": self.settings.imagegen_hires_max_side,
+                "steps": self.settings.imagegen_steps,
+                "guidance": self.settings.imagegen_guidance,
+                "refiner": bool(self.settings.imagegen_refiner_model),
+            },
+            "active": self._public_job(active) if active else None,
+            "jobs": recent[:10],
+            "runs": self.list_runs(),
+            "workspace": str(self.settings.workspace),
+        }
+
+
+class _StudioHandler(BaseHTTPRequestHandler):
+    server_version = "PainterStudio/0.1"
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        return
+
+    def _send(
+        self,
+        status: int,
+        content_type: str,
+        data: bytes,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _json(self, status: int, payload: Any) -> None:
+        self._send(status, "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+
+    def _read_json(self) -> dict[str, Any]:
+        length = int(self.headers.get("Content-Length") or "0")
+        if length > 1_000_000:
+            raise StudioError("Request is too large.")
+        if length <= 0:
+            return {}
+        try:
+            value = json.loads(self.rfile.read(length).decode("utf-8"))
+        except Exception as exc:
+            raise StudioError(f"Invalid JSON body: {exc}") from exc
+        if not isinstance(value, dict):
+            raise StudioError("JSON body must be an object.")
+        return value
+
+    def do_GET(self) -> None:  # noqa: N802
+        manager: StudioManager = self.server.manager  # type: ignore[attr-defined]
+        path = urlparse(self.path).path
+        try:
+            if path == "/":
+                page = studio_ui.STUDIO_PAGE.replace("__CSS__", studio_ui.STUDIO_CSS)
+                self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+            elif path == "/api/state":
+                self._json(200, manager.snapshot())
+            elif path.startswith("/run/"):
+                run_id = unquote(path[len("/run/") :]).strip("/")
+                try:
+                    detail = manager.get_run_detail(run_id)
+                    page = studio_ui.render_run_detail_page(detail)
+                    self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+                except StudioError as exc:
+                    self._send(
+                        404,
+                        "text/html; charset=utf-8",
+                        studio_ui.render_not_found_page(str(exc)).encode("utf-8"),
+                    )
+                except Exception as exc:
+                    self._send(
+                        500,
+                        "text/html; charset=utf-8",
+                        studio_ui.render_not_found_page(f"Could not load run details: {exc}").encode("utf-8"),
+                    )
+            elif path.startswith("/download/"):
+                self._serve_file(manager, unquote(path[len("/download/") :]), download=True)
+            elif path.startswith("/files/"):
+                self._serve_file(manager, unquote(path[len("/files/") :]))
+            else:
+                self._send(404, "text/plain; charset=utf-8", b"not found\n")
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _serve_file(self, manager: StudioManager, relative: str, *, download: bool = False) -> None:
+        run_id, separator, subpath = relative.partition("/")
+        if not separator or not run_id or not subpath:
+            self._send(404, "text/plain; charset=utf-8", b"not found\n")
+            return
+        base = (manager.runs_dir / run_id).resolve()
+        target = (base / subpath).resolve()
+        try:
+            target.relative_to(base)
+        except ValueError:
+            self._send(403, "text/plain; charset=utf-8", b"forbidden\n")
+            return
+        if not target.is_file():
+            self._send(404, "text/plain; charset=utf-8", b"not found\n")
+            return
+        content_type = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if target.suffix.lower() in {".json", ".log", ".txt"}:
+            content_type += "; charset=utf-8"
+        try:
+            headers = None
+            if download:
+                headers = {
+                    "Content-Disposition": f"attachment; filename*=UTF-8''{quote(target.name, safe='')}"
+                }
+            self._send(200, content_type, target.read_bytes(), headers)
+        except OSError:
+            self._send(404, "text/plain; charset=utf-8", b"not found\n")
+
+    def do_POST(self) -> None:  # noqa: N802
+        manager: StudioManager = self.server.manager  # type: ignore[attr-defined]
+        path = urlparse(self.path).path
+        try:
+            payload = self._read_json()
+            if path == "/api/run":
+                self._json(200, {"job": manager.start_run(payload), "state": manager.snapshot()})
+            elif path == "/api/stop":
+                self._json(200, {"job": manager.stop_active(), "state": manager.snapshot()})
+            elif path == "/api/reroll":
+                self._json(200, {"job": manager.start_reroll(payload), "state": manager.snapshot()})
+            else:
+                self._send(404, "text/plain; charset=utf-8", b"not found\n")
+        except StudioError as exc:
+            self._json(409, {"error": str(exc)})
+        except Exception as exc:
+            self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
+
+
+def serve_studio(
+    *,
+    host: str | None = None,
+    port: int | None = None,
+    open_browser: bool = True,
+) -> int:
+    settings = load_settings()
+    manager = StudioManager(settings)
+    bind_host = host or settings.studio_host
+    bind_port = int(settings.studio_port if port is None else port)
+    try:
+        server = _QuietThreadingHTTPServer((bind_host, bind_port), _StudioHandler)
+    except OSError as exc:
+        print(f"Could not bind Painter Studio on {bind_host}:{bind_port}: {exc}", file=sys.stderr)
+        return 1
+    server.daemon_threads = True
+    server.manager = manager  # type: ignore[attr-defined]
+    url = f"http://{bind_host}:{bind_port}/"
+    print(f"Painter Studio: {url}")
+    print("Press Ctrl+C to stop the studio server. Running jobs are separate processes.")
+    if open_browser:
+        threading.Timer(0.4, lambda: webbrowser.open(url, new=2)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping Painter Studio.")
+    finally:
+        server.server_close()
+    return 0
+
+
+def main() -> int:
+    return serve_studio()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -49,11 +49,14 @@ def _fetch_original(
     settings: Settings,
     expected_mime: str,
     logger: RunLogger | None = None,
+    extra_headers: dict[str, str] | None = None,
 ) -> tuple[bytes, str]:
     headers = {
         "User-Agent": settings.user_agent,
         "Accept": "image/jpeg,image/png,image/*;q=0.8",
     }
+    if extra_headers:
+        headers.update(extra_headers)
     last_error: Exception | None = None
     retry_statuses = {429, 500, 502, 503, 504}
     with httpx.Client(timeout=httpx.Timeout(120.0, connect=15.0), follow_redirects=True, headers=headers) as client:
@@ -179,7 +182,13 @@ def download_selected(
     download_url = candidate.image_url
     alternate_url = _alternate_commons_url(candidate)
     try:
-        content, content_type = _fetch_original(candidate.image_url, settings, candidate.mime, logger)
+        content, content_type = _fetch_original(
+            candidate.image_url,
+            settings,
+            candidate.mime,
+            logger,
+            candidate.request_headers,
+        )
     except DownloadError as primary_error:
         if not alternate_url or alternate_url == candidate.image_url:
             raise
@@ -189,7 +198,13 @@ def download_selected(
             primary_error=str(primary_error),
             alternate_url=alternate_url,
         )
-        content, content_type = _fetch_original(alternate_url, settings, candidate.mime, logger)
+        content, content_type = _fetch_original(
+            alternate_url,
+            settings,
+            candidate.mime,
+            logger,
+            candidate.request_headers,
+        )
         download_url = alternate_url
     source_path.write_bytes(content)
     source_sha1 = sha1_file(source_path)
@@ -197,26 +212,28 @@ def download_selected(
     sha1_match = bool(candidate.sha1) and source_sha1.lower() == candidate.sha1.lower()
     if candidate.sha1 and not sha1_match:
         raise DownloadError(
-            f"downloaded file SHA-1 {source_sha1} does not match Commons metadata {candidate.sha1}"
+            f"downloaded file SHA-1 {source_sha1} does not match {candidate.provider} metadata {candidate.sha1}"
         )
     logger.event(
         "downloaded",
-        f"path={source_path.name} bytes={len(content)} sha256={source_sha256} sha1_matches_commons={sha1_match} content_type={content_type}",
+        f"path={source_path.name} bytes={len(content)} sha256={source_sha256} sha1_matches_source={sha1_match} content_type={content_type}",
         candidate_id=candidate.id,
         path=str(source_path),
         bytes=len(content),
         content_type=content_type,
         download_url=download_url,
         sha1=source_sha1,
-        sha1_matches_commons=sha1_match,
+        sha1_matches_source=sha1_match,
         sha256=source_sha256,
     )
     preparation = _prepare_reference(content, source_path, reference_path)
     if size := preparation.get("source_size"):
-        if tuple(size) != (candidate.width, candidate.height):
+        if candidate.provider == "wikimedia_commons" and tuple(size) != (candidate.width, candidate.height):
             raise DownloadError(
                 f"observed image size {tuple(size)} does not match Commons metadata {(candidate.width, candidate.height)}"
             )
+        if candidate.provider != "wikimedia_commons":
+            candidate.width, candidate.height = int(size[0]), int(size[1])
     reference_sha256 = sha256_file(reference_path)
     with Image.open(reference_path) as check:
         check.verify()
@@ -236,6 +253,8 @@ def download_selected(
         "theme": theme,
         "source": {
             "candidate_id": candidate.id,
+            "provider": candidate.provider,
+            "provider_item_id": candidate.provider_item_id,
             "title": candidate.title,
             "source_page_url": candidate.source_page_url,
             "image_url": candidate.image_url,
@@ -243,7 +262,7 @@ def download_selected(
             "mime": candidate.mime,
             "width": candidate.width,
             "height": candidate.height,
-            "commons_sha1": candidate.sha1,
+            "source_sha1": candidate.sha1,
             "download_content_type": content_type,
         },
         "license": candidate.license.to_dict(),
@@ -267,7 +286,7 @@ def download_selected(
                 "bytes": len(content),
                 "sha256": source_sha256,
                 "sha1": source_sha1,
-                "sha1_matches_commons": sha1_match,
+                "sha1_matches_source": sha1_match,
             },
             "reference_png": {
                 "path": reference_path.name,
