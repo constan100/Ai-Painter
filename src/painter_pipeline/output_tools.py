@@ -37,6 +37,7 @@ def build_contact_sheet(
     *,
     subject: str,
     style: str = "",
+    oil_painting: bool = True,
 ) -> Path | None:
     """Create a labeled JPEG overview of completed generated-reference paintings."""
     usable = [
@@ -60,7 +61,7 @@ def build_contact_sheet(
     title_font = _font(30)
     small_font = _font(18)
     draw.text((margin, margin), _short(subject, 90), fill=(236, 242, 247), font=title_font)
-    subtitle = f"Generated painting contact sheet · {count} concept(s)"
+    subtitle = f"{'Painted oil' if oil_painting else 'Generated image'} contact sheet · {count} concept(s)"
     if style:
         subtitle += f" · style: {style}"
     draw.text((margin, margin + 42), _short(subtitle, 140), fill=(167, 182, 194), font=small_font)
@@ -175,13 +176,18 @@ def build_output_bundle(
 ) -> Path:
     """Zip the final paintings, generated refs, briefs, metadata, and optional sheet."""
     topic = str(result.get("subject") or result.get("theme") or "")
+    oil_painting = bool(result.get("oil_painting", True))
     lines = [
         "Painter Loop — inspiration generation output bundle",
         f"Run: {run_dir.name}",
         f"Subject: {topic}",
         f"Style: {result.get('style', '')}",
         "",
-        "Each final painting was made by Hydrogen Brush from an AI-generated reference.",
+        (
+            "Each final painting was made by Hydrogen Brush from an AI-generated reference."
+            if oil_painting
+            else "Each final image is the VLM-selected AI-generated reference. Oil painting was skipped for this run."
+        ),
         "The diffusion worker received written prompts only; source photos were used only for inspiration.",
         "",
         "Concepts:",
@@ -234,4 +240,3 @@ def build_output_bundle(
                 compression = zipfile.ZIP_STORED if path.suffix.lower() in {".png", ".ora", ".jpg", ".jpeg"} else zipfile.ZIP_DEFLATED
                 archive.write(path, arcname, compress_type=compression)
     return destination
-

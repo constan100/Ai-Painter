@@ -436,6 +436,379 @@ def render_studio_page(artworks: list[dict[str, Any]], hero_url: str | None = No
     )
 
 
+STUDIO_V3_CSS = r"""
+.hero { height:742px; }
+.form-row { grid-template-columns:1.55fr .9fr .7fr .75fr !important; }
+.paint-option { display:flex; align-items:center; gap:13px; margin-top:14px; padding-top:13px; border-top:1px solid rgba(227,190,131,.14); }
+.paint-option input { position:absolute; opacity:0; pointer-events:none; }
+.paint-switch { position:relative; width:50px; height:27px; border-radius:30px; border:1px solid rgba(227,190,131,.26); background:#17130f; flex:0 0 auto; cursor:pointer; display:block; }
+.paint-switch::after { content:""; position:absolute; top:3px; left:3px; width:19px; height:19px; border-radius:50%; background:#897b66; transition:left .16s, background .16s; }
+.paint-option input:checked + .paint-switch { background:linear-gradient(105deg,#c69a5c,#f0d09a); border-color:#e5c187; box-shadow:0 0 18px rgba(239,187,108,.21); }
+.paint-option input:checked + .paint-switch::after { left:24px; background:#2b1c0b; }
+.paint-copy { flex:1; min-width:0; } .paint-copy label { display:block; color:#ead8bd; font-size:13px; font-weight:600; cursor:pointer; }
+.paint-copy label span { color:#9f8f78; font-size:10px; letter-spacing:.12em; text-transform:uppercase; margin-left:8px; font-weight:500; }
+.paint-copy p { margin:3px 0 0; color:#9a8b73; font-size:11px; line-height:1.45; }
+.paint-option.on .paint-copy p { color:#c8b18b; }
+.together { margin-top:11px; padding-top:10px; display:flex; align-items:center; gap:8px; color:#a9987f; font-size:11px; border-top:1px solid rgba(227,190,131,.10); }
+.together b { color:#d8c09a; font-weight:550; } .together .spark { color:var(--gold2); }
+.mp-shell { padding:16px 42px 24px; }
+.mp-card { position:relative; overflow:hidden; border:1px solid var(--line); background:radial-gradient(ellipse 650px 330px at 50% 45%,rgba(95,77,135,.16),transparent 68%),linear-gradient(180deg,#0b0d14 0%,#090a0d 58%,#080807 100%); padding:17px 22px 16px; box-shadow:0 20px 55px rgba(0,0,0,.25); }
+.mp-card::before { content:""; position:absolute; inset:0; opacity:.28; pointer-events:none; background-image:radial-gradient(circle at 8% 18%,rgba(255,217,150,.7) 0 .7px,transparent 1.5px),radial-gradient(circle at 24% 71%,rgba(255,225,178,.55) 0 .7px,transparent 1.5px),radial-gradient(circle at 42% 12%,rgba(255,225,178,.65) 0 .7px,transparent 1.5px),radial-gradient(circle at 65% 22%,rgba(255,225,178,.55) 0 .7px,transparent 1.5px),radial-gradient(circle at 84% 37%,rgba(255,217,150,.7) 0 .7px,transparent 1.5px),radial-gradient(circle at 92% 61%,rgba(255,225,178,.55) 0 .7px,transparent 1.5px); background-size:360px 270px; }
+.mp-topline { position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:15px; margin-bottom:7px; }
+.mp-kicker { color:#91836c; font-size:10px; letter-spacing:.2em; text-transform:uppercase; }
+.mp-note { color:#c7b18c; font-size:11px; display:flex; align-items:center; gap:7px; } .mp-note .dot { width:5px; height:5px; border-radius:50%; background:#e7b76c; box-shadow:0 0 8px #e7b76c; } .mp-note .dots { color:#e6c68e; letter-spacing:1px; font-size:14px; }
+.mp-copy { position:relative; z-index:2; text-align:center; }
+.mp-copy h1 { font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:47px; line-height:1; letter-spacing:-.035em; margin:0 0 8px; background:linear-gradient(100deg,#fff0d5 0,#f0cc92 42%,#f4dfb8 68%,#c8bcea 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.mp-copy p { margin:0; color:#a7a1a1; font-size:13px; letter-spacing:.02em; }
+.mp-ribbon { position:relative; z-index:1; width:min(1120px,100%); height:162px; margin:2px auto -4px; }
+.mp-ribbon canvas { width:100%; height:100%; display:block; }
+.mp-steps { position:relative; z-index:2; width:min(1000px,100%); margin:0 auto; }
+.mp-track { position:absolute; left:63px; right:63px; top:27px; height:1px; background:rgba(199,182,160,.20); }
+.mp-track .fill { position:absolute; left:0; top:0; height:2px; margin-top:-.5px; background:linear-gradient(90deg,rgba(220,183,119,.55),#ffdc98); box-shadow:0 0 10px rgba(239,190,111,.45); background-size:200% 100%; transition:width .35s ease; }
+.mp-track .fill::after { content:""; position:absolute; right:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:#ffe2a7; box-shadow:0 0 12px #eebc73; }
+.mp-steps-row { position:relative; display:flex; justify-content:space-between; align-items:flex-start; }
+.mp-step { position:relative; z-index:1; width:126px; display:flex; flex-direction:column; align-items:center; text-align:center; }
+.mp-icon { position:relative; width:54px; height:54px; border-radius:50%; display:grid; place-items:center; background:radial-gradient(circle at 50% 30%,#202830,#0b1018 72%); border:1px solid rgba(168,175,196,.29); box-shadow:0 0 0 1px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.25); color:#8794ad; }
+.mp-icon svg { width:22px; height:22px; display:block; stroke:currentColor; fill:none; stroke-width:1.35; stroke-linecap:round; stroke-linejoin:round; }
+.mp-step.done .mp-icon { color:#d5ae74; border-color:rgba(216,174,112,.52); background:radial-gradient(circle at 50% 30%,#27231f,#0e0c0a 72%); }
+.mp-step.current .mp-icon { width:62px; height:62px; margin:-4px 0 -4px; color:#fff4d6; border-color:#ffda96; background:radial-gradient(circle at 50% 36%,#77542f 0,#2a1d12 48%,#100b08 100%); box-shadow:0 0 0 4px rgba(255,216,150,.08),0 0 30px rgba(237,170,86,.43),inset 0 0 20px rgba(255,208,130,.16); }
+.mp-step.current .mp-icon::after { content:""; position:absolute; inset:5px; border-radius:50%; background:radial-gradient(circle at 50% 36%,rgba(255,205,125,.27),transparent 69%); pointer-events:none; }
+.mp-halo { position:absolute; inset:-15px; border-radius:50%; border:1px solid rgba(255,204,125,.5); pointer-events:none; box-shadow:0 0 22px rgba(255,193,101,.20); }
+.mp-step-name { margin-top:10px; min-height:26px; line-height:1.3; color:#747987; font-size:11px; letter-spacing:.035em; }
+.mp-step.done .mp-step-name { color:#bba47f; } .mp-step.current .mp-step-name { color:#ffe2a4; font-weight:650; }
+.mp-status { position:relative; z-index:2; width:min(740px,100%); min-height:98px; margin:19px auto 0; display:flex; align-items:center; gap:16px; padding:10px 17px; border:1px solid rgba(227,190,131,.25); border-radius:15px; background:linear-gradient(110deg,rgba(20,18,22,.86),rgba(15,13,13,.76)); box-shadow:0 16px 40px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035); }
+.mp-thumb { width:128px; height:76px; flex:0 0 128px; border-radius:11px; overflow:hidden; border:1px solid rgba(232,196,140,.25); background:#15110d; }
+.mp-thumb img { width:100%; height:100%; object-fit:cover; display:block; filter:saturate(.9); }
+.mp-copy2 { flex:1; min-width:0; } .mp-copy2 h2 { margin:0 0 4px; color:#f1e4d4; font-size:17px; font-weight:600; letter-spacing:-.015em; }
+.mp-copy2 p { margin:0; color:#9895a0; font-size:12px; }
+.mp-dots { display:flex; gap:4px; align-items:center; padding-right:2px; } .mp-dots i { display:block; width:5px; height:5px; border-radius:50%; background:#e7b873; animation:mpDots 1.8s ease-in-out infinite; }
+.mp-dots i:nth-child(2) { animation-delay:.2s; } .mp-dots i:nth-child(3) { animation-delay:.4s; } .mp-dots i:nth-child(4) { animation-delay:.6s; }
+@keyframes mpDots { 0%,100% { opacity:.23; } 50% { opacity:.95; } }
+.live-toolbar { display:flex; align-items:flex-end; justify-content:space-between; gap:22px; padding:20px 0 0; }
+.live-toolbar .eyebrow { margin-bottom:6px; } .live-toolbar h2 { font-family:Georgia,serif; font-weight:400; font-size:31px; line-height:1.08; letter-spacing:-.03em; margin:0 0 5px; } .live-toolbar h2 em { color:var(--gold2); font-weight:400; }
+.live-toolbar .sub { margin:0; color:#a99a83; font-size:12px; } .live-toolbar .sub b { color:#d2bea0; font-weight:550; }
+.live-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; padding-bottom:2px; }
+.live-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 17px; margin-top:14px; }
+.live-grid.single { grid-template-columns:1fr; }
+.live-card { border:1px solid var(--line); background:rgba(15,13,10,.86); box-shadow:0 16px 45px rgba(0,0,0,.21); display:flex; flex-direction:column; min-width:0; }
+.live-card .card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:13px; padding:12px 14px 8px; }
+.live-card .concept-no { color:var(--gold); font-size:9px; letter-spacing:.17em; text-transform:uppercase; margin-bottom:4px; }
+.live-card h3 { margin:0; font-family:Georgia,serif; font-weight:400; font-size:23px; line-height:1.1; letter-spacing:-.02em; }
+.live-card .card-meta { color:#a3937c; font-size:11px; margin-top:4px; }
+.live-card .canvas { position:relative; height:246px; margin:0 10px; overflow:hidden; border:1px solid rgba(227,190,131,.22); background:#0f0d0b; }
+.live-grid.single .live-card .canvas { height:430px; }
+.live-card .canvas img { width:100%; height:100%; object-fit:cover; display:block; filter:saturate(.92); }
+.live-card .canvas::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,rgba(6,5,4,.88),transparent 40%); pointer-events:none; }
+.live-card .friendly { position:absolute; z-index:2; left:14px; bottom:12px; color:#f0dfc5; font-family:Georgia,serif; font-size:22px; font-style:italic; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+.live-card .pct { position:absolute; z-index:2; right:13px; bottom:11px; font-family:Georgia,serif; font-size:30px; color:var(--gold2); line-height:1; }
+.live-card .progress { height:3px; margin:11px 10px 0; background:rgba(220,190,140,.16); } .live-card .progress span { display:block; height:100%; background:linear-gradient(90deg,#b98d53,var(--gold2)); transition:width .4s ease; }
+.live-card .card-foot { display:flex; justify-content:space-between; align-items:center; padding:8px 14px 11px; gap:12px; color:#a3937c; font-size:10px; }
+.live-card .card-foot a { color:var(--gold2); text-transform:uppercase; letter-spacing:.09em; font-size:9px; }
+.live-pill.green { color:#a7efd9; border-color:rgba(125,230,207,.33); }
+.active-foot { display:flex; justify-content:space-between; align-items:center; margin-top:13px; border-top:1px solid rgba(227,190,131,.13); padding-top:11px; color:#8f8069; font-size:10px; letter-spacing:.09em; text-transform:uppercase; } .active-foot a { color:var(--gold2); } .active-foot b { color:#c5b397; font-weight:550; }
+@media (prefers-reduced-motion: reduce) { .mp-dots i { animation:none; opacity:.55; } }
+@media (max-width:900px) { .mp-shell { padding:14px 18px 20px; } .mp-copy h1 { font-size:36px; } .mp-step { width:20%; } .mp-step-name { font-size:9px; } .live-toolbar { align-items:flex-start; flex-direction:column; } .live-grid { grid-template-columns:1fr; } .mp-status { gap:10px; } .mp-thumb { width:92px; height:60px; flex-basis:92px; } }
+"""
+
+
+STUDIO_CSS = STUDIO_CSS + STUDIO_V3_CSS
+
+
+STUDIO_PAGE_TEMPLATE_V3 = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nocturne · Painter Studio</title><link rel="icon" type="image/svg+xml" href="/assets/nocturne-favicon.svg"><link rel="icon" type="image/png" href="/assets/nocturne-favicon.png"><style>__STUDIO_CSS__</style></head>
+<body><div class="page">
+  <section class="hero" id="studioHero">
+    __HERO_IMG__
+    <header class="top"><a class="brand" href="/"><img class="brand-logo" src="/assets/nocturne-logo.svg" alt="Nocturne logo"><span class="brand-name">NOCTURNE</span><span class="brand-sub">Painter Studio</span></a><nav><a class="active" href="/">Studio</a><a href="/gallery">Gallery</a><span class="nav-engine engine-line">LOCAL ENGINE</span></nav></header>
+    <div class="hero-content">
+      <div class="eyebrow">A studio for slow looking</div>
+      <h1>Quiet harbors.<br><em>Uncommon light.</em></h1>
+      <p class="lead">Describe a place, a mood, a moment. Nocturne gathers the references, writes the scene anew, and paints it in oil.</p>
+      <div class="compose">
+        <textarea class="subject" id="subject" placeholder="a quiet harbor with sailboats at blue hour"></textarea>
+        <div class="form-row">
+          <div class="field"><label for="style">Visual style</label><select id="style"></select></div>
+          <div class="field"><label for="aspect">Aspect</label><select id="aspect"><option value="auto">Auto</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option></select></div>
+          <div class="field"><label for="concepts">Concepts</label><input id="concepts" type="number" min="0" value="0"></div>
+          <div class="field"><label for="resolution">Canvas</label><input id="resolution" type="number" min="256" step="32" value="1600"></div>
+        </div>
+        <div class="source-row" id="sourceChecks"></div>
+        <div class="paint-option" id="paintOption">
+          <input type="checkbox" id="oilPainting">
+          <label class="paint-switch" for="oilPainting" aria-label="Oil painting"></label>
+          <div class="paint-copy"><label for="oilPainting">Oil painting <span>optional</span></label><p id="oilHint">Off — your chosen generated image becomes the final artwork.</p></div>
+        </div>
+        <div class="together"><span class="spark">✦</span><span id="togetherText"><b>All concepts paint together.</b> Parallel workers follow your concept count.</span></div>
+        <div class="actions"><button id="startBtn" class="btn gold" type="button">Begin painting →</button><span class="note">Local only · your eyes only</span></div>
+        <div class="form-error" id="formError" role="alert"></div>
+      </div>
+    </div>
+    <aside class="now-playing" id="activeBox">
+      <div class="now-idle"><div class="now-orb">✦</div><div><div class="now-label">● The studio is quiet</div><h3>A fresh canvas awaits.</h3><p>Your next painting begins with a subject.</p><a href="/gallery">Browse the archive →</a></div></div>
+    </aside>
+  </section>
+  <section class="atelier" id="liveAtelier" hidden>
+    <header class="top"><a class="brand" href="/"><img class="brand-logo" src="/assets/nocturne-logo.svg" alt="Nocturne logo"><span class="brand-name">NOCTURNE</span><span class="brand-sub">Painter Studio</span></a><nav><a class="active" href="/">Studio</a><a href="/gallery">Gallery</a><span class="nav-engine engine-line">LOCAL ENGINE</span></nav></header>
+    <div class="mp-shell">
+      <section class="mp-card" id="masterpieceCard">
+        <div class="mp-topline"><div class="mp-kicker">A Nocturne work in progress</div><div class="mp-note"><span class="dot"></span><span id="mpNote">Composing the scene</span><span class="dots">•••</span></div></div>
+        <div class="mp-copy"><h1 id="mpTitle">Creating your masterpiece</h1><p id="mpSub">A blend of inspiration, analysis and artistic imagination.</p></div>
+        <div class="mp-ribbon"><canvas id="mpRibbon" width="1120" height="162"></canvas></div>
+        <div class="mp-steps" id="mpSteps"></div>
+        <div class="mp-status"><div class="mp-thumb"><img id="mpThumb" class="live-frame-img" alt="Current scene"></div><div class="mp-copy2"><h2 id="mpStatusTitle">Finding the perfect atmosphere…</h2><p id="mpStatusHint">This may take a moment.</p></div><div class="mp-dots"><i></i><i></i><i></i><i></i></div></div>
+      </section>
+      <div class="live-toolbar">
+        <div><div class="eyebrow" id="liveEyebrow">Live atelier</div><h2 id="liveHeadline">Four canvases, <em>all in motion.</em></h2><p class="sub" id="liveSub"></p></div>
+        <div class="live-actions"><span id="livePills"></span><a class="btn gold" id="liveGallery" href="#" target="_blank" rel="noopener">Open live gallery ↗</a><button class="btn danger" id="stopJob" type="button">■ Stop job</button></div>
+      </div>
+      <div id="liveCards" class="live-grid"></div>
+      <div class="active-foot"><span id="activeFootText">One shared studio run · <b>all concepts are painted together</b> · no technical details in the live view</span><a href="/gallery">View the archive →</a></div>
+    </div>
+  </section>
+  <section class="archive">
+    <div class="archive-head"><h2>The archive</h2><div class="side">Recent works <a href="/gallery">View all works →</a></div></div>
+    <div class="works">__ARCHIVE_CARDS__</div>
+    <div class="footer"><span>NOCTURNE · PAINTER STUDIO</span><span>LOCAL-ONLY ART PRACTICE</span></div>
+  </section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const sourceChecks = $('sourceChecks'), styleSelect = $('style'), aspect = $('aspect');
+const conceptsInput = $('concepts'), resolution = $('resolution'), subject = $('subject');
+const startBtn = $('startBtn'), formError = $('formError'), activeBox = $('activeBox');
+const oilPainting = $('oilPainting'), paintOption = $('paintOption'), oilHint = $('oilHint');
+const studioHero = $('studioHero'), liveAtelier = $('liveAtelier');
+let activeJob = null, activeConcepts = {}, activeKey = '', stepsKey = '', thumbConceptId = '';
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function statusLabel(s) { const m = {running:'Running',stopping:'Stopping',completed:'Completed',failed:'Failed',stopped:'Stopped'}; return m[s] || (s ? String(s).replace(/_/g,' ') : 'ready'); }
+function conceptLabel(s) { const m = {painting:'Painting the piece',completed:'Ready to view',ready:'Using the generated reference',generating:'Creating references',preparing:'Thinking about the scene'}; return m[s] || statusLabel(s); }
+function conceptDetail(c) {
+  if (!c) return 'Thinking about the scene';
+  if (c.status === 'completed') return 'Ready to view';
+  if (c.status === 'painting') { const p = c.progress_pct == null ? 0 : Number(c.progress_pct); if (p < 20) return 'Laying in the first strokes'; if (p < 45) return 'Building the scene'; if (p < 75) return 'Adding detail'; return 'Finishing touches'; }
+  if (c.status === 'ready') return 'Using the generated reference';
+  if (c.status === 'generating') return 'Picturing possibilities';
+  return 'Thinking about the scene';
+}
+function fillForm(state) {
+  if (sourceChecks.children.length === 0) {
+    state.sources.forEach(src => {
+      const label = document.createElement('label'); label.className = 'source-chip on';
+      const box = document.createElement('input'); box.type = 'checkbox'; box.value = src.id; box.checked = true;
+      const text = document.createElement('span'); text.textContent = src.label;
+      box.addEventListener('change', () => label.classList.toggle('on', box.checked));
+      label.appendChild(box); label.appendChild(text); sourceChecks.appendChild(label);
+    });
+    const styles = state.styles && state.styles.length ? state.styles : ['expressive painterly oil study'];
+    styles.forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = value.replace(/\b\w/g, c => c.toUpperCase()); styleSelect.appendChild(option); });
+    if (state.defaults) {
+      styleSelect.value = state.defaults.style || styles[0];
+      if (!styleSelect.value) { const option = document.createElement('option'); option.value = state.defaults.style || styles[0]; option.textContent = state.defaults.style || styles[0]; styleSelect.appendChild(option); styleSelect.value = option.value; }
+      aspect.value = state.defaults.aspect || 'auto'; conceptsInput.value = Number(state.defaults.concepts || 0);
+      resolution.value = Number(state.defaults.resolution || 1600);
+      oilPainting.checked = Boolean(state.defaults.oil_painting);
+    }
+  }
+  updateOilCopy();
+}
+function updateOilCopy() {
+  paintOption.classList.toggle('on', oilPainting.checked);
+  oilHint.textContent = oilPainting.checked ? 'On — Hydrogen Brush will paint the chosen references in oil.' : 'Off — your chosen generated image becomes the final artwork.';
+  const count = Math.max(0, parseInt(conceptsInput.value, 10) || 0);
+  const target = $('togetherText');
+  if (!target) return;
+  if (oilPainting.checked) {
+    const word = count === 1 ? '1 concept paints' : ((count === 0 ? 'All' : count) + ' concepts paint');
+    target.innerHTML = '<b>' + esc(word) + ' together.</b> Parallel workers follow your concept count.';
+  } else {
+    const word = count === 1 ? '1 concept is created' : ((count === 0 ? 'All concepts are created' : count + ' concepts are created'));
+    target.innerHTML = '<b>' + esc(word) + ' together.</b> Generated images are the final artwork.';
+  }
+}
+async function postJson(url, body) {
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {})});
+  let data = null; try { data = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error((data && data.error) || ('HTTP ' + r.status));
+  return data;
+}
+function deriveStage(job) {
+  const log = job.log_tail || ''; if (!log) return 0;
+  if (/\[run_(completed|failed)\]|\[reroll_(completed|failed)\]/.test(log)) return 4;
+  let stage = job.kind === 'reroll' ? 2 : 0;
+  const checks = [['[board_ready]',1],['[concept_brief_started]',1],['[concept_brief_created]',2],['[imagegen_batch_requested]',2],['[imagegen_worker_started]',2],['[generated_reference_ready]',3],['[paint_started]',3],['[paint_job_started]',3],['[parallel_paint_started]',3]];
+  checks.forEach(([needle, value]) => { if (log.includes(needle)) stage = Math.max(stage, value); });
+  return stage;
+}
+function elapsed(job) {
+  const start = Date.parse(job.started_at || ''); if (Number.isNaN(start)) return '';
+  const end = job.ended_at ? Date.parse(job.ended_at) : Date.now(); const s = Math.max(0, Math.floor((end - start) / 1000));
+  return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+const MP_ICONS = [
+  '<svg viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="5.4"/><path d="M14.5 14.5l4.5 4.5"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M2.8 12s3.4-5.7 9.2-5.7S21.2 12 21.2 12s-3.4 5.7-9.2 5.7S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 3.3a8.7 8.7 0 1 0 0 17.4c1.45 0 2.2-.8 2.2-1.8 0-1.18-.9-1.65-.9-2.55 0-.92.72-1.47 1.82-1.47h1.34c2.54 0 4.3-1.22 4.3-3.65C20.76 6.04 16.75 3.3 12 3.3Z"/><circle cx="7.5" cy="10.3" r=".8" fill="currentColor" stroke="none"/><circle cx="10.1" cy="6.8" r=".8" fill="currentColor" stroke="none"/><circle cx="14.4" cy="6.8" r=".8" fill="currentColor" stroke="none"/><circle cx="16.3" cy="10.3" r=".8" fill="currentColor" stroke="none"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M14.2 4.1l5.7 5.7-8.8 8.8-5.7-5.7 8.8-8.8Z"/><path d="M5.4 12.9L3.6 20.4l7.5-1.8"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 3.3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3.3Z"/></svg>'
+];
+function stepsFor(job) { return job.oil_painting ? ['Explore Ideas','Analyze Visuals','Compose Scene','Paint Details','Finalize'] : ['Explore Ideas','Analyze Visuals','Compose Scene','Finalize']; }
+function iconsFor(job) { return job.oil_painting ? MP_ICONS : [MP_ICONS[0], MP_ICONS[1], MP_ICONS[2], MP_ICONS[4]]; }
+function activeStepIndex(job, stage) {
+  if (job.oil_painting) return Math.min(stage, 4);
+  return stage >= 4 ? 3 : Math.min(stage, 2);
+}
+function buildSteps(activeIndex, labels, icons) {
+  const nodes = labels.map((label, i) => {
+    const cls = i < activeIndex ? 'done' : (i === activeIndex ? 'current' : '');
+    return '<div class="mp-step ' + cls + '"><div class="mp-icon">' + (i === activeIndex ? '<span class="mp-halo" id="mpHalo"></span>' : '') + icons[i] + '</div><div class="mp-step-name">' + esc(label) + '</div></div>';
+  }).join('');
+  const width = labels.length > 1 ? (activeIndex / (labels.length - 1) * 100) : 0;
+  return '<div class="mp-track"><div class="fill" id="mpTrackFill" style="width:' + width + '%"></div></div><div class="mp-steps-row">' + nodes + '</div>';
+}
+function shellKey(job, list) { return [job.id, job.oil_painting ? 'oil' : 'image', list.map(c => c.concept_id).join(',')].join('|'); }
+function renderActiveShell(job, list) {
+  const count = list.length; const oil = Boolean(job.oil_painting);
+  $('mpTitle').textContent = oil ? 'Creating your masterpiece' : 'Creating your image';
+  $('mpSub').textContent = oil ? 'A blend of inspiration, analysis and artistic imagination.' : 'A blend of inspiration and artistic imagination — no oil painting needed.';
+  $('liveEyebrow').textContent = 'Live atelier · ' + (count || 1) + ' concept' + (count === 1 ? '' : 's') + (oil ? ' · all painting together' : ' · generated images');
+  const words = ['Zero','One','Two','Three','Four','Five']; const word = words[count] || String(count);
+  $('liveHeadline').innerHTML = count <= 1 ? 'One canvas, <em>coming to life.</em>' : word + ' canvases, <em>all in motion.</em>';
+  $('liveSub').innerHTML = '<b>' + esc(job.subject || 'Untitled painting') + '</b>' + (job.style ? ' · ' + esc(job.style) : '') + ' · one shared board, distinct interpretations';
+  $('activeFootText').innerHTML = oil
+    ? 'One shared studio run · <b>all concepts are painted together</b> · no technical details in the live view'
+    : 'One shared studio run · <b>generated images are the final artwork</b> · no oil painting and no technical details';
+  $('liveCards').className = 'live-grid' + (count <= 1 ? ' single' : '');
+  $('liveCards').innerHTML = list.map((c, i) => {
+    const preview = c.preview_url ? 'src="' + esc(c.preview_url) + '" data-preview="' + esc(c.preview_url) + '"' : '';
+    return '<article class="live-card" data-concept-id="' + esc(c.concept_id) + '"><div class="card-head"><div><div class="concept-no">Concept ' + String(i + 1).padStart(2, '0') + ' · ' + esc(c.concept_id) + '</div><h3>' + esc(c.title || 'Untitled painting') + '</h3><div class="card-meta">' + esc([job.style || '', job.resolution ? job.resolution + ' × ' + Math.round(job.resolution * .760) + ' px' : ''].filter(Boolean).join(' · ')) + '</div></div><span class="live-pill card-status">● Preparing</span></div><div class="canvas"><img class="live-frame-img" data-concept-id="' + esc(c.concept_id) + '" ' + preview + ' alt="Live painting — ' + esc(c.title || '') + '"><span class="friendly">Preparing</span><span class="pct">—</span></div><div class="progress"><span></span></div><div class="card-foot"><span class="foot-note">Preparing</span><a href="/run/' + encodeURIComponent(job.run_id || '') + '#' + encodeURIComponent(c.concept_id) + '">Open concept detail ↗</a></div></article>';
+  }).join('');
+  $('liveGallery').style.display = job.gallery_url ? '' : 'none';
+  $('stopJob').onclick = stopJob;
+  $('mpThumb').removeAttribute('src'); $('mpThumb').removeAttribute('data-concept-id'); thumbConceptId = '';
+  stepsKey = '';
+}
+function updateActive(job) {
+  activeJob = job || null; activeConcepts = {};
+  if (!job) { startBtn.disabled = false; studioHero.hidden = false; liveAtelier.hidden = true; activeKey = ''; stepsKey = ''; activeBox.className = 'now-playing'; return; }
+  startBtn.disabled = true; studioHero.hidden = true; liveAtelier.hidden = false;
+  const list = job.live_concepts || []; list.forEach(c => { activeConcepts[c.concept_id] = c; });
+  const key = shellKey(job, list); if (key !== activeKey) { activeKey = key; renderActiveShell(job, list); }
+  const stage = deriveStage(job); const activeIndex = activeStepIndex(job, stage); const labels = stepsFor(job);
+  const sk = job.id + '|' + labels.length + '|' + activeIndex;
+  if (sk !== stepsKey) { stepsKey = sk; $('mpSteps').innerHTML = buildSteps(activeIndex, labels, iconsFor(job)); }
+  const stageLabels = job.oil_painting ? ['Explore Ideas','Analyze Visuals','Compose Scene','Paint Details','Finalize'] : ['Explore Ideas','Analyze Visuals','Compose Scene','Finalize'];
+  const stepName = stageLabels[Math.min(activeIndex, stageLabels.length - 1)] || stageLabels[0];
+  $('mpNote').textContent = stepName;
+  const selected = list.find(c => c.status === 'painting') || list[0] || null;
+  if (selected) {
+    if (thumbConceptId !== selected.concept_id) {
+      thumbConceptId = selected.concept_id; const thumb = $('mpThumb'); thumb.dataset.conceptId = selected.concept_id; const prev = selected.preview_url || job.preview_url || '';
+      if (prev) { thumb.src = prev; thumb.dataset.preview = prev; } else { thumb.removeAttribute('src'); thumb.dataset.preview = ''; }
+    } else {
+      const thumb = $('mpThumb'); const prev = selected.preview_url || job.preview_url || '';
+      if (!selected.has_live_frame && prev && thumb.dataset.preview !== prev) { thumb.dataset.preview = prev; thumb.src = prev; }
+    }
+  }
+  let title = 'Thinking about the scene…', hint = 'This may take a moment.';
+  if (activeIndex === 0) title = 'Looking through your sources…';
+  else if (activeIndex === 1) title = 'Thinking about the scene…';
+  else if (activeIndex === 2) title = job.oil_painting ? 'Picturing possibilities…' : 'Creating your final images…';
+  else if (activeIndex === 3 && job.oil_painting) title = (selected ? conceptDetail(selected) : 'Laying down the oil') + '…';
+  else if (activeIndex >= 3) { title = 'Finishing touches…'; hint = 'Almost ready…'; }
+  else if (selected) title = conceptDetail(selected) + '…';
+  if (job.oil_painting && selected && selected.status === 'painting') title = conceptDetail(selected) + '…';
+  $('mpStatusTitle').textContent = title; $('mpStatusHint').textContent = hint;
+  const painting = list.filter(c => c.status === 'painting').length; const ready = list.filter(c => c.status === 'completed').length; const total = list.length || 1;
+  const pills = [];
+  if (painting) pills.push('<span class="live-pill">● ' + painting + ' painting</span>');
+  if (ready) pills.push('<span class="live-pill green">● ' + ready + ' ready</span>');
+  if (!painting && !ready) pills.push('<span class="live-pill">● ' + total + ' in progress</span>');
+  pills.push('<span class="live-pill">elapsed ' + elapsed(job) + '</span>');
+  $('livePills').innerHTML = pills.join('');
+  const gal = $('liveGallery'); if (gal) { if (job.gallery_url) { gal.href = job.gallery_url; gal.style.display = ''; } else gal.style.display = 'none'; }
+  document.querySelectorAll('.live-card').forEach(card => {
+    const c = activeConcepts[card.dataset.conceptId]; if (!c) return;
+    const pct = c.progress_pct; const pctText = pct != null ? Math.round(pct) + '%' : (c.status === 'completed' ? '✓' : '—');
+    const status = card.querySelector('.card-status'); if (status) { status.textContent = '● ' + conceptLabel(c.status) + (c.status === 'painting' && pct != null ? ' · ' + Math.round(pct) + '%' : ''); status.className = 'live-pill card-status' + (c.status === 'completed' ? ' green' : ''); }
+    const friendly = card.querySelector('.friendly'); if (friendly) friendly.textContent = conceptDetail(c);
+    const pctEl = card.querySelector('.pct'); if (pctEl) pctEl.textContent = pctText;
+    const bar = card.querySelector('.progress span'); if (bar) bar.style.width = (pct != null ? pct : (c.status === 'completed' ? 100 : 3)) + '%';
+    const foot = card.querySelector('.foot-note'); if (foot) foot.textContent = (c.status === 'completed' ? 'Your image is ready' : (c.status === 'painting' ? 'Oil is meeting canvas' : (c.status === 'ready' ? 'Using the generated image' : (c.status === 'generating' ? 'Creating references' : 'Thinking'))));
+    const img = card.querySelector('img.live-frame-img'); const prev = c.preview_url || job.preview_url || '';
+    if (img && !c.has_live_frame && prev && img.dataset.preview !== prev) { img.dataset.preview = prev; img.src = prev; }
+  });
+  const halo = $('mpHalo'), fill = $('mpTrackFill');
+  if (halo && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const t = performance.now() / 1000; const pulse = .5 + .5 * Math.sin(t * 2.25);
+    halo.style.opacity = (.35 + pulse * .35).toFixed(3); halo.style.transform = 'scale(' + (1 + pulse * .09).toFixed(3) + ')';
+    if (fill) { fill.style.backgroundPosition = ((t * 22) % 200) + '% 0'; fill.style.boxShadow = '0 0 ' + (10 + pulse * 16) + 'px rgba(239,190,111,' + (.24 + pulse * .28).toFixed(2) + ')'; }
+  }
+}
+function initRibbon() {
+  const canvas = $('mpRibbon'); if (!canvas) return; const ctx = canvas.getContext('2d'); const W = 1120, H = 162, DPR = 1;
+  canvas.width = W * DPR; canvas.height = H * DPR; ctx.scale(DPR, DPR);
+  function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  const particles = []; for (let i = 0; i < 82; i++) particles.push({u:hash(i+1), off:hash(i+37)*2-1, size:.45+hash(i+53)*1.7, phase:hash(i+71)*Math.PI*2, speed:.5+hash(i+89)*1.65, stream:i%2, spark:hash(i+101)});
+  const dust = []; for (let i = 0; i < 36; i++) dust.push({u:hash(i+201), y:.1+hash(i+223)*.8, size:.4+hash(i+241)*1.2, phase:hash(i+263)*Math.PI*2, speed:.35+hash(i+281)*1.1});
+  function streamY(x, t, stream) { const u=x/W; const common=Math.sin(u*Math.PI*2.65+t*.5)*(stream?15:19)+Math.sin(u*Math.PI*5.4-t*.32+stream*1.3)*4.8; const bend=(stream?-1:1)*((u-.48)*(u-.48)*106-12); return H*.5+common+bend+(stream?-7:7); }
+  function wavePath(stream,t){ctx.beginPath();for(let i=0;i<=230;i++){const x=i/230*W,y=streamY(x,t,stream);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}}
+  function draw(t) {
+    ctx.clearRect(0,0,W,H); ctx.save(); ctx.globalCompositeOperation='lighter';
+    for (const d of dust) { const x=d.u*W+Math.sin(t*.2+d.phase)*10, y=d.y*H+Math.sin(t*.45+d.phase)*3, a=.08+.16*(.5+.5*Math.sin(t*d.speed+d.phase)); ctx.fillStyle=d.u<.55?`rgba(255,214,148,${a})`:`rgba(153,180,255,${a})`; ctx.beginPath(); ctx.arc(x,y,d.size,0,Math.PI*2); ctx.fill(); }
+    for (const stream of [0,1]) { const g=ctx.createLinearGradient(0,0,W,0); if(stream===0){g.addColorStop(0,'rgba(161,117,62,0)');g.addColorStop(.2,'rgba(225,171,99,.35)');g.addColorStop(.46,'rgba(255,209,135,.88)');g.addColorStop(.68,'rgba(205,179,175,.38)');g.addColorStop(1,'rgba(131,158,255,0)');}else{g.addColorStop(0,'rgba(153,165,240,0)');g.addColorStop(.28,'rgba(148,162,235,.34)');g.addColorStop(.55,'rgba(182,185,255,.76)');g.addColorStop(.81,'rgba(165,142,213,.30)');g.addColorStop(1,'rgba(162,160,245,0)');} for(const [width,alpha,blur] of [[20,.035,20],[7,.10,14],[1.2,.87,6]]){ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=g;ctx.lineWidth=width;ctx.shadowColor=stream===0?'#e7aa5f':'#8398ff';ctx.shadowBlur=blur;wavePath(stream,t);ctx.stroke();ctx.restore();} }
+    const ox=W*.49+Math.sin(t*.33)*5, oy=H*.53+Math.cos(t*.41)*3; const orb=ctx.createRadialGradient(ox,oy,0,ox,oy,52); orb.addColorStop(0,'rgba(255,232,178,.4)'); orb.addColorStop(.25,'rgba(255,194,107,.2)'); orb.addColorStop(1,'rgba(255,194,107,0)'); ctx.fillStyle=orb; ctx.beginPath(); ctx.arc(ox,oy,54,0,Math.PI*2); ctx.fill();
+    for(const p of particles){const x=p.u*W+Math.sin(t*.25+p.phase)*14,y=streamY(x,t,p.stream)+p.off*(6+p.spark*13)+Math.sin(t*.7+p.phase)*3,lum=.38+.55*(.5+.5*Math.sin(t*p.speed+p.phase)),gold=p.stream===0;const color=gold?`rgba(255,${Math.round(190+p.spark*40)},${Math.round(110+p.spark*56)},${lum})`:`rgba(${Math.round(136+p.spark*40)},${Math.round(160+p.spark*36)},255,${lum*.82})`;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,p.size,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(0); return; }
+  let start = null; function loop(now) { requestAnimationFrame(loop); if (!activeJob || liveAtelier.hidden) { start = null; return; } if (start === null) start = now; draw((now - start) / 1000); } requestAnimationFrame(loop);
+}
+function refreshLiveFrames() {
+  if (!activeJob || !activeJob.gallery_url) return;
+  const base = String(activeJob.gallery_url).replace(/\/$/, '');
+  document.querySelectorAll('img.live-frame-img').forEach(img => {
+    const c = activeConcepts[img.dataset.conceptId]; if (!c || !c.has_live_frame) return;
+    if (img.dataset.loading === '1') return; img.dataset.loading = '1';
+    const loader = new Image(); loader.onload = () => { img.src = loader.src; img.dataset.loading = '0'; }; loader.onerror = () => { img.dataset.loading = '0'; };
+    loader.src = base + '/frame/' + encodeURIComponent(c.concept_id) + '?t=' + Date.now();
+  });
+}
+async function stopJob() { formError.textContent = ''; try { await postJson('/api/stop', {}); await loadState(); } catch (err) { formError.textContent = err.message; } }
+async function loadState() {
+  try {
+    const r = await fetch('/api/state', {cache:'no-store'}); const state = await r.json(); fillForm(state);
+    if (state.generator) document.querySelectorAll('.engine-line').forEach(el => { el.textContent = (state.generator.backend || 'local') + ' · ' + (state.generator.model || 'generator') + (state.generator.hires ? ' · hi-res ' + state.generator.hires_max_side + ' px' : ''); });
+    updateActive(state.active);
+  } catch (err) { formError.textContent = 'Studio connection failed: ' + err.message; }
+}
+startBtn.addEventListener('click', async () => {
+  formError.textContent = '';
+  const sources = Array.from(sourceChecks.querySelectorAll('input:checked')).map(x => x.value);
+  if (!subject.value.trim()) { formError.textContent = 'Enter something to paint.'; return; }
+  if (!sources.length) { formError.textContent = 'Choose at least one inspiration source.'; return; }
+  if (!styleSelect.value) { formError.textContent = 'Choose a style.'; return; }
+  try { await postJson('/api/run', {subject: subject.value.trim(), sources, style: styleSelect.value, aspect: aspect.value, concepts: conceptsInput.value, resolution: resolution.value, oil_painting: oilPainting.checked}); await loadState(); }
+  catch (err) { formError.textContent = err.message; }
+});
+oilPainting.addEventListener('change', updateOilCopy); conceptsInput.addEventListener('input', updateOilCopy);
+initRibbon(); loadState(); setInterval(loadState, 1200); setInterval(refreshLiveFrames, 450); setInterval(() => { if (activeJob) updateActive(activeJob); }, 120);
+</script></body></html>
+"""
+
+
+def render_studio_page(artworks: list[dict[str, Any]], hero_url: str | None = None) -> str:
+    hero_img = f'<img class="bg" src="{_e(hero_url)}" alt="Latest Nocturne painting">' if hero_url else ""
+    cards = "".join(_studio_archive_card(artwork, i) for i, artwork in enumerate(artworks[:3]))
+    if not cards:
+        cards = '<div class="empty-state" style="grid-column:1/-1">The archive is still empty. Your first painting will appear here.</div>'
+    return (
+        STUDIO_PAGE_TEMPLATE_V3.replace("__STUDIO_CSS__", STUDIO_CSS)
+        .replace("__HERO_IMG__", hero_img)
+        .replace("__ARCHIVE_CARDS__", cards)
+    )
+
+
 def _gallery_card(artwork: dict[str, Any]) -> str:
     title = artwork.get("title") or artwork.get("concept_id") or "Untitled"
     width, height = artwork.get("width"), artwork.get("height")
@@ -512,6 +885,7 @@ def _variant_html(variant: dict[str, Any]) -> str:
 
 def _detail_concept_section(concept: dict[str, Any], detail: dict[str, Any], index: int, total: int) -> str:
     run_id = str(detail.get("run_id") or "")
+    oil = bool(detail.get("oil_painting", True))
     title = concept.get("title") or concept.get("concept_id") or f"Concept {index}"
     final = concept.get("final")
     reference = concept.get("reference")
@@ -522,7 +896,8 @@ def _detail_concept_section(concept: dict[str, Any], detail: dict[str, Any], ind
     chosen = candidates[selected_candidate - 1] if selected_candidate else (candidates[0] if candidates else None)
     if final:
         size = f'{concept.get("width")} × {concept.get("height")}' if concept.get("width") and concept.get("height") else "final image"
-        frame = f'<div class="painting-frame"><img src="{_e(final["url"])}" alt="{_e(title)} final oil painting"><div class="frame-foot"><span>{_e(size)} · oil on hydrogen canvas</span><div class="links"><a href="{_e(final["url"])}" target="_blank" rel="noopener">Open full size ↗</a><a href="{_e(final["download_url"])}" download>Download PNG ↓</a></div></div></div>'
+        frame_detail = "oil on hydrogen canvas" if oil else "AI-generated original · no oil pass"
+        frame = f'<div class="painting-frame"><img src="{_e(final["url"])}" alt="{_e(title)} final {"oil painting" if oil else "generated image"}"><div class="frame-foot"><span>{_e(size)} · {frame_detail}</span><div class="links"><a href="{_e(final["url"])}" target="_blank" rel="noopener">Open full size ↗</a><a href="{_e(final["download_url"])}" download>Download PNG ↓</a></div></div></div>'
     else:
         frame = '<div class="painting-frame empty">No final painting was saved for this concept.</div>'
     originality = concept.get("originality_check") or {}
@@ -540,8 +915,9 @@ def _detail_concept_section(concept: dict[str, Any], detail: dict[str, Any], ind
         quote = f'<p class="quote">“{_e(rationale)}”<small>{_e(candidate_note)}</small></p>'
     reroll = ""
     if concept.get("status") == "completed":
-        reroll = f'<button class="btn outline reroll-btn" type="button" data-run="{_e(run_id)}" data-concept="{_e(concept.get("concept_id"))}">Re-roll &amp; repaint</button>'
-    final_btn = f'<a class="btn gold" href="{_e(final["download_url"])}" download>Download final painting ↓</a>' if final else ""
+        reroll_label = "Re-roll &amp; repaint" if oil else "Re-roll image"
+        reroll = f'<button class="btn outline reroll-btn" type="button" data-run="{_e(run_id)}" data-concept="{_e(concept.get("concept_id"))}">{reroll_label}</button>'
+    final_btn = f'<a class="btn gold" href="{_e(final["download_url"])}" download>Download final {"painting" if oil else "image"} ↓</a>' if final else ""
     gallery_btn = '<a class="btn plain" href="/gallery">Open the archive ↗</a>'
     idea_line = ""
     if ideas:
@@ -563,7 +939,7 @@ def _detail_concept_section(concept: dict[str, Any], detail: dict[str, Any], ind
         ref_note = "Original AI-generated reference"
         if concept.get("width") and concept.get("height"):
             ref_note += f' · {concept.get("width")} × {concept.get("height")}'
-        ref_note += " · used only for the oil pass"
+        ref_note += " · used only for the oil pass" if oil else " · selected as the final image"
 
     links = detail.get("links") or {}
     downloads = detail.get("download_links") or {}
@@ -583,15 +959,15 @@ def _detail_concept_section(concept: dict[str, Any], detail: dict[str, Any], ind
             take_links.append(f'<a href="{_e(url)}"{extra}><span>{label}</span><span>↓</span></a>' if is_download else f'<a href="{_e(url)}" target="_blank" rel="noopener"><span>{label}</span><span>↗</span></a>')
     take_html = "".join(take_links) or '<div class="note">No root artifacts were recorded.</div>'
     passage = (
-        '<section class="passage"><div class="passage-head"><h2>From board to canvas</h2>'
+        f'<section class="passage"><div class="passage-head"><h2>{"From board to canvas" if oil else "From board to final image"}</h2>'
         '<span class="hint">THE OTHER IMAGES BEHIND THIS PAINTING · CLICK ANY ONE TO OPEN · ↓ DOWNLOAD</span></div>'
         '<div class="passage-grid">'
         f'<div class="stage-card"><div class="label">01 · Inspiration board</div><div class="thumbs">{idea_thumbs}</div>'
         f'<div class="note">{len(ideas)} board ideas used · {_e(providers)}</div>'
         + (f'<a class="download" href="{_e(links.get("board"))}" target="_blank" rel="noopener">Open inspiration board ↗</a>' if links.get("board") else "")
         + '</div>'
-        f'<div class="stage-card"><div class="label">02 · Generated candidates</div><div class="thumbs grid2">{generation_html}</div>'
-        + (f'<div class="note">{len(candidates)} candidates · candidate {selected_candidate} is the VLM choice · similarity {chosen.get("similarity")}/64</div>' if chosen and chosen.get("similarity") is not None else f'<div class="note">{len(candidates)} generated candidate(s)</div>')
+        f'<div class="stage-card"><div class="label">02 · {"Generated candidates" if len(candidates) > 1 else "Generated reference"}</div><div class="thumbs grid2">{generation_html}</div>'
+        + (f'<div class="note">{len(candidates)} candidates · candidate {selected_candidate} is the VLM choice · similarity {chosen.get("similarity")}/64</div>' if chosen and chosen.get("similarity") is not None else '<div class="note">1 generated reference · used directly</div>')
         + '</div>'
         f'<div class="stage-card"><div class="label">03 · Chosen reference</div><div class="thumbs single-thumb">{ref_html}</div>'
         + (f'<div class="note">{_e(ref_note)}</div><a class="download" href="{_e(reference["download_url"])}" download>Download reference PNG ↓</a>' if reference else "")
@@ -621,8 +997,11 @@ def _detail_concept_section(concept: dict[str, Any], detail: dict[str, Any], ind
         f'<div class="meta"><label>Concept</label><b>{_e(concept.get("concept_id"))} · {index} of {total}</b></div>'
         f'<div class="meta"><label>Originality</label><b>{_e(originality_text)}</b></div>'
         f'<div class="meta"><label>Completed</label><b>{_e(_pretty_time(detail.get("completed_at") or detail.get("updated_at")))}</b></div>'
-        f'<div class="meta"><label>Painting time</label><b>{_e(_duration(concept.get("paint_duration_s")))} · Hydrogen Brush</b></div>'
-        '</div>' + quote +
+        + (
+            f'<div class="meta"><label>Painting time</label><b>{_e(_duration(concept.get("paint_duration_s")))} · Hydrogen Brush</b></div>'
+            if oil else '<div class="meta"><label>Output</label><b>Generated image only</b></div>'
+        )
+        + '</div>' + quote +
         f'<div class="actions">{final_btn}{reroll}{gallery_btn}</div>' + idea_line +
         '</div></div>' + passage + variant_html + '</section>'
     )
@@ -1076,6 +1455,22 @@ def render_studio_page(artworks: list[dict[str, Any]], hero_url: str | None = No
         cards = '<div class="empty-state" style="grid-column:1/-1">The archive is still empty. Your first painting will appear here.</div>'
     return (
         STUDIO_PAGE_TEMPLATE_V2.replace("__STUDIO_CSS__", STUDIO_CSS)
+        .replace("__HERO_IMG__", hero_img)
+        .replace("__ARCHIVE_CARDS__", cards)
+    )
+
+
+# v3 is the final Studio renderer and must sit after the v2 definitions above.
+STUDIO_CSS = STUDIO_CSS + STUDIO_V3_CSS
+
+
+def render_studio_page(artworks: list[dict[str, Any]], hero_url: str | None = None) -> str:
+    hero_img = f'<img class="bg" src="{_e(hero_url)}" alt="Latest Nocturne painting">' if hero_url else ""
+    cards = "".join(_studio_archive_card(artwork, i) for i, artwork in enumerate(artworks[:3]))
+    if not cards:
+        cards = '<div class="empty-state" style="grid-column:1/-1">The archive is still empty. Your first painting will appear here.</div>'
+    return (
+        STUDIO_PAGE_TEMPLATE_V3.replace("__STUDIO_CSS__", STUDIO_CSS)
         .replace("__HERO_IMG__", hero_img)
         .replace("__ARCHIVE_CARDS__", cards)
     )

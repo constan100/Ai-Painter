@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlparse
 
 from .runlog import RunLogger
 from .viewer import _QuietThreadingHTTPServer
+from .nocturne_ui import asset as nocturne_asset
 
 
 _GALLERY_CSS = """
@@ -241,6 +242,31 @@ def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
+def _preview_progress_pct(preview: dict[str, Any]) -> float | None:
+    try:
+        pass_total = int(preview.get("pass_total") or 0)
+        pass_index = int(preview.get("pass_index") or 0)
+        round_index = int(preview.get("round") or 0)
+        round_total = int(preview.get("round_total") or 0)
+        if pass_total <= 0:
+            return None
+        fraction = round_index / round_total if round_total else 0.0
+        return round(max(0.0, min(1.0, ((pass_index - 1) + fraction) / pass_total)) * 100.0, 1)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def _friendly_paint_detail(pct: float | None) -> str:
+    value = 0.0 if pct is None else float(pct)
+    if value < 20:
+        return "Laying in the first strokes"
+    if value < 45:
+        return "Building the scene"
+    if value < 75:
+        return "Adding detail"
+    return "Finishing touches"
+
+
 class _GalleryHandler(BaseHTTPRequestHandler):
     server_version = "PainterGallery/0.1"
 
@@ -272,6 +298,13 @@ class _GalleryHandler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 self._send(200, "text/html; charset=utf-8", viewer._live_page().encode("utf-8"))
+            elif path.startswith("/assets/"):
+                asset = nocturne_asset(unquote(path[len("/assets/") :]))
+                if asset is None:
+                    self._send(404, "text/plain; charset=utf-8", b"not found\n")
+                else:
+                    content_type, data = asset
+                    self._send(200, content_type, data)
             elif path == "/events":
                 viewer._serve_events(self)
             elif path.startswith("/frame/"):
@@ -337,6 +370,7 @@ class GalleryPaintingView:
         refresh_s: float = 0.12,
         linger_s: float = 1.5,
         host: str = "127.0.0.1",
+        studio_url: str | None = None,
     ) -> None:
         self.run_dir = run_dir
         self.theme = theme
@@ -346,6 +380,7 @@ class GalleryPaintingView:
         self.refresh_s = max(0.05, float(refresh_s))
         self.linger_s = max(0.0, float(linger_s))
         self.host = host
+        self.studio_url = studio_url or "http://127.0.0.1:8765/"
         self.html_path = run_dir / "live.html"
         self._cards = {str(card["slug"]): card for card in self.cards}
         self._statuses: dict[str, dict[str, Any]] = {
@@ -496,6 +531,23 @@ class GalleryPaintingView:
             "elapsed_s": status_info.get("elapsed_s"),
             "final_png_url": f"/final/{slug}" if status == "completed" else None,
         }
+        progress_pct = _preview_progress_pct(preview)
+        if status == "completed":
+            friendly_stage = "Ready to view"
+            friendly_detail = "Your painting is ready"
+            progress_pct = 100.0 if progress_pct is None else progress_pct
+        elif status == "painting":
+            friendly_stage = "Painting the piece"
+            friendly_detail = _friendly_paint_detail(progress_pct)
+        elif status == "failed":
+            friendly_stage = "This vision stopped"
+            friendly_detail = "This painting could not be finished."
+        else:
+            friendly_stage = "Preparing"
+            friendly_detail = "Waiting for the painter…"
+        state["progress_pct"] = progress_pct
+        state["friendly_stage"] = friendly_stage
+        state["friendly_detail"] = friendly_detail
         if status in {"queued", "painting"} and status_info.get("elapsed_s") is None:
             state["elapsed_s"] = preview.get("elapsed_s")
         return state
@@ -558,55 +610,26 @@ class GalleryPaintingView:
 
     def _card_skeleton(self, card: dict[str, Any]) -> str:
         slug = str(card["slug"])
-        ideas = []
-        for index, item in enumerate(card.get("inspiration_items") or []):
-            if not isinstance(item, dict):
-                continue
-            ideas.append(
-                f'<a class="idea" href="{_esc(item.get("source_url", "#"))}" target="_blank" rel="noopener">'
-                f'<img src="/idea/{_esc(slug)}/{index}" alt="{_esc(item.get("title", "Source idea"))}" loading="lazy">'
-                f'<span>{_esc(item.get("title", "Source idea"))}</span></a>'
-            )
-        ideas_html = f'<div class="ideas">{"".join(ideas)}</div>' if ideas else ""
-        style_text = card.get("style") or ""
-        seed_text = card.get("seed")
-        meta_bits = []
-        if style_text:
-            meta_bits.append(f"<div><strong>Style:</strong> {_esc(style_text)}</div>")
-        if seed_text is not None:
-            meta_bits.append(f"<div><strong>Seed:</strong> {_esc(seed_text)}</div>")
-        brief_meta = f'<div class="brief-meta">{"".join(meta_bits)}</div>' if meta_bits else ""
-        prompt_text = str(card.get("prompt") or "").strip()
-        prompt_html = (
-            f'<details class="details"><summary>Scene brief prompt</summary><div class="prompt-text">{_esc(prompt_text)}</div></details>'
-            if prompt_text
-            else ""
-        )
+        style_text = card.get("style") or "Oil painting"
+        concept_label = str(card.get("provider_id") or slug).replace("_", " ").title()
         return f"""
-<article class="card job" data-slot="{_esc(slug)}">
-  <div class="job-head"><div><div class="source">{_esc(card.get('provider', slug))}</div><h2 class="job-title">{_esc(card.get('title', ''))}</h2></div><span class="badge queued" data-role="badge">Queued</span></div>
-  <div class="meta license" data-role="license">{_esc(card.get('license_text', ''))}</div>
-  <div class="canvas-wrap"><div class="placeholder" data-role="placeholder">Waiting for a painting slot...</div><img data-role="paint" alt="Painting from {_esc(card.get('provider', slug))}" style="display:none"><div class="brushMarker" data-role="marker" aria-hidden="true"></div></div>
-  <div class="stage-note" data-role="stage">Waiting for the painter.</div>
-  <div class="meta">elapsed <span data-role="elapsed"></span></div>
-  <details class="details"><summary>Reference and progress</summary>
-    <div class="detail-grid"><img data-role="reference" src="/reference/{_esc(slug)}" alt="Reference from {_esc(card.get('provider', slug))}" loading="lazy"><pre data-role="progress">Waiting for the first paint output...</pre></div>
-  </details>
-  {ideas_html}
-  {brief_meta}
-  {prompt_html}
-  <div class="meta source-line" data-role="sourceLine">{_esc(card.get('source_url', ''))}</div>
-  <div class="links" data-role="links" hidden><a href="/final/{_esc(slug)}" target="_blank" rel="noopener">final.png</a><a href="/result.json" target="_blank" rel="noopener">result.json</a></div>
+<article class="card" data-slot="{_esc(slug)}">
+  <div class="card-head"><div><div class="concept-no">{_esc(concept_label)}</div><h2>{_esc(card.get('title', ''))}</h2><div class="card-meta">{_esc(style_text)} · oil painting</div></div><span class="pill" data-role="badge">● Preparing</span></div>
+  <div class="canvas"><div class="placeholder" data-role="placeholder">Waiting for a painter…</div><img data-role="paint" alt="Live painting — {_esc(card.get('title', ''))}" style="display:none"><span class="friendly" data-role="stage">Waiting for the painter…</span><span class="pct" data-role="pct">—</span></div>
+  <div class="progress"><span data-role="bar"></span></div>
+  <div class="card-foot"><span>Live from the studio</span><a data-role="finalLink" href="/final/{_esc(slug)}" target="_blank" rel="noopener" hidden>Open this painting ↗</a></div>
 </article>"""
 
     def _live_page(self) -> str:
         cards_html = "".join(self._card_skeleton(card) for card in self.cards)
+        style_text = next((str(card.get("style") or "") for card in self.cards if card.get("style")), "Oil painting")
         return (
-            _GALLERY_PAGE.replace("__TITLE__", _esc(self.theme))
-            .replace("__RUN__", _esc(self.run_dir.name))
+            _NOCTURNE_GALLERY_PAGE.replace("__TITLE__", _esc(self.theme))
             .replace("__COUNT__", str(len(self.cards)))
+            .replace("__STYLE__", _esc(style_text))
+            .replace("__STUDIO_URL__", _esc(self.studio_url))
             .replace("__CARDS__", cards_html)
-            .replace("__CSS__", _GALLERY_CSS)
+            .replace("__CSS__", _NOCTURNE_GALLERY_CSS)
         )
 
     def _static_page(self, error: str | None) -> str:
@@ -764,3 +787,191 @@ class GalleryPaintingView:
                 pass
         if self._server_thread is not None and self._server_thread.is_alive():
             self._server_thread.join(timeout=3)
+
+
+_NOCTURNE_GALLERY_CSS = r"""
+:root { --ink:#f3ebdd; --muted:#b6a891; --dim:#8b7c66; --gold:#d8ae70; --gold2:#f0d09a; --line:rgba(227,190,131,.23); --black:#080706; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:radial-gradient(ellipse 1000px 600px at 15% 0%,rgba(216,174,112,.10),transparent 65%),radial-gradient(ellipse 800px 500px at 90% 20%,rgba(70,100,150,.07),transparent 65%),#080706; font-family:"Segoe UI",Arial,sans-serif; }
+a { color:inherit; text-decoration:none; }
+.page { max-width:1600px; margin:0 auto; padding:0 42px 22px; }
+.top { height:86px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(227,190,131,.17); }
+.brand { display:flex; align-items:center; gap:13px; } .brand img { width:44px; height:44px; display:block; }
+.brand-name { font-family:Georgia,"Times New Roman",serif; font-size:25px; letter-spacing:.23em; color:var(--gold2); }
+.brand-sub { font-size:11px; letter-spacing:.24em; color:#aa987f; text-transform:uppercase; padding-left:14px; border-left:1px solid rgba(230,199,146,.28); }
+nav { display:flex; align-items:center; gap:34px; font-size:13px; letter-spacing:.15em; text-transform:uppercase; } nav a { color:#baaa93; } nav a.active { color:var(--gold2); border-bottom:1px solid var(--gold); padding-bottom:6px; }
+.nav-engine { color:#897a64; font-size:10px; letter-spacing:.1em; padding-left:17px; border-left:1px solid rgba(230,199,146,.22); }
+.head { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:24px 0 16px; }
+.eyebrow { color:var(--gold); letter-spacing:.24em; font-size:11px; text-transform:uppercase; margin-bottom:8px; font-weight:650; display:flex; align-items:center; gap:11px; }
+.eyebrow::before { content:""; width:34px; height:1px; background:var(--gold); }
+h1 { font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:53px; line-height:1.02; letter-spacing:-.035em; margin:0 0 8px; } h1 em { color:var(--gold2); font-weight:400; }
+.sub { margin:0; color:#b4a58e; font-size:15px; line-height:1.5; } .sub b { color:#d8c8af; font-weight:550; }
+.head-right { display:flex; align-items:center; gap:9px; flex-wrap:wrap; justify-content:flex-end; padding-bottom:5px; }
+.pill { border:1px solid rgba(240,190,110,.38); border-radius:100px; padding:6px 11px; color:#ffdf9d; font-size:11px; letter-spacing:.09em; text-transform:uppercase; white-space:nowrap; background:rgba(10,9,7,.6); }
+.pill.green { color:#a7efd9; border-color:rgba(125,230,207,.33); }
+.btn { display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(227,190,131,.22); background:rgba(10,9,7,.6); color:#e0d1b9; padding:9px 12px; font-size:10px; letter-spacing:.11em; text-transform:uppercase; border-radius:1px; cursor:pointer; }
+.overall { display:flex; align-items:center; gap:22px; border:1px solid var(--line); background:rgba(13,11,9,.8); padding:10px 15px; margin-bottom:14px; }
+.overall .label { color:#9f8e75; font-size:10px; letter-spacing:.13em; text-transform:uppercase; white-space:nowrap; }
+.overall-stages { display:flex; gap:18px; align-items:center; flex:1; }
+.stage { position:relative; flex:1; color:#8d7e68; font-size:11px; letter-spacing:.09em; text-transform:uppercase; padding-top:6px; border-top:2px solid rgba(220,190,140,.18); }
+.stage.done { color:#baa17a; border-color:#9c7e4b; } .stage.now { color:var(--gold2); border-color:var(--gold2); font-weight:650; }
+.overall-meta { color:#a6977f; font-size:12px; white-space:nowrap; } .overall-meta b { color:var(--gold2); font-weight:550; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 17px; }
+.card { border:1px solid var(--line); background:rgba(15,13,10,.86); box-shadow:0 16px 45px rgba(0,0,0,.21); display:flex; flex-direction:column; min-width:0; }
+.card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:13px; padding:12px 14px 8px; }
+.concept-no { color:var(--gold); font-size:9px; letter-spacing:.17em; text-transform:uppercase; margin-bottom:4px; }
+.card h2 { margin:0; font-family:Georgia,serif; font-weight:400; font-size:23px; line-height:1.1; letter-spacing:-.02em; }
+.card-meta { color:#a3937c; font-size:11px; margin-top:4px; }
+.canvas { position:relative; height:246px; margin:0 10px; overflow:hidden; border:1px solid rgba(227,190,131,.22); background:#0f0d0b; }
+.canvas img { width:100%; height:100%; object-fit:cover; display:block; filter:saturate(.92); }
+.canvas::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,rgba(6,5,4,.88),transparent 40%); pointer-events:none; }
+.friendly { position:absolute; z-index:2; left:14px; bottom:12px; color:#f0dfc5; font-family:Georgia,serif; font-size:22px; font-style:italic; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+.pct { position:absolute; z-index:2; right:13px; bottom:11px; font-family:Georgia,serif; font-size:30px; color:var(--gold2); line-height:1; }
+.placeholder { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; color:#92856f; font-family:Georgia,serif; font-size:17px; font-style:italic; text-align:center; background:radial-gradient(circle at 50% 40%,rgba(92,78,114,.25),transparent 70%),#0f0d0b; }
+.progress { height:3px; margin:11px 10px 0; background:rgba(220,190,140,.16); } .progress span { display:block; height:100%; width:0; background:linear-gradient(90deg,#b98d53,var(--gold2)); transition:width .4s ease; }
+.card-foot { display:flex; justify-content:space-between; align-items:center; padding:8px 14px 11px; gap:12px; color:#a3937c; font-size:10px; }
+.card-foot a { color:var(--gold2); text-transform:uppercase; letter-spacing:.09em; font-size:9px; }
+.footer { display:flex; justify-content:space-between; align-items:center; margin-top:13px; border-top:1px solid rgba(227,190,131,.13); padding-top:11px; color:#8f8069; font-size:10px; letter-spacing:.09em; text-transform:uppercase; }
+.footer a { color:var(--gold2); }
+@media (max-width:900px) { .page { padding:0 18px 18px; } .top { height:76px; } nav { gap:16px; font-size:11px; } .nav-engine { display:none; } .head { align-items:flex-start; flex-direction:column; } h1 { font-size:38px; } .grid { grid-template-columns:1fr; } .overall { align-items:flex-start; flex-direction:column; gap:8px; } }
+"""
+
+
+_NOCTURNE_GALLERY_PAGE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · Live gallery · Nocturne</title>
+<link rel="icon" type="image/svg+xml" href="/assets/nocturne-favicon.svg"><link rel="icon" type="image/png" href="/assets/nocturne-favicon.png">
+<style>__CSS__</style></head>
+<body><div class="page">
+<header class="top"><a class="brand" href="__STUDIO_URL__"><img src="/assets/nocturne-logo.svg" alt="Nocturne logo"><span class="brand-name">NOCTURNE</span><span class="brand-sub">Painter Studio</span></a><nav><a href="__STUDIO_URL__">Studio</a><a class="active" href="/">Gallery</a><span class="nav-engine">LIVE GALLERY · NOCTURNE</span></nav></header>
+<section class="head"><div><div class="eyebrow">Live gallery · __COUNT__ original visions</div><h1>__TITLE__, <em>coming to life.</em></h1><p class="sub"><b>__STYLE__</b> · one shared board · all concepts painted together</p></div><div class="head-right"><span class="pill" id="overallStatus">● Preparing</span><span class="pill green">All concepts painted together</span><a class="btn" href="__STUDIO_URL__">← Back to Studio</a></div></section>
+<div class="overall"><span class="label">Studio progress</span><div class="overall-stages" id="overallStages"><div class="stage done">Explore Ideas</div><div class="stage done">Analyze Visuals</div><div class="stage done">Compose Scene</div><div class="stage now">Paint Details</div><div class="stage">Finalize</div></div><span class="overall-meta" id="overallMeta">elapsed 00:00 · 0 painters active</span></div>
+<section class="grid" id="gallery">__CARDS__</section>
+<div class="footer"><span>NOCTURNE · LIVE GALLERY · <b>NO LOGS OR TECHNICAL DETAILS</b></span><a href="__STUDIO_URL__">Back to Studio →</a></div>
+</div>
+<script>
+(function () {
+  const gallery = document.getElementById('gallery');
+  const overallStatus = document.getElementById('overallStatus');
+  const overallMeta = document.getElementById('overallMeta');
+  const stages = Array.from(document.querySelectorAll('#overallStages .stage'));
+  const lastSeq = {};
+  function cardFor(slot) { return gallery.querySelector('[data-slot="' + slot + '"]'); }
+  function role(card, name) { return card.querySelector('[data-role="' + name + '"]'); }
+  function mmss(seconds) { const s = Math.max(0, Math.round(Number(seconds) || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function applyCard(c) {
+    const card = cardFor(c.slot); if (!card) return;
+    const badge = role(card, 'badge'), stage = role(card, 'stage'), pct = role(card, 'pct'), bar = role(card, 'bar');
+    const paint = role(card, 'paint'), placeholder = role(card, 'placeholder'), link = role(card, 'finalLink');
+    let badgeText = c.friendly_stage || 'Preparing';
+    if (c.status === 'painting' && c.progress_pct != null) badgeText += ' · ' + Math.round(Number(c.progress_pct)) + '%';
+    badge.textContent = '● ' + badgeText;
+    badge.className = 'pill ' + (c.status === 'completed' ? 'green' : '');
+    stage.textContent = c.friendly_detail || (c.status === 'completed' ? 'Your painting is ready' : 'Waiting for the painter…');
+    const p = c.progress_pct;
+    pct.textContent = c.status === 'completed' ? '✓' : (p != null ? Math.round(Number(p)) + '%' : '—');
+    bar.style.width = (c.status === 'completed' ? 100 : (p != null ? Number(p) : 0)) + '%';
+    if (link) link.hidden = c.status !== 'completed';
+    if (c.status === 'completed' && c.final_image_url) {
+      paint.dataset.mode = 'final';
+      if (paint.src !== new URL(c.final_image_url, location.href).href) paint.src = c.final_image_url;
+      paint.style.display = 'block'; placeholder.style.display = 'none';
+    } else if (c.status === 'painting') {
+      if (c.image_url && Number(c.seq) > Number(lastSeq[c.slot] === undefined ? -1 : lastSeq[c.slot])) {
+        lastSeq[c.slot] = Number(c.seq);
+        const loader = new Image();
+        loader.onload = function () { paint.dataset.mode = 'live'; paint.src = loader.src; paint.style.display = 'block'; placeholder.style.display = 'none'; };
+        loader.src = c.image_url;
+      }
+      if (paint.style.display !== 'block') { placeholder.textContent = 'Waiting for the first stroke…'; placeholder.style.display = 'flex'; }
+    } else {
+      if (c.status === 'failed') { placeholder.textContent = 'This vision did not finish.'; placeholder.style.display = 'flex'; }
+      else { placeholder.textContent = 'Waiting for a painter…'; placeholder.style.display = 'flex'; }
+      paint.style.display = 'none';
+    }
+  }
+  function applyState(state) {
+    const cards = state.cards || [];
+    cards.forEach(applyCard);
+    const status = state.overall_status;
+    overallStatus.textContent = status === 'finished' ? '● Ready to view' : (status === 'stopped' ? '● Stopped' : '● Painting the piece');
+    overallStatus.className = 'pill' + (status === 'finished' ? ' green' : '');
+    const painting = cards.filter(c => c.status === 'painting').length;
+    overallMeta.textContent = 'elapsed ' + mmss(state.total_elapsed_s) + ' · ' + painting + ' of ' + cards.length + ' painters active';
+    stages.forEach(function (step, i) { let cls = ''; if (i < 3) cls = 'done'; else if (i === 3) cls = status === 'finished' ? 'done' : (status === 'stopped' ? '' : 'now'); else if (i === 4) cls = status === 'finished' ? 'done' : ''; step.className = 'stage ' + cls; });
+  }
+  const es = new EventSource('/events');
+  es.onmessage = function (event) { try { applyState(JSON.parse(event.data)); } catch (err) {} };
+  es.onerror = function () { if (!overallStatus.textContent.includes('Ready') && !overallStatus.textContent.includes('Stopped')) overallStatus.textContent = '● Reconnecting…'; };
+})();
+</script></body></html>
+"""
+
+
+def _nocturne_static_page(self: "GalleryPaintingView", error: str | None) -> str:
+    state = self._build_state()
+    cards = {item["slot"]: item for item in state["cards"]}
+    blocks: list[str] = []
+    for card in self.cards:
+        slug = str(card["slug"])
+        current = cards.get(slug, {})
+        work_dir = Path(card["work_dir"])
+        rel_dir = self._relative_dir(work_dir)
+        status = str(current.get("status", "queued"))
+        if status == "completed" and (work_dir / "final.png").is_file():
+            image = f'<img src="{_esc(rel_dir)}/final.png" alt="Final painting — {_esc(card.get("title", ""))}">'
+            friendly = "Ready to view"
+            pct = "✓"
+            bar = 100
+        elif (work_dir / "live.jpg").is_file():
+            image = f'<img src="{_esc(rel_dir)}/live.jpg" alt="Live painting — {_esc(card.get("title", ""))}">'
+            friendly = _esc(current.get("friendly_detail") or "Painting stopped")
+            value = current.get("progress_pct")
+            pct = f"{round(float(value))}%" if value is not None else "—"
+            bar = float(value) if value is not None else 0
+        elif (work_dir / "download" / "reference.png").is_file():
+            image = f'<img src="{_esc(rel_dir)}/download/reference.png" alt="Reference — {_esc(card.get("title", ""))}">'
+            friendly = "Preparing"; pct = "—"; bar = 0
+        else:
+            image = '<div class="placeholder">No painting preview was produced.</div>'
+            friendly = "This vision did not finish"; pct = "—"; bar = 0
+        concept_label = str(card.get("provider_id") or slug).replace("_", " ").title()
+        badge = "Ready to view" if status == "completed" else ("Stopped" if status == "failed" or error else "Not finished")
+        link = f'<a href="{_esc(rel_dir)}/final.png" target="_blank" rel="noopener">Open this painting ↗</a>' if status == "completed" and (work_dir / "final.png").is_file() else ""
+        blocks.append(
+            f'<article class="card"><div class="card-head"><div><div class="concept-no">{_esc(concept_label)}</div><h2>{_esc(card.get("title", ""))}</h2><div class="card-meta">{_esc(card.get("style") or "Oil painting")} · oil painting</div></div><span class="pill {"green" if status == "completed" else ""}">● {badge}</span></div>'
+            f'<div class="canvas">{image}<span class="friendly">{friendly}</span><span class="pct">{pct}</span></div>'
+            f'<div class="progress"><span style="width:{bar}%"></span></div>'
+            f'<div class="card-foot"><span>Live from the studio</span>{link}</div></article>'
+        )
+    finished = error is None and all(item.get("status") == "completed" for item in state["cards"])
+    overall_text = "● Ready to view" if finished else "● Stopped"
+    style_text = next((str(card.get("style") or "") for card in self.cards if card.get("style")), "Oil painting")
+    stage_classes = ['done', 'done', 'done', 'done' if finished else '', 'done' if finished else '']
+    stage_html = ''.join(
+        f'<div class="stage {stage_classes[i]}">{label}</div>'
+        for i, label in enumerate(["Explore Ideas", "Analyze Visuals", "Compose Scene", "Paint Details", "Finalize"])
+    )
+    count = len(state["cards"])
+    ready = sum(1 for item in state["cards"] if item.get("status") == "completed")
+    page = (
+        _NOCTURNE_GALLERY_PAGE.replace("__TITLE__", _esc(self.theme))
+        .replace("__CSS__", _NOCTURNE_GALLERY_CSS)
+        .replace("__STUDIO_URL__", _esc(self.studio_url))
+        .replace("__STYLE__", _esc(style_text))
+        .replace("__COUNT__", str(count))
+        .replace("__CARDS__", "".join(blocks))
+    )
+    return page.split("<script>")[0].replace(
+        '<span class="pill" id="overallStatus">● Preparing</span>',
+        f'<span class="pill{" green" if finished else ""}" id="overallStatus">{overall_text}</span>'
+    ).replace(
+        '<div class="overall-stages" id="overallStages"><div class="stage done">Explore Ideas</div><div class="stage done">Analyze Visuals</div><div class="stage done">Compose Scene</div><div class="stage now">Paint Details</div><div class="stage">Finalize</div></div>',
+        f'<div class="overall-stages" id="overallStages">{stage_html}</div>'
+    ).replace(
+        '<span class="overall-meta" id="overallMeta">elapsed 00:00 · 0 painters active</span>',
+        f'<span class="overall-meta" id="overallMeta">{ready} of {count} paintings ready</span>'
+    ) + "</body></html>"
+
+
+GalleryPaintingView._static_page = _nocturne_static_page  # type: ignore[method-assign]

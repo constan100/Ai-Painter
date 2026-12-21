@@ -257,7 +257,7 @@ class StudioManager:
             for key in (
                 "id", "kind", "status", "started_at", "ended_at", "subject", "style", "aspect",
                 "concept_count", "resolution", "parallel", "sources", "run_id", "run_dir",
-                "concept_id", "variant_id", "gallery_url", "exit_code", "error",
+                "concept_id", "variant_id", "gallery_url", "oil_painting", "exit_code", "error",
             )
         }
         public["log_tail"] = self._log_tail(job)
@@ -291,9 +291,14 @@ class StudioManager:
         try:
             concepts = int(payload.get("concepts", 0))
             resolution = int(payload.get("resolution", self.settings.paint_max_side))
-            parallel = int(payload.get("parallel", self.settings.multi_paint_concurrency))
         except (TypeError, ValueError) as exc:
-            raise StudioError("Concepts, resolution, and parallel must be numbers.") from exc
+            raise StudioError("Concepts and resolution must be numbers.") from exc
+        raw_oil = payload.get("oil_painting", payload.get("paint_enabled", False))
+        if isinstance(raw_oil, str):
+            oil_painting = raw_oil.strip().lower() in {"1", "true", "yes", "on"}
+        else:
+            oil_painting = bool(raw_oil)
+        parallel = concepts if concepts > 0 else int(self.settings.multi_paint_concurrency)
         if concepts < 0:
             raise StudioError("Concepts must be zero (auto) or positive.")
         if resolution < 256:
@@ -323,6 +328,7 @@ class StudioManager:
                 str(resolution),
                 "--parallel",
                 str(parallel),
+                "--oil-painting" if oil_painting else "--no-oil-painting",
             ]
             log_file = log_path.open("wb")
             creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
@@ -346,6 +352,7 @@ class StudioManager:
                 "concept_count": concepts,
                 "resolution": resolution,
                 "parallel": parallel,
+                "oil_painting": oil_painting,
                 "sources": sources,
                 "log_path": str(log_path),
                 "process": process,
@@ -409,6 +416,7 @@ class StudioManager:
                 "concept_id": concept_id,
                 "subject": result.get("subject") or result.get("theme"),
                 "style": result.get("style"),
+                "oil_painting": bool(result.get("oil_painting", result.get("paint_enabled", True))),
                 "log_path": str(log_path),
                 "process": process,
             }
@@ -634,6 +642,7 @@ class StudioManager:
             "style": result.get("style"),
             "status": result.get("status"),
             "schema": result.get("schema"),
+            "oil_painting": bool(result.get("oil_painting", result.get("paint_enabled", True))),
             "started_at": result.get("started_at"),
             "completed_at": result.get("completed_at"),
             "updated_at": result.get("updated_at"),
@@ -819,7 +828,8 @@ class StudioManager:
                 "aspect": self.settings.imagegen_aspect,
                 "concepts": self.settings.concept_count,
                 "resolution": self.settings.paint_max_side,
-                "parallel": self.settings.multi_paint_concurrency,
+                  "parallel": self.settings.multi_paint_concurrency,
+                  "oil_painting": self.settings.oil_painting,
             },
             "styles": list(dict.fromkeys([str(self.settings.style), *_STYLE_EXAMPLES])),
             "generator": {

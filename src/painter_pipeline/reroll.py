@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -56,8 +58,6 @@ def reroll_concept(
         raise RerollError(f"concept {concept_id!r} not found in {result_path}")
     if parent.get("status") != "completed" or not parent.get("brief_record"):
         raise RerollError(f"concept {concept_id!r} is not a completed concept with a saved brief")
-    if not parent.get("reference_thumbnails"):
-        raise RerollError("saved concept has no reference thumbnails for the similarity gate")
     settings = load_settings(workspace=workspace)
     run_root = run_dir
     concept_dir = Path(parent["source_dir"])
@@ -68,6 +68,7 @@ def reroll_concept(
     logger = RunLogger(variant_dir, echo=echo)
     style = str(result.get("style") or (parent.get("brief") or {}).get("style") or "expressive painterly oil study")
     paint_max_side = int(result.get("paint_max_side_requested") or settings.paint_max_side)
+    oil_painting = bool(result.get("oil_painting", result.get("paint_enabled", True)))
     hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
     reference_max_side = (
         max(int(settings.imagegen_max_side), min(paint_max_side, int(settings.imagegen_hires_max_side)))
@@ -120,7 +121,7 @@ def reroll_concept(
     try:
         width, height = setup_generation_size(brief.get("aspect"), settings.imagegen_max_side)
         jobs: list[dict[str, Any]] = []
-        for candidate_index in range(1, settings.imagegen_candidates + 1):
+        for candidate_index in range(1, 2):
             seed = deterministic_seed(
                 run_dir.name,
                 variant_id,
@@ -170,11 +171,6 @@ def reroll_concept(
             output = Path(job["output"])
             if not job_result or not job_result.get("ok") or not output.is_file():
                 continue
-            similarity = compare_generated_to_references(
-                output,
-                parent.get("reference_thumbnails", []),
-                threshold=settings.imagegen_similarity_threshold,
-            )
             entries.append(
                 {
                     "id": f"generated_{index}",
@@ -183,22 +179,19 @@ def reroll_concept(
                     "seed": job["seed"],
                     "width": job["width"],
                     "height": job["height"],
-                    "similarity": similarity,
                 }
             )
-        acceptable = [entry for entry in entries if not entry["similarity"].get("near_copy")]
-        if not acceptable:
-            raise RerollError("all rerolled candidates were rejected by the similarity gate or generation failed")
-        with LocalLLM(settings) as llm:
-            generated_selection = choose_generated_candidate(
-                settings, llm, brief_record, acceptable, variant_dir, logger
-            )
-        if generated_selection.get("chosen_id") is None:
-            raise RerollError(
-                "the VLM rejected every rerolled candidate: "
-                + str(generated_selection.get("reason") or "no reason supplied")
-            )
-        chosen = next(entry for entry in acceptable if entry["id"] == generated_selection["chosen_id"])
+        if not entries:
+            raise RerollError("the single rerolled reference failed or its output file is missing")
+        chosen = entries[0]
+        generated_selection = {
+            "schema": "painter_generated_selection_v1",
+            "mode": "single_candidate",
+            "attempts": 0,
+            "chosen_id": chosen["id"],
+            "reason": "",
+            "scores": {},
+        }
         state["generated_candidates"] = entries
         state["generated_selection"] = generated_selection
         state["chosen_generated"] = chosen
@@ -225,22 +218,42 @@ def reroll_concept(
                 "image_prompt": brief["image_prompt"],
                 "brief": brief,
                 "generated_selection": generated_selection,
-                "originality_check": chosen["similarity"],
+                "originality_check": None,
+                "candidate_policy": "single_generated_reference",
                 "inspiration_references": parent.get("inspiration_items", []),
                 "reference_board_ids": parent.get("reference_board_ids", []),
                 "files": {"reference_png": {"path": reference_path.name, "bytes": reference_path.stat().st_size}},
             },
         )
         state["painting_reference_path"] = str(reference_path)
-        paint = paint_with_hydrogen(settings, variant_dir, reference_path, logger, max_side=paint_max_side)
-        final_export = finalize_png_export(variant_dir, paint, logger)
-        elapsed = paint.get("duration_s")
+        if oil_painting:
+            paint = paint_with_hydrogen(settings, variant_dir, reference_path, logger, max_side=paint_max_side)
+            final_export = finalize_png_export(variant_dir, paint, logger)
+            elapsed = paint.get("duration_s")
+        else:
+            final_path = variant_dir / "final.png"
+            shutil.copyfile(reference_path, final_path)
+            with Image.open(final_path) as final_image:
+                final_width, final_height = final_image.size
+            paint = {
+                "mode": "generated_image_only",
+                "skipped_oil_painting": True,
+                "duration_s": 0.0,
+            }
+            final_export = {
+                "path": str(final_path),
+                "width": final_width,
+                "height": final_height,
+                "sha256": hashlib.sha256(final_path.read_bytes()).hexdigest(),
+            }
+            elapsed = 0.0
         state.update(
             {
                 "status": "completed",
                 "paint": paint,
                 "final_export": final_export,
                 "elapsed_s": elapsed,
+                "oil_painting": oil_painting,
                 "completed_at": utc_now(),
             }
         )
@@ -249,13 +262,14 @@ def reroll_concept(
             **variant_summary,
             "status": "completed",
             "seed": chosen["seed"],
-            "similarity": chosen["similarity"],
+            "similarity": None,
             "rationale": generated_selection.get("reason"),
             "final_png": str(variant_dir / "final.png"),
             "relative_final_png": relative_final,
             "reference_png": str(reference_path),
-            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora"),
-            "paint_duration_s": elapsed,
+            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora") if oil_painting else None,
+            "paint_duration_s": elapsed if oil_painting else None,
+            "oil_painting": oil_painting,
             "width": final_export.get("width"),
             "height": final_export.get("height"),
             "sha256": final_export.get("sha256"),
@@ -267,7 +281,7 @@ def reroll_concept(
             "run_log": str(variant_dir / "run.log"),
             "result_json": str(variant_dir / "result.json"),
             "final_png": str(variant_dir / "final.png"),
-            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora"),
+            "painted_ora": str(variant_dir / "hydrogen" / "oil.ora") if oil_painting else None,
             "generated_reference": str(reference_path),
         }
         parent.setdefault("variants", []).append(variant_summary)

@@ -2,29 +2,147 @@
 
 ## Result
 
-The current branch (`version-nocturne-v2`) is the approved Nocturne v2 update on
-top of the Archive gallery and Stage detail implementation. It adds:
+The current branch (`version-nocturne-v4`) makes image generation deliberately
+simple and faster:
 
-- a new crescent/quiet-water/star **Nocturne logo** in every page header;
-- matching **SVG + PNG browser-tab favicons** served by the Studio;
-- **larger typography across Studio, Archive and Stage** (bigger nav, labels,
-  metadata, captions, quotes, buttons and download links);
-- a real embedded **Live drawing** panel for one concept, polling actual live
-  painting frames from the gallery viewer;
-- a **Live atelier** that switches to a 2-up or 2×2 grid when multiple concepts
-  are painting in parallel, with per-concept live frames and real progress from
-  `preview/state.json`.
+- SDXL generates **one reference per concept** instead of multiple candidates;
+- that single image is used **directly** — no similarity comparison and no VLM
+  candidate chooser;
+- the local VLM still writes the original concept brief; only its “pick the best
+  candidate” job is removed;
+- re-roll follows the same single-reference rule;
+- default `PAINTER_IMAGEGEN_CANDIDATES` is now **1**, and the pipeline forces one
+  even if the legacy environment value is set higher;
+- with 4 concepts, exactly **4 reference images** are now generated (one per
+  concept) instead of 8 with the old default of 2 each.
 
-The current branch has **77 passing unit tests**, plus real-server/headless-Chrome
-verification of idle, single-live, 2-up/4-up multi-live, Archive and Stage. The
-previous Nocturne branch (`version-nocturne-ui`) remains in the parent commit.
+All Nocturne v3 work (optional oil painting, animated progress card, glowing active
+step, friendly wording and unified live gallery) remains in place. The current
+branch has **79 passing unit tests**. The previous v3 commit is the parent.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Nocturne v2 — logo, readability and live drawing (current)
+## Nocturne v4 — single generated reference per concept (current)
+
+### Candidate policy
+
+- Removed the multi-candidate loop in `inspiration_pipeline.py`: each concept now
+  creates exactly one generation job and one `generated/candidate_1.png`.
+- The single generated image is immediately recorded as
+  `chosen_generated`, with a synthetic
+  `generated_selection = {mode: "single_candidate", chosen_id: "generated_1", ...}`.
+- Removed `compare_generated_to_references(...)` from the pipeline and re-roll.
+  Generated images are not rejected by a dHash near-copy threshold.
+- Removed `choose_generated_candidate(...)` from the pipeline and re-roll. The VLM
+  still runs for `create_inspiration_brief`; it no longer compares candidate
+  references or rejects all of them.
+- The reference sidecar records `candidate_policy: "single_generated_reference"`
+  and `originality_check: null`; result metadata records
+  `candidates_per_concept: 1`, `similarity_threshold: null`.
+- `PAINTER_IMAGEGEN_CANDIDATES` default changed from 2 to 1 and `.env.example`
+  documents the single-reference policy. The pipeline hard-codes one generation
+  job per concept so an old environment value cannot reintroduce multiple
+  candidates.
+- Re-roll now needs only the saved brief, generates one image with a new seed, and
+  uses it directly. The requirement for saved reference thumbnails is gone.
+- Studio wording changed from “Choosing the strongest” to “Using the generated
+  reference”. The Stage shows “1 generated reference · used directly”.
+
+### Speed impact
+
+- Reference generation image work is halved by default: one SDXL pass per concept
+  instead of two. With 4 concepts this is 4 generated images instead of 8.
+- The dHash similarity comparison and one VLM chooser call per concept are removed.
+  The VLM brief/idea analysis still runs.
+- The oil-painting stage is unchanged: if Oil painting is on, Hydrogen Brush time
+  remains the dominant cost. If it is off (default), the faster generation path is
+  the whole run.
+
+### Verification
+
+- **79 tests pass** after updating pipeline/reroll assertions.
+- Pipeline test asserts 2 generation jobs for 2 concepts (one each), 1 candidate
+  per concept, zero VLM chooser calls, no similarity field, candidate policy in
+  the sidecar, and single-candidate metadata for both painted and generated-only
+  paths.
+- Re-roll test asserts 1 generated candidate, zero VLM chooser calls and
+  `similarity = None`.
+
+## Nocturne v3 — optional painting, friendly progress and unified live gallery (history)
+
+### Optional oil painting
+
+- New `Settings.oil_painting` (`PAINTER_OIL_PAINTING`, default **false**), CLI
+  `--oil-painting` / `--no-oil-painting`, and Studio toggle `#oilPainting`.
+- `Settings.oil_painting` is returned in `/api/state` defaults; the Studio payload
+  sends `oil_painting`; `StudioManager.start_run()` passes the matching CLI flag
+  and records it on the job (`_public_job` exposes it).
+- `run_inspiration_pipeline(..., oil_painting=False)` skips the gallery viewer and
+  Hydrogen Brush entirely. The VLM-selected generated reference is copied to
+  `concepts/<concept>/final.png`, given a `final_export` record, and recorded with
+  `paint.mode = generated_image_only`. No ORA is created.
+- The generated-only path makes a contact sheet and `paintings.zip` with the
+  generated final PNGs; its README correctly says oil painting was skipped.
+- Re-roll checks the run's `oil_painting` flag. Generated-only re-rolls skip
+  `paint_with_hydrogen`; painted runs still repaint. Variant summaries expose
+  `oil_painting`, `painted_ora`, and `paint_duration_s = None` for generated-only.
+- Stage labels switch to “AI-generated original · no oil pass”, “Download final
+  image”, and an `Output: Generated image only` metadata line. The re-roll button
+  reads “Re-roll image”.
+
+### Studio form and stage behaviour
+
+- Removed the Parallel field. Studio computes `parallel = max(1, concepts)` for a
+  chosen concept count, or the configured default for auto concepts.
+- Added the **Oil painting — optional** switch with explanatory copy, off by
+  default. The form clearly says generated images are final unless the user opts in.
+- The active run replaces the hero with the full-width animated progress card and
+  live canvas cards.
+- The glowing current step is driven by the job log: Explore Ideas, Analyze Visuals,
+  Compose Scene, Paint Details (only when oil is on), Finalize. Generated-only runs
+  have four stages and never show Paint Details.
+- Live card status and detail text uses friendly copy: “Thinking about the scene”,
+  “Creating references”, “Choosing the strongest image”, “Laying in the first
+  strokes”, “Building the scene”, “Adding detail”, “Finishing touches”, “Ready to
+  view”. Raw phase strings and logs are not rendered.
+- The ribbon canvas is optimized for real-time use: 1× resolution, fewer particles,
+  no per-particle shadow blur, and it pauses while idle; `prefers-reduced-motion`
+  is respected.
+
+### Unified live gallery
+
+- Replaced the old dark-teal live gallery HTML/CSS with `_NOCTURNE_GALLERY_PAGE`
+  and `_NOCTURNE_GALLERY_CSS` in `gallery_viewer.py`: Nocturne logo, embedded
+  favicon assets, gold palette, serif titles, stage bar and live cards.
+- Live cards show title, friendly stage/detail, percentage and progress bar only.
+  Technical reference/seed/prompt/log/output sections were removed from the live
+  view; `/idea/`, `/reference/`, `/final/`, `/events`, `/frame/` routes remain for
+  the model/frames and final output.
+- The viewer serves `/assets/` through `nocturne_ui.asset()` and accepts a
+  `studio_url` for the Back to Studio link.
+- The finished static `live.html` snapshot is also Nocturne-styled, with relative
+  final-image paths and no EventSource script.
+
+### Verification
+
+- **79 tests pass**: new tests cover Studio defaults/toggle/parallel, generated-only
+  pipeline finals and ZIP contents, generated-only re-roll, and the updated live
+  gallery markup/friendly progress fields.
+- Real Chrome via CDP verified:
+  - idle Studio form fits with the Concept-only field and Oil painting switch:
+    `.cache/ui-previews/nocturne-v3/actual-idle.png`;
+  - single live job: 5 steps, 1 glowing Paint Details step, live frame loaded:
+    `actual-active-single.png`;
+  - four concurrent live jobs: 5 steps, all four live frames loaded:
+    `actual-active-multi.png`;
+  - generated-only job: 4 steps, 1 glowing Compose Scene step:
+    `actual-active-generated-only.png`;
+  - unified live gallery: `actual-live-gallery.png`.
+
+## Nocturne v2 — logo, readability and live drawing (history)
 
 ### Logo and typography
 
@@ -733,7 +851,7 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **77 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **79 passed** (`uv run pytest -q`).
 - Studio-branch additions: style/aspect propagation, shared-board concept bundles,
   contact sheet/board/ZIP tools, Studio run tracking/stop/reroll command launch,
   mocked reroll/repaint, gallery idea/prompt/output rendering, and variant listing.
@@ -749,6 +867,12 @@ Model rationale:
 - Nocturne v2 additions: logo/SVG/PNG favicon asset routes and page tags, live
   concept data from `preview/state.json` (title, phase, percentage, seq, paint
   elapsed), and main-page assertions for embedded live markup.
+- Nocturne v3 additions: `PAINTER_OIL_PAINTING` default/toggle, Concept-driven
+  parallel count, generated-only pipeline final/ZIP behavior, generated-only
+  re-roll without paint, friendly live gallery fields and unified live-page markup.
+- Nocturne v4 additions: single generated reference per concept, direct reference
+  use, no similarity gate, zero VLM candidate-chooser calls, and generated-only
+  re-roll still using one new reference.
 - Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
   perceptual hashing, and a mocked two-source flow proving generator jobs are
   text-only and generated references reach the painters.
