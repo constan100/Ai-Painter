@@ -340,21 +340,38 @@ default browser unless `--no-browser` is used. The page lets you:
 
 - type the subject;
 - choose any of the six inspiration sources;
-- enter a free-form style or choose a suggestion (`moody`, `cinematic`,
-  `impressionist`, `minimalist`, `vibrant`, and more);
+- pick a **visual style from a select** (expressive painterly oil study, moody
+  cinematic, cinematic, impressionist, vibrant, minimalist, dramatic chiaroscuro,
+  soft pastel, film noir, storybook illustration, watercolour wash, old master);
 - choose aspect, concept count, painting resolution, and parallel paint limit;
-- start a run and watch its log plus the current gallery URL;
+- start a run and watch the **Live control room**: stage bar
+  (Search → Brief → Generate → Paint), latest event, elapsed time, live gallery
+  iframe, console log, and output links;
 - stop the active job (the Studio kills the pipeline process tree and active
   `painter-loop-*` Docker containers for that run);
-- see completed runs and concepts with final images;
-- press **Re-roll & repaint** on a completed concept. This runs
+- browse professional **run history cards** showing a preview, status, style,
+  concept progress, board ideas, generated references, long side, device,
+  backend, concept thumbnails, gallery/board links, contact sheet, and ZIP;
+- open **Open detailed page** (`/run/<run-id>`) to see general run details,
+  model/high-res settings, summary statistics, the final oil painting, chosen
+  generated reference, full scene prompt, VLM rationale, every generated
+  candidate (with the VLM choice marked), high-resolution intermediate stages,
+  and the inspiration thumbnails used to reach the result;
+- download **any individual image/artifact** from the detail page through the
+  attachment route `/download/<run-id>/<path>` (final PNG, reference PNG,
+  candidates, high-res stages, inspiration thumbnails/JPGs, or variants), plus
+  ZIP/contact-sheet/result downloads;
+- press **Re-roll & repaint** on a completed concept in the detail page. This runs
   [reroll.py](src/painter_pipeline/reroll.py), reuses the saved concept brief and
   reference set, generates new seeds, reruns similarity and VLM quality gates, and
   paints a variant under `concepts/<concept>/variants/vN/`. Search and brief
-  writing are not repeated. The original painting stays intact.
+  writing are not repeated. The original painting stays intact and re-roll
+  candidates/stages appear in the detail page.
 
 Only one Studio job runs at a time. The Studio server itself is single-user and
-binds `127.0.0.1`; it serves run files through a path-checked `/files/` route.
+binds `127.0.0.1`; it serves run files through path-checked `/files/`, `/download/`,
+and `/run/` routes. The UI is implemented in
+[studio_ui.py](src/painter_pipeline/studio_ui.py).
 Use `PAINTER_STUDIO_HOST` / `PAINTER_STUDIO_PORT` to change the address.
 
 ## Resolution and paint time
@@ -753,7 +770,7 @@ The Studio stores its subprocess logs under `.cache/studio-jobs/`.
 uv run pytest -q
 ```
 
-The 74 unit tests cover idea generation and validation, numbered input handling,
+The 76 unit tests cover idea generation and validation, numbered input handling,
 license policy, suitability heuristics, MCP response parsing, JSON extraction
 (including the observed duplicated-quote repair), prompt contents, choice
 validation, SSE partial updates and brush-marker state, resolution scaling, and
@@ -766,8 +783,9 @@ detection, a mocked two-source shared-board inspiration flow proving text-only
 jobs reach the generator and generated references reach the painters, style/aspect
 propagation, board assignment, contact-sheet/board/ZIP outputs, Studio command
 construction and stop behavior, the resume-style re-roll/repaint path, SDXL Base
-GGUF defaults/commands, Lanczos high-res target sizing, and optional refiner
-fallback.
+GGUF defaults/commands, Lanczos high-res target sizing, optional refiner
+fallback, Studio artifact collection, detail-page rendering, and attachment
+downloads.
 
 A provider-only smoke check confirmed live API results from all six sources.
 Openverse's anonymous quota was reached during repeated testing, so that source

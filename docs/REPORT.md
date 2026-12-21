@@ -2,24 +2,81 @@
 
 ## Result
 
-The current branch (`version-quality-sdxl-base-refiner`) replaces the default
-2-step SDXL-Turbo generator with the user's downloaded **SDXL Base 1.0 Q4_K GGUF**
-running through **stable-diffusion.cpp**, followed by a **Lanczos high-res fix** to
-the requested painting resolution (up to 1600 px). This is the branch that makes
-larger painting sizes receive real generated detail instead of an upscaled 896 px
-reference. The older diffusers/Turbo path remains as a fast fallback.
+The current branch (`version-studio-polish`) is a GUI-focused update on top of the
+SDXL Base GGUF quality backend and shared-board Studio. It adds a visual style
+select, a redesigned live-job control room with stage progress/live gallery/log,
+professional run-history cards, an in-Studio detailed run page showing every
+generation artifact, per-image download buttons, and restored per-concept
+**Re-roll & repaint** on the detail page.
 
-The current branch has **74 passing unit tests** and a completed real 1600 px
-pipeline smoke. The previous Studio branch (`version-inspiration-studio`) remains
-in the parent commit and supplies style parameters, the shared board, Studio, and
-output tools.
+The current branch has **76 passing unit tests**, real-server HTTP/detail/download
+smokes against completed runs, and headless-Chrome visual checks of the homepage,
+detail page, and simulated active job. The previous quality branch
+(`version-quality-sdxl-base-refiner`) remains in the parent commit.
 
 The previous [interactive sample](../runs/interactive-sample) and original
 [theme-mode sample](../runs/sample) remain as history. Sample directories are
 byte-for-byte copies of their completed runs; their `result.json` files retain the
 original absolute artifact paths while links here use the preserved copies.
 
-## Quality SDXL GGUF branch (current)
+## Studio polish branch (current)
+
+### UI changes
+
+- **Style input is now a select** with the default plus moody cinematic, cinematic,
+  impressionist, vibrant, minimalist, dramatic chiaroscuro, soft pastel, film noir,
+  storybook illustration, watercolour wash, and old master. A custom configured
+  default is still inserted as an option.
+- **Homepage redesign** (`studio_ui.py`): branded header with generator/backend
+  pill, composed form panel, source chips, three-column settings row, improved
+  buttons, dark glass panels, gradients, focus states, responsive layout.
+- **Live control room:** active job title/status, metadata chips, a four-stage
+  progress bar derived from the log, latest event, ticking elapsed timer, live
+  gallery iframe when the viewer URL appears, live output links, console log, and
+  stop button. The form also exposes Stop while active. The idle state has a
+  designed orb/placeholder instead of an empty panel.
+- **Run-history cards:** preview image/status badge, subject, run id, style,
+  updated time, chips for completed concepts, board ideas, generated references,
+  long side, workers, device, and backend, plus concept thumbnails, gallery/board
+  links, contact-sheet and ZIP downloads, and the **Open detailed page** primary
+  button.
+- **Detailed run page** (`GET /run/<run-id>`): run result header, status, run id,
+  style, generator/model/device/steps/guidance/high-res target, summary stat cards,
+  links/downloads for gallery, board, result JSON, run log, full ZIP, and contact
+  sheet. Per concept it shows the final oil painting, chosen generated reference,
+  full scene/negative prompt, VLM rationale and similarity, all generated
+  candidates (selected one marked), high-res intermediate stages, and inspiration
+  board thumbnails used. Re-roll variants show their final, reference, candidates,
+  and stages too.
+- **Individual downloads:** every media card/figure has a Download link through
+  `/download/<run-id>/<relative-path>`, which serves the file with
+  `Content-Disposition: attachment`. Gallery/board/result/log remain viewable via
+  path-checked `/files/` links. PNG, JPG thumbnails, contact sheet, ZIP, and JSON
+  use the same safe run-relative path resolver.
+- **Re-roll & repaint** was restored on each completed concept in the detail page;
+  it POSTs to the existing `/api/reroll` and returns to the home live control room.
+- Old inline CSS/JS was removed from `studio.py`; `studio_ui.py` is now the single
+  source for the homepage/detail rendering.
+
+### Verification
+
+- **76 unit tests pass** (2 new Studio tests: artifact collection and HTTP
+  homepage/detail/attachment download).
+- Ephemeral real-server smoke: homepage `200` with `<select id="style">` and
+  detailed-page controls; detail page `200` included final/reference/candidates/
+  stages/ideas/variants and 12 download links for the real 1600 px run; PNG
+  download returned `200`, `image/png`, `Content-Disposition: attachment`, and
+  exact file bytes; missing run returned a designed 404 page.
+- `node --check` passed for the new homepage JavaScript and the detail-page
+  re-roll script.
+- Headless Chrome screenshots reviewed: homepage with style select and run cards,
+  active-job control room with stage bar/console/links, detail page full height,
+  and lower artifact sections (generated candidates, high-res stages, inspiration
+  ideas, variants).
+- No new pipeline run was needed for the UI branch; the existing completed
+  1600 px quality run and prior 640 px runs were used as real data.
+
+## Quality SDXL GGUF branch (history)
 
 ### Runtime findings
 
@@ -570,13 +627,16 @@ Model rationale:
 
 ## Regression checks
 
-- Orchestrator unit tests: **74 passed** (`uv run pytest -q`).
+- Orchestrator unit tests: **76 passed** (`uv run pytest -q`).
 - Studio-branch additions: style/aspect propagation, shared-board concept bundles,
   contact sheet/board/ZIP tools, Studio run tracking/stop/reroll command launch,
   mocked reroll/repaint, gallery idea/prompt/output rendering, and variant listing.
 - Quality-backend additions: SDXL GGUF defaults, Base/high-res/refiner command
   construction, 1600 px target sizing, refiner-failure fallback, and worker
   argument passing.
+- Studio-polish additions: run-detail artifact aggregation (candidates, stages,
+  ideas, variants), HTTP homepage/detail rendering, attachment download bytes and
+  headers, missing-run 404, style select data, and re-roll button markup.
 - Inspiration tests: brief-schema validation, deterministic seeds/dimensions,
   perceptual hashing, and a mocked two-source flow proving generator jobs are
   text-only and generated references reach the painters.

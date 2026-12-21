@@ -16,8 +16,9 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
+from . import studio_ui
 from .config import load_settings
 from .providers import DISPLAY_NAMES, parse_source_ids
 from .util import utc_now
@@ -30,20 +31,54 @@ class StudioError(RuntimeError):
 
 _STYLE_EXAMPLES = (
     "expressive painterly oil study",
+    "moody cinematic",
     "cinematic",
-    "moody",
     "impressionist",
-    "minimalist",
     "vibrant",
+    "minimalist",
     "dramatic chiaroscuro",
     "soft pastel",
     "film noir",
     "storybook illustration",
+    "watercolour wash",
+    "old master",
 )
 
 
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
+
+
+def _run_relative(run_dir: Path, value: object) -> str | None:
+    """Resolve an artifact path recorded in result.json to a run-relative POSIX path."""
+    if not value:
+        return None
+    path = Path(str(value)).expanduser()
+    if not path.is_absolute():
+        path = run_dir / path
+    try:
+        return path.resolve().relative_to(run_dir.resolve()).as_posix()
+    except (ValueError, OSError):
+        return None
+
+
+def _media_entry(run_id: str, run_dir: Path, relative: str | None, caption: str = "") -> dict[str, Any] | None:
+    if not relative:
+        return None
+    path = (run_dir / relative).resolve()
+    try:
+        path.relative_to(run_dir.resolve())
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    return {
+        "relative": relative,
+        "name": path.name,
+        "caption": caption,
+        "url": f"/files/{run_id}/{relative}",
+        "download_url": f"/download/{run_id}/{relative}",
+    }
 
 
 class StudioManager:
@@ -330,6 +365,171 @@ class StudioManager:
             job["error"] = "Stopped from the studio."
             return self._public_job(job)
 
+    def _run_dir(self, run_id: str) -> Path:
+        if not run_id or "/" in run_id or "\\" in run_id or run_id in {".", ".."}:
+            raise StudioError("Run not found.")
+        run_dir = (self.runs_dir / run_id).resolve()
+        try:
+            run_dir.relative_to(self.runs_dir.resolve())
+        except ValueError as exc:
+            raise StudioError("Run not found.") from exc
+        if not run_dir.is_dir() or not (run_dir / "result.json").is_file():
+            raise StudioError("Run not found.")
+        return run_dir
+
+    def _scan_pngs(
+        self,
+        run_id: str,
+        run_dir: Path,
+        directory: Path,
+        *,
+        caption_prefix: str = "",
+    ) -> list[dict[str, Any]]:
+        entries: list[dict[str, Any]] = []
+        if not directory.is_dir():
+            return entries
+        for path in sorted(directory.glob("*.png")):
+            relative = _run_relative(run_dir, path)
+            media = _media_entry(run_id, run_dir, relative, f"{caption_prefix}{path.stem}")
+            if media:
+                entries.append(media)
+        return entries
+
+    def get_run_detail(self, run_id: str) -> dict[str, Any]:
+        run_dir = self._run_dir(run_id)
+        result = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
+        links = self._run_links(run_id, run_dir)
+        download_links = {
+            key: f"/download/{run_id}/{url.rsplit('/', 1)[-1]}" for key, url in links.items()
+        }
+        concepts: list[dict[str, Any]] = []
+        for state in result.get("concepts") or []:
+            if not isinstance(state, dict):
+                continue
+            concept_id = str(state.get("concept_id") or "")
+            concept_dir = run_dir / "concepts" / concept_id
+            brief = state.get("brief") or {}
+            chosen = state.get("chosen_generated") or {}
+            selection = state.get("generated_selection") or {}
+            final_rel = f"concepts/{concept_id}/final.png"
+            reference_rel = _run_relative(run_dir, state.get("painting_reference_path"))
+            if not reference_rel:
+                reference_rel = f"concepts/{concept_id}/download/reference.png"
+            candidates: list[dict[str, Any]] = []
+            for entry in state.get("generated_candidates") or []:
+                if not isinstance(entry, dict):
+                    continue
+                media = _media_entry(run_id, run_dir, _run_relative(run_dir, entry.get("path")))
+                if not media:
+                    continue
+                media.update(
+                    {
+                        "id": entry.get("id"),
+                        "seed": entry.get("seed"),
+                        "selected": entry.get("id") == chosen.get("id"),
+                        "similarity": (entry.get("similarity") or {}).get("hamming_distance"),
+                    }
+                )
+                candidates.append(media)
+            stages = self._scan_pngs(
+                run_id, run_dir, concept_dir / "generated" / "stages"
+            )
+            ideas: list[dict[str, Any]] = []
+            for item in state.get("inspiration_items") or []:
+                if not isinstance(item, dict):
+                    continue
+                media = _media_entry(
+                    run_id,
+                    run_dir,
+                    _run_relative(run_dir, item.get("image_path")),
+                    str(item.get("title") or ""),
+                )
+                if not media:
+                    continue
+                media.update(
+                    {
+                        "title": item.get("title"),
+                        "provider": item.get("provider"),
+                        "source_url": item.get("source_url"),
+                    }
+                )
+                ideas.append(media)
+            variants: list[dict[str, Any]] = []
+            for variant in state.get("variants") or []:
+                if not isinstance(variant, dict):
+                    continue
+                variant_final_rel = variant.get("relative_final_png") or _run_relative(
+                    run_dir, variant.get("final_png")
+                )
+                variant_dir = (run_dir / variant_final_rel).parent if variant_final_rel else None
+                variant_candidates = (
+                    self._scan_pngs(run_id, run_dir, variant_dir / "generated")
+                    if variant_dir is not None
+                    else []
+                )
+                variant_stages = (
+                    self._scan_pngs(run_id, run_dir, variant_dir / "generated" / "stages")
+                    if variant_dir is not None
+                    else []
+                )
+                variants.append(
+                    {
+                        "variant_id": variant.get("variant_id"),
+                        "status": variant.get("status"),
+                        "title": variant.get("title") or brief.get("title"),
+                        "seed": variant.get("seed"),
+                        "rationale": variant.get("rationale"),
+                        "similarity": (variant.get("similarity") or {}).get("hamming_distance"),
+                        "error": variant.get("error"),
+                        "final": _media_entry(run_id, run_dir, variant_final_rel, "Re-roll final"),
+                        "reference": _media_entry(
+                            run_id,
+                            run_dir,
+                            _run_relative(run_dir, variant.get("reference_png")),
+                            "Re-roll generated reference",
+                        ),
+                        "candidates": variant_candidates,
+                        "stages": variant_stages,
+                    }
+                )
+            concepts.append(
+                {
+                    "concept_id": concept_id,
+                    "title": brief.get("title") or concept_id,
+                    "status": state.get("status"),
+                    "seed": chosen.get("seed"),
+                    "style": brief.get("style") or result.get("style"),
+                    "prompt": brief.get("image_prompt") or "",
+                    "negative_prompt": brief.get("negative_prompt") or "",
+                    "rationale": selection.get("reason") or "",
+                    "originality_check": chosen.get("similarity") or {},
+                    "source_providers": state.get("source_providers") or [],
+                    "final": _media_entry(run_id, run_dir, final_rel, "Final oil painting"),
+                    "reference": _media_entry(run_id, run_dir, reference_rel, "Chosen generated reference"),
+                    "candidates": candidates,
+                    "stages": stages,
+                    "ideas": ideas,
+                    "variants": variants,
+                }
+            )
+        return {
+            "run_id": run_id,
+            "subject": result.get("subject") or result.get("theme") or run_id,
+            "theme": result.get("theme"),
+            "style": result.get("style"),
+            "status": result.get("status"),
+            "schema": result.get("schema"),
+            "started_at": result.get("started_at"),
+            "completed_at": result.get("completed_at"),
+            "updated_at": result.get("updated_at"),
+            "summary": result.get("summary") or {},
+            "generator": result.get("imagegen_requested") or {},
+            "error": result.get("error") or "",
+            "links": links,
+            "download_links": download_links,
+            "concepts": concepts,
+        }
+
     def _run_links(self, run_id: str, run_dir: Path) -> dict[str, str]:
         candidates = {
             "gallery": ("live.html", "Painting gallery"),
@@ -337,6 +537,7 @@ class StudioManager:
             "zip": ("paintings.zip", "Download ZIP"),
             "board": ("inspiration_board.html", "Inspiration board"),
             "result": ("result.json", "result.json"),
+            "run_log": ("run.log", "Run log"),
         }
         links: dict[str, str] = {}
         for key, (filename, label) in candidates.items():
@@ -357,6 +558,9 @@ class StudioManager:
                 result = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
             except Exception:
                 continue
+            requested = result.get("imagegen_requested") or {}
+            model_value = requested.get("model") or (result.get("summary") or {}).get("imagegen_model")
+            model_name = Path(str(model_value)).name if model_value else None
             concepts = []
             for state in result.get("concepts") or []:
                 if not isinstance(state, dict):
@@ -370,6 +574,9 @@ class StudioManager:
                     "status": state.get("status"),
                     "seed": (state.get("chosen_generated") or {}).get("seed"),
                     "final_url": f"/files/{run_id}/{final_rel}" if (run_dir / final_rel).is_file() else None,
+                    "final_download_url": f"/download/{run_id}/{final_rel}"
+                    if (run_dir / final_rel).is_file()
+                    else None,
                     "reference_url": f"/files/{run_id}/concepts/{concept_id}/download/reference.png"
                     if (run_dir / "concepts" / concept_id / "download" / "reference.png").is_file()
                     else None,
@@ -400,7 +607,19 @@ class StudioManager:
                     "status": result.get("status"),
                     "schema": result.get("schema"),
                     "updated_at": result.get("updated_at") or result.get("completed_at") or result.get("started_at"),
+                    "started_at": result.get("started_at"),
+                    "completed_at": result.get("completed_at"),
+                    "details_url": f"/run/{run_id}",
                     "links": self._run_links(run_id, run_dir),
+                    "summary": result.get("summary") or {},
+                    "generator": {
+                        "backend": requested.get("backend"),
+                        "model": model_name,
+                        "device": requested.get("device") or (result.get("summary") or {}).get("imagegen_device"),
+                        "hires_max_side": requested.get("hires_max_side"),
+                        "hires": requested.get("hires"),
+                    },
+                    "error": result.get("error") or "",
                     "concepts": concepts,
                 }
             )
@@ -423,226 +642,23 @@ class StudioManager:
                 "resolution": self.settings.paint_max_side,
                 "parallel": self.settings.multi_paint_concurrency,
             },
-            "styles": list(_STYLE_EXAMPLES),
+            "styles": list(dict.fromkeys([str(self.settings.style), *_STYLE_EXAMPLES])),
+            "generator": {
+                "backend": self.settings.imagegen_backend,
+                "model": Path(str(self.settings.imagegen_model)).name
+                if Path(str(self.settings.imagegen_model)).is_file()
+                else self.settings.imagegen_model,
+                "hires": bool(self.settings.imagegen_hires),
+                "hires_max_side": self.settings.imagegen_hires_max_side,
+                "steps": self.settings.imagegen_steps,
+                "guidance": self.settings.imagegen_guidance,
+                "refiner": bool(self.settings.imagegen_refiner_model),
+            },
             "active": self._public_job(active) if active else None,
             "jobs": recent[:10],
             "runs": self.list_runs(),
             "workspace": str(self.settings.workspace),
         }
-
-
-_STUDIO_CSS = """
-:root { color-scheme:dark; --bg:#0d1318; --panel:#18222b; --panel2:#121a21; --text:#e9eef3; --muted:#a6b4c0; --accent:#70d5c6; --line:#31414e; --danger:#ffb29d; }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI",Arial,sans-serif; }
-main { max-width:1500px; margin:0 auto; padding:24px 24px 40px; }
-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:16px; }
-h1 { font-size:26px; margin:0; } h2 { font-size:18px; margin:0 0 12px; } h3 { margin:0; font-size:16px; }
-.muted { color:var(--muted); font-size:13px; }
-.panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:17px; margin-bottom:16px; }
-.layout { display:grid; grid-template-columns:minmax(300px, .75fr) minmax(420px, 1.25fr); gap:16px; align-items:start; }
-label { display:block; color:var(--muted); font-size:12px; margin:11px 0 5px; }
-input[type=text], input[type=number], select, textarea { width:100%; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:14px "Segoe UI",Arial,sans-serif; }
-textarea { min-height:72px; resize:vertical; }
-.sources { display:grid; grid-template-columns:1fr 1fr; gap:7px 10px; margin-top:6px; }
-.sources label { display:flex; gap:7px; align-items:center; margin:0; color:var(--text); font-size:12px; }
-.row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-button { background:var(--accent); color:#09221e; border:0; border-radius:8px; padding:10px 14px; font-weight:700; cursor:pointer; }
-button.secondary { background:#243541; color:var(--text); border:1px solid var(--line); }
-button.danger { background:#6e3a31; color:#ffe4dc; border:1px solid #985243; }
-button:disabled { opacity:.45; cursor:not-allowed; }
-.actions { display:flex; gap:9px; align-items:center; margin-top:15px; flex-wrap:wrap; }
-.status { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:5px 11px; font-size:12px; color:var(--accent); }
-.status.running { color:#ffe4a4; border-color:#72613e; } .status.failed, .status.stopped { color:var(--danger); border-color:#875347; }
-pre { margin:0; max-height:260px; overflow:auto; white-space:pre-wrap; color:#cfdbe6; font:12px/1.5 Consolas,monospace; background:var(--panel2); border-radius:8px; padding:11px; }
-.links { display:flex; flex-wrap:wrap; gap:13px; margin-top:10px; font-size:13px; }
-a { color:var(--accent); }
-.jobline { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:8px; }
-.error { color:var(--danger); margin-top:9px; min-height:18px; font-size:13px; }
-.run { border-top:1px solid var(--line); padding:15px 0; }
-.run:first-child { border-top:0; padding-top:0; }
-.runhead { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:flex-start; }
-.concepts { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; margin-top:12px; }
-.concept { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px; }
-.concept img { display:block; width:100%; height:auto; max-height:310px; object-fit:contain; background:#0a1014; border-radius:7px; margin-bottom:8px; }
-.concept .meta { color:var(--muted); font-size:11px; margin:4px 0 8px; }
-.variants { display:flex; flex-wrap:wrap; gap:8px; margin-top:9px; }
-.variant { width:92px; font-size:10px; color:var(--muted); }
-.variant img { width:92px; height:68px; object-fit:cover; border-radius:5px; margin:0 0 3px; }
-.empty { color:var(--muted); padding:14px; }
-@media (max-width:1000px) { .layout { grid-template-columns:1fr; } }
-"""
-
-
-_STUDIO_PAGE = r"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painter Studio</title><style>__CSS__</style></head>
-<body><main>
-  <header><div><h1>Painter Studio</h1><div class="muted">Shared board · original generation · parallel oil painting · local only</div></div><div class="muted" id="workspaceLine"></div></header>
-  <div class="layout">
-    <section class="panel">
-      <h2>New painting run</h2>
-      <label for="subject">What do you want to paint?</label>
-      <textarea id="subject" placeholder="A weathered lighthouse on a rocky coast at blue hour"></textarea>
-      <label>Inspiration sources</label>
-      <div class="sources" id="sourceChecks"></div>
-      <label for="style">Style</label>
-      <input id="style" type="text" list="styleList" placeholder="moody, cinematic, impressionist…">
-      <datalist id="styleList"></datalist>
-      <div class="row">
-        <div><label for="aspect">Aspect</label><select id="aspect"><option value="auto">Auto</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option></select></div>
-        <div><label for="concepts">Concepts (0 = auto)</label><input id="concepts" type="number" min="0" value="0"></div>
-        <div><label for="parallel">Parallel paints</label><input id="parallel" type="number" min="1" value="4"></div>
-      </div>
-      <label for="resolution">Painting long side (px)</label>
-      <input id="resolution" type="number" min="256" step="32" value="1600">
-      <div class="actions"><button id="startBtn">Start painting run</button><button id="stopBtn" class="danger" style="display:none">Stop current job</button></div>
-      <div class="error" id="formError"></div>
-      <div class="muted" style="margin-top:11px">The pipeline temporarily unloads the LM Studio LLM, generates on CUDA, restores the LLM, then paints. Re-roll buttons below paint a new variant from a saved brief without repeating searches.</div>
-    </section>
-    <section class="panel">
-      <h2>Live job</h2>
-      <div id="activeBox" class="empty">No job is running.</div>
-      <div class="links" id="activeLinks"></div>
-    </section>
-  </div>
-  <section class="panel" style="margin-top:16px">
-    <h2>Runs</h2>
-    <div id="runsBox" class="empty">Loading…</div>
-  </section>
-</main>
-<script>
-const sourceChecks = document.getElementById('sourceChecks');
-const styleInput = document.getElementById('style');
-const aspect = document.getElementById('aspect');
-const concepts = document.getElementById('concepts');
-const parallel = document.getElementById('parallel');
-const resolution = document.getElementById('resolution');
-const subject = document.getElementById('subject');
-const startBtn = document.getElementById('startBtn');
-const stopBtn = document.getElementById('stopBtn');
-const formError = document.getElementById('formError');
-const activeBox = document.getElementById('activeBox');
-const activeLinks = document.getElementById('activeLinks');
-const runsBox = document.getElementById('runsBox');
-const workspaceLine = document.getElementById('workspaceLine');
-let lastRunsKey = '';
-let lastActiveId = '';
-
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function statusLabel(s) { return s === 'running' ? 'Running' : s === 'stopping' ? 'Stopping' : s === 'completed' ? 'Completed' : s === 'stopped' ? 'Stopped' : s === 'partial' ? 'Partial' : s === 'failed' ? 'Failed' : (s || 'Unknown'); }
-function makeLink(url, text) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text; return a; }
-function fillForm(state) {
-  if (sourceChecks.children.length === 0) {
-    state.sources.forEach(src => {
-      const label = document.createElement('label');
-      const box = document.createElement('input'); box.type = 'checkbox'; box.value = src.id; box.checked = true;
-      label.appendChild(box); label.appendChild(document.createTextNode(src.label)); sourceChecks.appendChild(label);
-    });
-    styleInput.value = state.defaults.style;
-    aspect.value = state.defaults.aspect;
-    concepts.value = state.defaults.concepts;
-    parallel.value = state.defaults.parallel;
-    resolution.value = state.defaults.resolution;
-    const list = document.getElementById('styleList');
-    state.styles.forEach(value => { const o = document.createElement('option'); o.value = value; list.appendChild(o); });
-  }
-}
-async function postJson(url, body) {
-  const response = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {})});
-  let data = null; try { data = await response.json(); } catch (_) {}
-  if (!response.ok) throw new Error((data && data.error) || ('HTTP ' + response.status));
-  return data;
-}
-async function loadState() {
-  try {
-    const response = await fetch('/api/state', {cache:'no-store'});
-    const state = await response.json();
-    fillForm(state);
-    workspaceLine.textContent = state.workspace || '';
-    startBtn.disabled = !!state.active;
-    stopBtn.disabled = !state.active;
-    stopBtn.style.display = state.active ? 'inline-block' : 'none';
-    if (state.active) {
-      const job = state.active;
-      if (lastActiveId !== job.id) { activeBox.innerHTML = ''; lastActiveId = job.id; }
-      activeBox.className = '';
-      activeBox.innerHTML = '<div class="jobline"><strong>' + esc(job.kind === 'reroll' ? 'Re-roll ' + job.concept_id : job.subject) + '</strong><span class="status running">' + esc(statusLabel(job.status)) + '</span></div><div class="muted">' + esc(job.id) + (job.style ? ' · style: ' + esc(job.style) : '') + '</div><pre id="activeLog"></pre>';
-      activeBox.querySelector('#activeLog').textContent = job.log_tail || 'Waiting for output...';
-      activeLinks.textContent = '';
-      if (job.gallery_url) activeLinks.appendChild(makeLink(job.gallery_url, 'Open live gallery'));
-      if (job.run_id) activeLinks.appendChild(makeLink('/files/' + encodeURIComponent(job.run_id) + '/live.html', 'Current gallery snapshot'));
-    } else if (lastActiveId) {
-      activeBox.className = 'empty'; activeBox.textContent = 'No job is running.'; activeLinks.textContent = ''; lastActiveId = '';
-    }
-    const runsKey = JSON.stringify(state.runs);
-    if (runsKey !== lastRunsKey) { lastRunsKey = runsKey; renderRuns(state.runs, state.active); }
-  } catch (err) {
-    formError.textContent = 'Studio connection failed: ' + err.message;
-  }
-}
-function renderRuns(runs, active) {
-  if (!runs.length) { runsBox.className = 'empty'; runsBox.textContent = 'No completed runs yet.'; return; }
-  runsBox.className = ''; runsBox.innerHTML = '';
-  runs.forEach(run => {
-    const section = document.createElement('div'); section.className = 'run';
-    const links = document.createElement('div'); links.className = 'links';
-    const linkMap = {gallery:'Painting gallery', contact_sheet:'Contact sheet', zip:'Download ZIP', board:'Inspiration board', result:'result.json'};
-    Object.entries(run.links || {}).forEach(([key, url]) => links.appendChild(makeLink(url, linkMap[key] || key)));
-    const head = document.createElement('div'); head.className = 'runhead';
-    const title = document.createElement('div');
-    title.innerHTML = '<h3>' + esc(run.subject || run.run_id) + '</h3><div class="muted">' + esc(run.run_id) + (run.style ? ' · style: ' + esc(run.style) : '') + '</div>';
-    const badge = document.createElement('span'); badge.className = 'status ' + (run.status || ''); badge.textContent = statusLabel(run.status);
-    head.appendChild(title); head.appendChild(badge); section.appendChild(head);
-    if (links.childNodes.length) section.appendChild(links);
-    if (run.concepts && run.concepts.length) {
-      const grid = document.createElement('div'); grid.className = 'concepts';
-      run.concepts.forEach(concept => {
-        const card = document.createElement('div'); card.className = 'concept';
-        if (concept.final_url) {
-          const img = document.createElement('img'); img.loading = 'lazy'; img.src = concept.final_url + '?v=' + encodeURIComponent(run.updated_at || '1'); img.alt = concept.title || concept.concept_id; card.appendChild(img);
-        }
-        const heading = document.createElement('div'); heading.innerHTML = '<h3>' + esc(concept.title || concept.concept_id) + '</h3><div class="meta">' + esc(concept.concept_id) + (concept.seed != null ? ' · seed ' + esc(concept.seed) : '') + ' · ' + esc(concept.status) + '</div>'; card.appendChild(heading);
-        const btn = document.createElement('button'); btn.className = 'secondary'; btn.textContent = 'Re-roll & repaint'; btn.disabled = !!active || concept.status !== 'completed'; btn.dataset.run = run.run_id; btn.dataset.concept = concept.concept_id;
-        btn.addEventListener('click', () => reroll(run.run_id, concept.concept_id)); card.appendChild(btn);
-        if (concept.variants && concept.variants.length) {
-          const variants = document.createElement('div'); variants.className = 'variants';
-          concept.variants.forEach(v => {
-            const item = document.createElement('div'); item.className = 'variant';
-            if (v.final_url) { const im = document.createElement('img'); im.loading='lazy'; im.src=v.final_url + '?v=' + encodeURIComponent(run.updated_at || '1'); im.alt=v.variant_id; item.appendChild(im); }
-            const txt = document.createElement('div'); txt.textContent = (v.variant_id || 'variant') + ' · ' + (v.status || '') + (v.seed != null ? ' · seed ' + v.seed : ''); item.appendChild(txt); variants.appendChild(item);
-          });
-          card.appendChild(variants);
-        }
-        grid.appendChild(card);
-      });
-      section.appendChild(grid);
-    }
-    runsBox.appendChild(section);
-  });
-}
-async function reroll(runId, conceptId) {
-  formError.textContent = '';
-  try { await postJson('/api/reroll', {run_id: runId, concept_id: conceptId}); await loadState(); }
-  catch (err) { formError.textContent = err.message; }
-}
-startBtn.addEventListener('click', async () => {
-  formError.textContent = '';
-  const sources = Array.from(sourceChecks.querySelectorAll('input:checked')).map(x => x.value);
-  if (!subject.value.trim()) { formError.textContent = 'Enter something to paint.'; return; }
-  if (!sources.length) { formError.textContent = 'Choose at least one inspiration source.'; return; }
-  try {
-    await postJson('/api/run', {subject: subject.value.trim(), sources, style: styleInput.value, aspect: aspect.value, concepts: concepts.value, resolution: resolution.value, parallel: parallel.value});
-    await loadState();
-  } catch (err) { formError.textContent = err.message; }
-});
-stopBtn.addEventListener('click', async () => {
-  formError.textContent = '';
-  try { await postJson('/api/stop', {}); await loadState(); } catch (err) { formError.textContent = err.message; }
-});
-loadState(); setInterval(loadState, 1200);
-</script></body></html>
-"""
 
 
 class _StudioHandler(BaseHTTPRequestHandler):
@@ -651,11 +667,19 @@ class _StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
-    def _send(self, status: int, content_type: str, data: bytes) -> None:
+    def _send(
+        self,
+        status: int,
+        content_type: str,
+        data: bytes,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         try:
             self.wfile.write(data)
@@ -684,12 +708,30 @@ class _StudioHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/":
-                page = (
-                    _STUDIO_PAGE.replace("__CSS__", _STUDIO_CSS)
-                )
+                page = studio_ui.STUDIO_PAGE.replace("__CSS__", studio_ui.STUDIO_CSS)
                 self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
             elif path == "/api/state":
                 self._json(200, manager.snapshot())
+            elif path.startswith("/run/"):
+                run_id = unquote(path[len("/run/") :]).strip("/")
+                try:
+                    detail = manager.get_run_detail(run_id)
+                    page = studio_ui.render_run_detail_page(detail)
+                    self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+                except StudioError as exc:
+                    self._send(
+                        404,
+                        "text/html; charset=utf-8",
+                        studio_ui.render_not_found_page(str(exc)).encode("utf-8"),
+                    )
+                except Exception as exc:
+                    self._send(
+                        500,
+                        "text/html; charset=utf-8",
+                        studio_ui.render_not_found_page(f"Could not load run details: {exc}").encode("utf-8"),
+                    )
+            elif path.startswith("/download/"):
+                self._serve_file(manager, unquote(path[len("/download/") :]), download=True)
             elif path.startswith("/files/"):
                 self._serve_file(manager, unquote(path[len("/files/") :]))
             else:
@@ -697,7 +739,7 @@ class _StudioHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError):
             pass
 
-    def _serve_file(self, manager: StudioManager, relative: str) -> None:
+    def _serve_file(self, manager: StudioManager, relative: str, *, download: bool = False) -> None:
         run_id, separator, subpath = relative.partition("/")
         if not separator or not run_id or not subpath:
             self._send(404, "text/plain; charset=utf-8", b"not found\n")
@@ -716,7 +758,12 @@ class _StudioHandler(BaseHTTPRequestHandler):
         if target.suffix.lower() in {".json", ".log", ".txt"}:
             content_type += "; charset=utf-8"
         try:
-            self._send(200, content_type, target.read_bytes())
+            headers = None
+            if download:
+                headers = {
+                    "Content-Disposition": f"attachment; filename*=UTF-8''{quote(target.name, safe='')}"
+                }
+            self._send(200, content_type, target.read_bytes(), headers)
         except OSError:
             self._send(404, "text/plain; charset=utf-8", b"not found\n")
 
