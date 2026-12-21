@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import './theme-noir.css';
 import { visionIdeas } from './visionIdeas';
 
 const sourceNames = {
@@ -151,7 +152,7 @@ function StudioPage({ state, onRefresh }) {
   return <>
     <main className="home-page home-blue-hour">
       <section className="blue-hour-stage">
-        <div className="blue-hour-image" aria-hidden="true" />
+        <div className="blue-hour-image" aria-hidden="true" style={artworks[0]?.final_url ? { backgroundImage: `url("${artworks[0].final_url}")` } : undefined} />
         <div className="blue-hour-copy">
           <p className="eyebrow">A canvas in the quiet hours</p>
           <h1>Follow the<br />blue hour.</h1>
@@ -222,14 +223,17 @@ function progressStage(job) {
   return 0;
 }
 
-function ProgressStepper({ stage, complete = false }) {
-  const current = complete ? progressStages.length - 1 : Math.max(0, Math.min(stage, progressStages.length - 1));
-  return <div className={`painting-stepper ${complete ? 'is-complete' : ''}`} role="list" aria-label="Painting progress">
-    <div className="stepper-track" aria-hidden="true"><i style={{ width: `${complete ? 100 : current / (progressStages.length - 1) * 100}%` }} /></div>
-    {progressStages.map((label, index) => <div key={label} role="listitem" className={`painting-step ${index < current || complete ? 'done' : ''} ${index === current && !complete ? 'current' : ''}`} aria-current={index === current && !complete ? 'step' : undefined}>
-      <span className="step-orb">{index < current || complete ? '✓' : ['⌕', '◉', '✿', '✎', '☆'][index]}</span><span>{label}</span>
-    </div>)}
-  </div>;
+function ProgressSteps({ stage, complete = false }) {
+  const current = complete ? progressStages.length : Math.max(0, Math.min(stage, progressStages.length - 1));
+  return <ol className="ps-steps" aria-label="Painting progress">
+    {progressStages.map((label, index) => {
+      const done = complete || index < current;
+      const now = !complete && index === current;
+      return <li key={label} className={`${done ? 'done' : ''} ${now ? 'current' : ''}`} aria-current={now ? 'step' : undefined}>
+        <span className="ps-mark">{done ? '✓' : now ? '•' : ''}</span><span className="ps-label">{label}</span><span className="ps-note">{done ? 'Done' : now ? 'Now' : ''}</span>
+      </li>;
+    })}
+  </ol>;
 }
 
 function ProgressAtmosphere() {
@@ -247,32 +251,40 @@ function ActiveProgress({ job, onStop, error }) {
   const displayedConcept = concepts.find(concept => concept.preview_url) || concepts[0];
   const hasImage = Boolean(displayedConcept?.preview_url);
   const stateText = displayedConcept?.phase_text || (hasImage ? 'A first image is ready; the remaining details are taking shape.' : ['Searching for inspiration', 'Reading the visual references', 'Composing your scene', 'Painting the details', 'Adding the final light'][currentStage]);
-  return <section className="blue-brief progress-brief" aria-live="polite">
-    <div className="blue-brief-heading"><span className="eyebrow">Painting in progress</span><span className="progress-pulse"><i /> LIVE</span></div>
-    <h2>Creating your masterpiece…</h2>
-    <p className="progress-subtitle">{job.subject || 'Your scene is taking shape'}{job.concept_count > 1 ? ` · ${job.concept_count} concepts` : ''}</p>
-    <ProgressStepper stage={currentStage} />
-    <div className={`progress-canvas ${hasImage ? 'has-image' : 'is-waiting'}`}>
-      {hasImage ? <><img className="progress-reveal" src={displayedConcept.preview_url} alt={displayedConcept.title || 'Generated painting preview'} /><div className="progress-image-caption"><strong>{displayedConcept.title || job.subject || 'First painting'}</strong><span>{displayedConcept.status === 'completed' ? 'Painting complete' : 'Painting underway'}</span></div></> : <><ProgressAtmosphere /><div className="progress-wait-mark"><span>✦</span></div><p>{currentStage < 2 ? 'Gathering inspiration for your scene…' : 'The canvas opens when your painting is ready.'}</p></>}
+  const pct = displayedConcept?.progress_pct != null ? Math.round(displayedConcept.progress_pct) : null;
+  return <section className="blue-brief progress-brief progress-split" aria-live="polite">
+    <div className="ps-canvas">
+      <div className={`ps-frame ${hasImage ? 'has-image' : 'is-waiting'}`}>
+        {hasImage ? <img className="progress-reveal" src={displayedConcept.preview_url} alt={displayedConcept.title || 'Generated painting preview'} /> : <><ProgressAtmosphere /><p>{currentStage < 2 ? 'Gathering inspiration for your scene…' : 'The canvas opens when your painting is ready.'}</p></>}
+      </div>
+      <div className="ps-meta"><span>Live canvas</span>{pct != null && <span>{pct}%</span>}</div>
     </div>
-    <div className="progress-foot"><div><b>{stateText}</b>{displayedConcept?.progress_pct != null && <span>{Math.round(displayedConcept.progress_pct)}%</span>}</div><button className="button danger" onClick={onStop}>Stop painting</button></div>
-    {error && <p className="error-message" role="alert">{error}</p>}
+    <div className="ps-side">
+      <div className="ps-top"><span className="eyebrow">Painting in progress</span><span className="progress-pulse"><i /> Live</span></div>
+      <h2>Your painting is <em>taking shape</em></h2>
+      <p className="progress-subtitle">{job.subject || 'Your scene is taking shape'}{job.concept_count > 1 ? ` · ${job.concept_count} concepts` : ''}</p>
+      <ProgressSteps stage={currentStage} />
+      <p className="ps-state">{stateText}</p>
+      <div className="ps-actions"><button className="button danger" onClick={onStop}>Stop painting</button></div>
+      {error && <p className="error-message" role="alert">{error}</p>}
+    </div>
   </section>;
 }
 
 function CompletedProgress({ run, concept, onCreate }) {
   const detailsHref = studioPath(`/run/${encodeURIComponent(run.run_id)}#${encodeURIComponent(concept.concept_id)}`);
-  return <section className="blue-brief progress-brief completed-brief" aria-live="polite">
-    <div className="blue-brief-heading"><span className="eyebrow">Painting complete</span><span className="progress-finished">✓ READY</span></div>
-    <h2>Your painting is ready.</h2>
-    <p className="progress-subtitle">The finished canvas is waiting in your gallery.</p>
-    <ProgressStepper stage={progressStages.length - 1} complete />
-    <div className="progress-canvas has-image">
-      <img className="progress-reveal" src={concept.final_url} alt={concept.title || run.subject || 'Generated painting'} />
-      <div className="progress-image-caption"><strong>{concept.title || run.subject || 'Completed painting'}</strong><span>{concept.concept_id} · {concept.status || 'completed'}</span></div>
+  return <section className="blue-brief progress-brief progress-split completed-brief" aria-live="polite">
+    <div className="ps-canvas">
+      <div className="ps-frame has-image"><img className="progress-reveal" src={concept.final_url} alt={concept.title || run.subject || 'Generated painting'} /></div>
+      <div className="ps-meta"><span>{concept.title || run.subject || 'Completed painting'}</span><span>{concept.concept_id}</span></div>
     </div>
-    <div className="progress-foot completed-foot"><span>All five steps complete</span><a className="button primary" href={detailsHref}>View generated paintings <span>↗</span></a></div>
-    <button type="button" className="progress-new-button" onClick={onCreate}>Start another painting</button>
+    <div className="ps-side">
+      <div className="ps-top"><span className="eyebrow">Painting complete</span><span className="progress-finished">✓ Ready</span></div>
+      <h2>Your painting is <em>ready</em></h2>
+      <p className="progress-subtitle">The finished canvas is waiting in your gallery.</p>
+      <ProgressSteps stage={progressStages.length} complete />
+      <div className="ps-actions"><a className="button primary" href={detailsHref}>View generated paintings <span>↗</span></a><button type="button" className="progress-new-button" onClick={onCreate}>Start another painting</button></div>
+    </div>
   </section>;
 }
 
@@ -320,34 +332,36 @@ function DetailPage({ runId }) {
   if (!detail) return <main className="subpage"><div className="empty-archive"><span className="spinner" /> Loading study…</div></main>;
   const concepts = detail.concepts || [];
   const selected = concepts.find(concept => concept.concept_id === selectedConceptId) || concepts[0];
-  return <main className="subpage detail-page">
+  const selectedIndex = Math.max(0, concepts.findIndex(concept => concept.concept_id === selected?.concept_id));
+  const title = selected?.title || detail.subject || 'Untitled study';
+  const words = String(title).split(' ');
+  const lastWord = words.length > 1 ? words.pop() : '';
+  const canvas = selected?.width && selected?.height ? `${selected.width} × ${selected.height}` : 'Studio original';
+  return <main className="subpage detail-page plate-page">
     <a className="back-link" href={studioPath('/gallery')}>← Back to gallery</a>
     {message && <p className="success-message" role="status">{message}</p>}{error && <p className="error-message" role="alert">{error}</p>}
-    <div className="painting-story-layout">
-      <figure className="painting-story-canvas">
+    <section className="plate">
+      <p className="eyebrow">Plate {String(selectedIndex + 1).padStart(2, '0')} · {selected?.concept_id || 'study'}</p>
+      <div className="plate-frame"><div className="plate-mat">
         {selected?.final?.url ? <img src={selected.final.url} alt={selected.title || detail.subject} /> : <div className="image-empty">Painting in progress</div>}
-        <figcaption><span>NOCTURNE · STUDY {selected?.concept_id || '01'}</span><span>{detail.style || 'Painterly study'}</span></figcaption>
-      </figure>
-      <aside className="painting-story-panel">
-        <p className="eyebrow">Painting / {selected?.concept_id || 'Study'}</p>
-        <h1>{selected?.title || detail.subject}</h1>
-        <div className="story-palette" aria-hidden="true"><i /><i /><i /><i /></div>
-        <p className="story-rationale">{selected?.rationale || selected?.prompt || 'An original interpretation, shaped from the shared inspiration board.'}</p>
-        <div className="story-metadata">
-          <div><span>STYLE</span><strong>{detail.style || 'Painterly study'}</strong></div>
-          <div><span>CANVAS</span><strong>{selected?.width && selected?.height ? `${selected.width} × ${selected.height} px` : 'Studio original'}</strong></div>
-          <div><span>STATUS</span><Status value={selected?.status || detail.status} /></div>
-          {selected?.seed != null && <div><span>SEED</span><strong>{selected.seed}</strong></div>}
-        </div>
-        <div className="story-actions">
-          {selected?.final?.download_url && <a className="button primary" href={selected.final.download_url}>Download painting ↓</a>}
-          {selected && <button className="button quiet" onClick={() => reroll(selected.concept_id)}>Create a re-roll ↗</button>}
-        </div>
-        {detail.links && <details className="story-downloads"><summary>Run files and contact sheets <span>＋</span></summary><div>{Object.entries(detail.links).map(([key, url]) => <a key={key} href={url}>{key.replaceAll('_', ' ')} ↓</a>)}</div></details>}
-      </aside>
-    </div>
+      </div></div>
+      <h1>{lastWord ? <>{words.join(' ')} <em>{lastWord}</em></> : title}</h1>
+      <p className="plate-sub">{detail.style || 'Painterly study'} · {canvas} · {String(selected?.status || detail.status || 'ready').replaceAll('_', ' ')}</p>
+      <p className="plate-text">{selected?.rationale || selected?.prompt || 'An original interpretation, shaped from the shared inspiration board.'}</p>
+      <div className="plate-specs">
+        <div><span>Style</span><strong>{detail.style || 'Painterly study'}</strong></div>
+        <div><span>Canvas</span><strong>{canvas}</strong></div>
+        {selected?.seed != null && <div><span>Seed</span><strong>{selected.seed}</strong></div>}
+        <div><span>Status</span><Status value={selected?.status || detail.status} /></div>
+      </div>
+      <div className="plate-actions">
+        {selected?.final?.download_url && <a className="button primary" href={selected.final.download_url}>Download painting ↓</a>}
+        {selected && <button className="button quiet" onClick={() => reroll(selected.concept_id)}>Create a re-roll ↗</button>}
+      </div>
+      {detail.links && <details className="story-downloads"><summary>Run files and contact sheets <span>＋</span></summary><div>{Object.entries(detail.links).map(([key, url]) => <a key={key} href={url}>{key.replaceAll('_', ' ')} ↓</a>)}</div></details>}
+    </section>
     {concepts.length > 1 && <section className="concept-rail" aria-label="Other concepts from this painting">
-      <div className="section-heading"><div><p className="eyebrow">The study series</p><h2>Other interpretations</h2></div><span>{concepts.findIndex(concept => concept.concept_id === selected?.concept_id) + 1} / {concepts.length}</span></div>
+      <div className="section-heading"><div><p className="eyebrow">The study series</p><h2>Other interpretations</h2></div><span>{selectedIndex + 1} / {concepts.length}</span></div>
       <div className="concept-rail-items">{concepts.map((concept, index) => <a href={`#${encodeURIComponent(concept.concept_id)}`} key={concept.concept_id} onClick={event => chooseConcept(event, concept.concept_id)} className={concept.concept_id === selected?.concept_id ? 'concept-rail-item selected' : 'concept-rail-item'} aria-current={concept.concept_id === selected?.concept_id ? 'true' : undefined}>
         {concept.final?.url ? <img src={concept.final.url} alt="" loading="lazy" /> : <span className="concept-rail-empty">✦</span>}
         <span><b>{concept.title || `Concept ${index + 1}`}</b><small>{concept.concept_id} · {concept.status || 'study'}</small></span>
