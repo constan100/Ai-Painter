@@ -547,6 +547,30 @@ class StudioManager:
             stages = self._scan_pngs(
                 run_id, run_dir, concept_dir / "generated" / "stages"
             )
+            # The generator copies its final stage to candidate_1.png. Do not show
+            # that byte-identical copy again as a separate "stage" thumbnail.
+            seen_digests: set[str] = set()
+            for candidate in candidates:
+                try:
+                    seen_digests.add(
+                        hashlib.sha256(Path(str(run_dir / candidate["relative"])).read_bytes()).hexdigest()
+                    )
+                except OSError:
+                    continue
+            if seen_digests:
+                deduped_stages = []
+                for stage in stages:
+                    try:
+                        digest = hashlib.sha256(
+                            Path(str(run_dir / stage["relative"])).read_bytes()
+                        ).hexdigest()
+                    except OSError:
+                        digest = ""
+                    if digest in seen_digests:
+                        continue
+                    seen_digests.add(digest)
+                    deduped_stages.append(stage)
+                stages = deduped_stages
             ideas: list[dict[str, Any]] = []
             for item in state.get("inspiration_items") or []:
                 if not isinstance(item, dict):
