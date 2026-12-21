@@ -2,7 +2,7 @@
 
 An external, local-first orchestration layer for:
 
-**typed subject + style -> six key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL Base GGUF + high-res fix generates one reference per concept -> optional Hydrogen Brush oil painting -> gallery with board, contact sheet, and download ZIP**
+**typed subject + style -> nine key-free inspiration sources -> shared inspiration board -> VLM writes cross-source concepts -> local SDXL Base GGUF + high-res fix generates one reference per concept -> optional Hydrogen Brush oil painting -> gallery with board, contact sheet, and download ZIP**
 
 The Hydrogen Brush checkout in this workspace is the rendering dependency. This
 branch uses web images only as loose inspiration: it never hands a source photo
@@ -22,13 +22,15 @@ untouched and runnable.
 - The loaded model accepts image inputs and writes the scene briefs and final
   generated-image quality checks.
 - Inspiration sources need no API keys: Wikimedia Commons, Openverse, The Met,
-  Art Institute of Chicago, Cleveland Museum of Art, and NASA Image Library.
+  Art Institute of Chicago, Cleveland Museum of Art, NASA Image Library, and
+  Library of Congress Prints & Photographs, the Rijksmuseum, and Internet Archive.
   Openverse's anonymous API is rate-limited; if throttled, that source is skipped
   and the others continue.
 - Local image generator: the downloaded SDXL Base 1.0 GGUF
   (`sd_xl_base_1.0_0_Q4_K.gguf`) via `stable-diffusion.cpp` `sd-cli.exe` in
-  `.tools/stable-diffusion.cpp/`, with a Lanczos high-res second pass to the
-  painting resolution (up to 1600 px). On this PC the pipeline temporarily unloads
+  `.tools/stable-diffusion.cpp/`, with a 16-step Lanczos high-res second pass to
+  the generated reference cap (1600 px). Larger requested final sizes are
+  Lanczos-resized after generation. On this PC the pipeline temporarily unloads
   Bionic's LLM to free VRAM, generates on CUDA, then reloads the LLM. The older
   `stabilityai/sdxl-turbo` diffusers backend remains as the fast fallback.
 - The legacy Commons-only path (`--single-source`) still uses `mcp-searxng`
@@ -79,6 +81,18 @@ cd C:\Users\mehdi\Desktop\Painter
 .\scripts\setup.ps1
 uv run painter-loop "a lighthouse on a rocky cliff at dusk"
 ```
+
+If the Studio or painting worker stops after image generation, resume the same
+run from the generated references already saved in its run directory:
+
+```powershell
+uv run painter-loop --resume-run <run-id>
+```
+
+The Studio also offers **Resume saved work** for interrupted runs with a saved
+generated-reference checkpoint. Resume retries unfinished concept painting and
+finalization; it does not repeat source search or image generation. Runs stopped
+before the references were saved need a new run.
 
 Or use no subject to have the local text model propose numbered ideas first:
 
@@ -156,16 +170,15 @@ GPU lease. SearXNG at `http://localhost:8080` is needed only by the legacy
 5. The board is split into **cross-source concept bundles**. A concept normally
    combines 1–3 references from different sources; with fewer sources or a small
    board it gracefully reuses unused references from the available sources.
-   `--concepts N` sets the count; default `0` chooses up to four concepts (or one
-   per available source when fewer than four sources contribute).
+   `--concepts N` sets the count; the default is `1`.
 6. For each concept, the local VLM writes a new **original scene brief** in the
    requested `--style` and `--aspect`: subject arrangement, setting, composition,
    viewpoint, lighting, palette, mood, details, image prompt, and negative prompt.
    The prompt explicitly forbids reproducing any supplied image. The concept
    variation text tells the VLM to make each concept distinct.
 7. The `sd_cpp` worker generates **one text-only reference per concept**:
-   SDXL Base GGUF at 1024 px for 24 steps, then a Lanczos high-res pass at 0.45
-   denoise to the requested painting size (up to `hires_max_side`, default
+   SDXL Base GGUF at 1024 px for 24 steps, then a 16-step Lanczos high-res pass at
+   0.40 denoise to the generated reference cap (`hires_max_side`, default
    1600 px). It receives only the styled prompt and settings; no reference image,
    img2img input, depth map, or source pixels are sent to it.
 8. That generated image is used **directly** as
@@ -201,7 +214,7 @@ General flags:
 --parallel N           maximum simultaneous paintings (default 4)
 --style STYLE          visual style, e.g. moody, cinematic, impressionist, minimalist, vibrant
 --aspect MODE          auto, landscape, portrait, or square
---concepts N           number of cross-source concepts; 0 = automatic
+--concepts N           number of cross-source concepts; default 1, minimum 1
 --ui                   open the local interactive Studio (start/stop/re-roll/history)
 --mode text|vlm        legacy per-image selection mode; inspiration mode uses the VLM throughout
 --quiet                write logs without console event output
@@ -229,6 +242,9 @@ Source names for `--sources`:
 | `artic` | `aic` | Art Institute of Chicago artworks |
 | `cleveland` | `cma` | Cleveland Museum of Art artworks |
 | `nasa` | — | NASA Image Library: Earth, space, missions, and some creative photography |
+| `loc` | `loc.gov` | Library of Congress Prints & Photographs catalog |
+| `rijksmuseum` | `rijks` | Rijksmuseum collection; current keyless Linked Data search and IIIF image delivery |
+| `internet_archive` | `ia` | Internet Archive image items; Advanced Search plus item file metadata |
 
 The museum sources mostly return artworks rather than modern photographs. NASA
 usually has public-domain imagery, but its API lacks a reliable per-image license
@@ -256,13 +272,13 @@ is still available through `--single-source` for comparison.
 |---|---|---|
 | Subject | The quoted CLI argument; if omitted, `generate_ideas()` / `prompt_for_idea()` in [ideas.py](src/painter_pipeline/ideas.py) asks for one idea number | A subject/search query for every source |
 | Style + aspect | `--style`, `--aspect`, `--concepts` (or Studio form controls) | Creative brief inputs for every concept |
-| Search | `search_provider()` in [providers.py](src/painter_pipeline/providers.py) queries six key-free APIs | Per-source candidate metadata and raw request records |
+| Search | `search_provider()` in [providers.py](src/painter_pipeline/providers.py) queries nine key-free APIs | Per-source candidate metadata and raw request records |
 | Filter + dedupe | `filter_candidates()` in [filtering.py](src/painter_pipeline/filtering.py) with `enforce_license=False`, then URL/SHA-1 dedupe and at most five | Unique inspiration references per source; no source original saved as a painting input |
 | Shared board | `_plan_concept_bundles()` in [inspiration_pipeline.py](src/painter_pipeline/inspiration_pipeline.py) mixes ranked references across sources | `inspiration_board.json`, browsable `.html`, 1–3 refs per concept |
 | VLM brief | `create_inspiration_brief()` in [inspiration.py](src/painter_pipeline/inspiration.py) receives a concept bundle and writes `brief.json` | New original scene brief with style, aspect, and a text-only image prompt |
 | Generate | `generate_with_lease()` in [image_generation.py](src/painter_pipeline/image_generation.py) runs [imagegen_worker.py](scripts/imagegen_worker.py) with SDXL Base GGUF + Lanczos high-res | One new text-only reference per concept, at the requested size |
 | Use directly | The single generated file is copied to `download/reference.png` | No similarity gate; no VLM candidate chooser; no alternate candidates |
-| Optional paint | With `--oil-painting` / `PAINTER_OIL_PAINTING=true`, concept states go to a thread pool and each worker calls `paint_with_hydrogen()` | One Docker oil painting per concept; Studio sets parallel workers to the chosen concept count. Off by default: the selected generated reference becomes `final.png` |
+| Optional paint | With `--oil-painting` / `PAINTER_OIL_PAINTING=true`, concept states go to a thread pool and each worker calls `paint_with_hydrogen()` | One Docker oil painting per concept; Studio sets parallel workers to the chosen concept count. Off by default: the selected generated reference is resized to the requested final max edge and becomes `final.png` |
 | Gallery + outputs | `GalleryPaintingView` in [gallery_viewer.py](src/painter_pipeline/gallery_viewer.py), [output_tools.py](src/painter_pipeline/output_tools.py) | Unified Nocturne live/static gallery, live frames, contact sheet, board page, `paintings.zip` |
 | Interactive Studio | `StudioManager` / `serve_studio()` in [studio.py](src/painter_pipeline/studio.py), with [reroll.py](src/painter_pipeline/reroll.py) | Form, stop, run history, re-roll and repaint one saved concept |
 | Export | `finalize_png_export()` in [exporting.py](src/painter_pipeline/exporting.py) inside each worker | Per-concept `final.png`; converts non-PNG output or extracts an ORA merged image if needed |
@@ -333,20 +349,43 @@ simulates that sharing violation and verifies the retry.
 
 ```powershell
 uv run painter-loop --ui
+# or run the web UI as its own command:
+uv run painter-studio
 ```
 
-This starts the local **Nocturne** Studio at `http://127.0.0.1:8765/` and opens
-it in the default browser unless `--no-browser` is used. The Studio now uses a
+Both commands start the local **Nocturne** Studio at `http://127.0.0.1:8765/`
+and open it in the default browser. Use `uv run painter-studio --no-browser`
+to leave the browser closed; `painter-studio` also accepts `--host` and `--port`.
+It runs as a standalone web server and still starts painting workers when you
+submit a job in the UI. The Studio now uses a
 dark, gold-accented gallery style with **larger, more readable typography**,
 the crescent/water/star **Nocturne logo**, and matching browser-tab icons:
 
 - header mark: `/assets/nocturne-logo.svg`
 - tab icons: `/assets/nocturne-favicon.svg` and `/assets/nocturne-favicon.png`
 
+The interactive Studio UI is a React app built with Vite. Build it once before
+launching the Python server:
+
+```powershell
+cd frontend
+npm install
+npm run build
+cd ..
+uv run painter-studio
+```
+
+For UI development, run `npm run dev:studio` from `frontend`. It starts the
+Python API first, confirms that `/api/state` responds, and then starts Vite.
+Open `http://127.0.0.1:5173/ui/`; press Ctrl+C once to stop both servers. You
+can still run them separately with `uv run painter-studio --no-browser` in one
+terminal and `npm run dev` in another. Vite proxies API and artwork requests to
+the Python server on port 8765.
+
 ### Studio main page (`/`)
 
 - type the subject;
-- choose any of the six inspiration sources;
+- choose any of the nine inspiration sources;
 - pick a **visual style from a select** (expressive painterly oil study, moody
   cinematic, cinematic, impressionist, vibrant, minimalist, dramatic chiaroscuro,
   soft pastel, film noir, storybook illustration, watercolour wash, old master);
@@ -678,14 +717,14 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_FETCH_MCP_COMMAND` | `uvx` | Executable for Bionic's Fetch MCP |
 | `PAINTER_FETCH_MCP_ARGS` | `["mcp-server-fetch"]` | JSON array of Fetch MCP arguments |
 | `PAINTER_FETCH_TIMEOUT_S` | `90` | Fetch MCP page-read timeout |
-| `PAINTER_MULTI_SOURCES` | `wikimedia_commons,openverse,met,artic,cleveland,nasa` | Default source order for the direct-subject inspiration flow |
+| `PAINTER_MULTI_SOURCES` | `wikimedia_commons,openverse,met,artic,cleveland,nasa,loc,rijksmuseum,internet_archive` | Default source order for the direct-subject inspiration flow |
 | `PAINTER_PROVIDER_SCAN_LIMIT` | `30` | Raw candidates/API records inspected per source before filtering |
 | `PAINTER_MULTI_CANDIDATES_PER_SOURCE` | `5` | Maximum eligible unique thumbnails sent to the VLM per source |
 | `PAINTER_MULTI_PAINT_CONCURRENCY` | `4` | Maximum simultaneous Hydrogen Brush containers |
 | `PAINTER_LICENSE_GATE` | `false` | When false, source license/attribution does not reject a candidate; technical filters remain |
 | `PAINTER_STYLE` | `expressive painterly oil study` | Default free-form style; `--style` overrides |
 | `PAINTER_IMAGEGEN_ASPECT` | `auto` | `auto`, `landscape`, `portrait`, or `square`; `--aspect` overrides |
-| `PAINTER_CONCEPT_COUNT` | `0` | Cross-source concepts to make; 0 = automatic (up to four) |
+| `PAINTER_CONCEPT_COUNT` | `1` | Cross-source concepts to make; minimum 1 |
 | `PAINTER_STUDIO_HOST` / `PAINTER_STUDIO_PORT` | `127.0.0.1` / `8765` | Local Studio bind address |
 | `PAINTER_IMAGEGEN_BACKEND` | auto (`sd_cpp` when local runtime + Base GGUF exist, else `diffusers`) | `sd_cpp` is the quality backend; `diffusers` is the fast Turbo fallback |
 | `PAINTER_IMAGEGEN_MODEL` | downloaded SDXL Base `.gguf` path (or `stabilityai/sdxl-turbo` for diffusers) | Text-to-image model file/repo |
@@ -698,8 +737,8 @@ log records only whether `PAINTER_LLM_API_KEY` is present, not its value.
 | `PAINTER_IMAGEGEN_SAMPLING_METHOD` | `dpm++2m` | sd.cpp sampler |
 | `PAINTER_IMAGEGEN_HIRES` | `true` | Enable the Lanczos high-res fix for sd.cpp |
 | `PAINTER_IMAGEGEN_HIRES_MAX_SIDE` | `1600` | Maximum long side of the detailed reference |
-| `PAINTER_IMAGEGEN_HIRES_STEPS` | `12` | High-res second-pass steps |
-| `PAINTER_IMAGEGEN_HIRES_DENOISE` | `0.45` | High-res second-pass denoise strength |
+| `PAINTER_IMAGEGEN_HIRES_STEPS` | `16` | High-res second-pass steps |
+| `PAINTER_IMAGEGEN_HIRES_DENOISE` | `0.40` | High-res second-pass denoise strength |
 | `PAINTER_IMAGEGEN_HIRES_UPSCALER` | `Lanczos` | Pixel upscaler; Latent at low denoise smeared detail in testing |
 | `PAINTER_IMAGEGEN_REFINER_MODEL` | empty | Optional separate img2img refiner GGUF; only a file compatible with sd.cpp works |
 | `PAINTER_IMAGEGEN_REFINER_STRENGTH` / `PAINTER_IMAGEGEN_REFINER_STEPS` | `0.22` / `20` | Refiner img2img strength and steps |
@@ -878,7 +917,7 @@ downloads, Archive gallery artwork enumeration/render, and Nocturne gallery/deta
 routes, logo/favicon asset serving, live concept paint-progress extraction,
 generated-only finalization/re-roll, and the optional oil-painting Studio flags.
 
-A provider-only smoke check confirmed live API results from all six sources.
+A provider-only smoke check confirmed live API results from the six sources then configured.
 Openverse's anonymous quota was reached during repeated testing, so that source
 may be skipped until the quota resets; the other sources continue automatically.
 

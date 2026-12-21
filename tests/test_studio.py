@@ -34,6 +34,7 @@ def _manager(tmp_path, monkeypatch):
         return proc
 
     monkeypatch.setattr(studio_module.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(studio_module, "run_preflight", lambda *a, **k: [])
     manager = StudioManager(settings)
     return manager, created
 

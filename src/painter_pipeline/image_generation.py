@@ -122,14 +122,41 @@ def _lms_json(exe: str, *arguments: str) -> Any:
     return json.loads(text)
 
 
+def lease_state_path(settings: Settings) -> Path:
+    """Marker file recording which LLMs were unloaded and not yet restored."""
+    return Path(settings.workspace) / ".cache" / "llm_lease.json"
+
+
 class LMStudioLease:
-    """Temporarily unload LM Studio's LLMs for the diffusion worker, then restore them."""
+    """Temporarily unload LM Studio's LLMs for the diffusion worker, then restore them.
+
+    The unloaded models are also written to ``lease_state_path`` so that a hard kill
+    (the Studio's Stop uses ``taskkill /F``, which skips ``finally`` blocks) can be
+    recovered later by :func:`restore_orphaned_lease`.
+    """
 
     def __init__(self, settings: Settings, logger: RunLogger) -> None:
         self.settings = settings
         self.logger = logger
         self.loaded: list[dict[str, Any]] = []
         self.released = False
+
+    def _write_state(self) -> None:
+        try:
+            path = lease_state_path(self.settings)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps({"unloaded_at": utc_now(), "models": self.loaded}, indent=2),
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            self.logger.event("imagegen_llm_lease_state_warning", f"could not record the LLM lease: {exc}")
+
+    def _clear_state(self) -> None:
+        try:
+            lease_state_path(self.settings).unlink(missing_ok=True)
+        except OSError:
+            pass
 
     def release(self) -> None:
         if not self.settings.imagegen_manage_llm or self.settings.imagegen_device == "cpu":
@@ -146,6 +173,8 @@ class LMStudioLease:
             self.loaded = [item for item in loaded if isinstance(item, dict) and item.get("identifier")]
             if not self.loaded:
                 return
+            # Record intent before unloading so a kill mid-unload is still recoverable.
+            self._write_state()
             for item in self.loaded:
                 identifier = str(item["identifier"])
                 process = subprocess.run(
@@ -177,11 +206,15 @@ class LMStudioLease:
 
     def restore(self) -> None:
         if not self.released or not self.loaded:
+            # Unload may have failed part-way (state already written); clean up if nothing is held.
+            if not self.loaded:
+                self._clear_state()
             return
         executable = _lms_executable(self.settings)
         if not executable:
             self.logger.event("imagegen_llm_restore_warning", "LM Studio CLI disappeared before model restore")
             return
+        failures = 0
         for item in self.loaded:
             identifier = str(item["identifier"])
             command = [
@@ -218,6 +251,7 @@ class LMStudioLease:
                     identifier=identifier,
                 )
             except Exception as exc:
+                failures += 1
                 self.logger.event(
                     "imagegen_llm_restore_failed",
                     f"could not restore {identifier}: {exc}. Reload it in LM Studio before the next VLM step.",
@@ -225,6 +259,47 @@ class LMStudioLease:
                     error=str(exc),
                 )
         self.released = False
+        if failures == 0:
+            self._clear_state()
+
+
+def restore_orphaned_lease(settings: Settings, logger: RunLogger) -> bool:
+    """Reload LLMs left unloaded by a run that was killed before its ``finally`` ran.
+
+    Returns True when a pending lease was found (whether or not every model reloaded).
+    Models LM Studio already reports as loaded are skipped, so a manual reload is safe.
+    """
+    path = lease_state_path(settings)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    models = payload.get("models") if isinstance(payload, dict) else None
+    models = [m for m in (models or []) if isinstance(m, dict) and m.get("identifier")]
+    lease = LMStudioLease(settings, logger)
+    if not models:
+        lease._clear_state()
+        return False
+    executable = _lms_executable(settings)
+    if executable:
+        try:
+            already = {
+                str(item.get("identifier"))
+                for item in _lms_json(executable, "ps", "--json")
+                if isinstance(item, dict)
+            }
+        except Exception:
+            already = set()
+        models = [m for m in models if str(m["identifier"]) not in already]
+    lease.loaded = models
+    lease.released = True
+    logger.event(
+        "imagegen_llm_orphan_recovery",
+        "a previous run was stopped while the LLM was unloaded; reloading it",
+        identifiers=[str(m["identifier"]) for m in models],
+    )
+    lease.restore()
+    return True
 
 
 def run_imagegen_worker(
