@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatDuration, progressSteps, studioPath } from '../api';
+import { formatDuration, progressSteps, studioPath, paintingLabel } from '../api';
 import { estimateSeconds, progressStage } from '../progressMath';
 
 function useNow(active) {
@@ -274,7 +274,7 @@ export function ActiveProgress({ job, timing, onStop, error, launch, onLaunched,
     <div className="cine-body">
       <p className="eyebrow cine-eyebrow">Painting in progress <span className="progress-pulse"><i /> {stopping ? 'Stopping' : 'Live'}</span></p>
       <h2 id="progress-title">Creating your <em>masterpiece</em></h2>
-      <p className="progress-subtitle">{job.subject || 'A blend of inspiration, analysis and imagination.'}{job.concept_count > 1 ? ` · ${job.concept_count} concepts${readyCount ? ` · ${readyCount} ready` : ''}` : ''}</p>
+      <p className="progress-subtitle">{job.subject || 'A blend of inspiration, analysis and imagination.'}{job.concept_count > 1 ? ` · ${job.concept_count} paintings${readyCount ? ` · ${readyCount} ready` : ''}` : ''}</p>
       <StageRail stage={currentStage} steps={steps} />
       <div className="cine-strip">
         {previewUrl && <img className="cine-thumb" src={previewUrl} alt={displayedConcept?.title || 'Painting preview'} />}
@@ -298,7 +298,7 @@ export function CompletedProgress({ run, concept, onCreate, onView }) {
   return <section className="blue-brief progress-brief progress-split completed-brief" aria-live="polite">
     <div className="ps-canvas">
       <div className="ps-frame has-image"><img className="progress-reveal" src={concept.final_url} alt={concept.title || run.subject || 'Generated painting'} /></div>
-      <div className="ps-meta"><span>{concept.title || run.subject || 'Completed painting'}</span><span>{concept.concept_id}</span></div>
+      <div className="ps-meta"><span>{concept.title || run.subject || 'Completed painting'}</span><span>{paintingLabel(concept.concept_id)}</span></div>
     </div>
     <div className="ps-side">
       <div className="ps-top"><span className="eyebrow">Painting complete</span><span className="progress-finished">✓ Ready</span></div>

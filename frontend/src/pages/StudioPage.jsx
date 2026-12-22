@@ -157,6 +157,8 @@ export function StudioPage({ state, onRefresh }) {
     setDismissed(next); writeStored(DISMISSED_KEY, next);
   }
 
+  const conceptCount = Math.max(1, Number(form.concepts) || 1);
+  const oilExtra = Math.max(0, estimateSeconds(state?.timing, { oil: true, concepts: form.concepts }).seconds - estimateSeconds(state?.timing, { oil: false, concepts: form.concepts }).seconds);
   const estimate = estimateSeconds(state?.timing, { oil, concepts: form.concepts });
 
   return <>
@@ -178,12 +180,12 @@ export function StudioPage({ state, onRefresh }) {
             <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder="An old stone bridge, lost in moonlit mist…" aria-describedby="vision-hint" rows="2" />
           </div>
           <div className="cb-bar">
-            <button type="button" className="looks-pill" aria-expanded={styleOpen} aria-controls="looks-panel" onClick={() => setStyleOpen(open => !open)}>
+            <button type="button" className="looks-pill" aria-label={`Style and canvas: ${form.style || 'none chosen'}, ${form.aspect || 'auto'} composition, ${conceptCount === 1 ? '1 painting' : `${conceptCount} paintings`}${oil ? ', painted in oils' : ''}`} aria-expanded={styleOpen} aria-controls="looks-panel" onClick={() => setStyleOpen(open => !open)}>
               <StyleThumb style={form.style} />
-              <span className="looks-summary"><b>{form.style || 'Choose a style'}</b><small>{aspectLabels[form.aspect] || 'Auto'}{oil ? ' · Oils' : ''}</small></span>
-              <span className="style-change">Looks <i aria-hidden="true">▾</i></span>
+              <span className="looks-summary"><span className="looks-name"><b>{form.style || 'Choose a style'}</b><span className="looks-sep" aria-hidden="true" /><span className="looks-comp"><span className={`aspect-frame aspect-${form.aspect || 'auto'}`} aria-hidden="true"><i /></span><span>{aspectLabels[form.aspect] || 'Auto'}</span></span><span className="looks-sep" aria-hidden="true" /><span className="looks-count">{conceptCount === 1 ? '1 painting' : `${conceptCount} paintings`}</span></span>{oil && <small>Painted in oils</small>}</span>
+              <span className="style-change"><span className="sc-label">Style<span className="sc-more"> and canvas</span></span><span className="sc-round" aria-hidden="true"><i>▾</i></span></span>
             </button>
-            <span className="cb-est" role="status" title={`${Number(form.concepts) > 1 ? `${form.concepts} concepts` : '1 concept'}, ${oil ? 'with oil painting' : 'no oil'}${estimate.measured ? ', from your recent runs' : ' (rough guess until you finish a run)'}`}><span aria-hidden="true">◷</span> About <b>{formatDuration(estimate.seconds)}</b></span>
+            <span className="cb-est" role="status" title={`${Number(form.concepts) > 1 ? `${form.concepts} paintings` : '1 painting'}, ${oil ? 'with oil painting' : 'no oil'}${estimate.measured ? ', from your recent runs' : ' (rough guess until you finish a run)'}`}><span aria-hidden="true">◷</span> About <b>{formatDuration(estimate.seconds)}</b></span>
             <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items below first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button>
           </div>
           <div id="looks-panel" className={`looks-panel ${styleOpen ? 'open' : ''}`} inert={!styleOpen}>
@@ -191,13 +193,13 @@ export function StudioPage({ state, onRefresh }) {
               <fieldset className="style-picker">
                 <legend>Painting style</legend>
                 <div className="style-chips" role="radiogroup" aria-label="Painting style">
-                  {(state?.styles || []).map(style => <button key={style} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => update('style', style)} title={style}>
+                  {(state?.styles || []).map((style, index) => <button key={style} style={{ '--i': index }} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => update('style', style)} title={style}>
                     <StyleThumb style={style} />
                     <span className="style-name">{style}</span>
                   </button>)}
                 </div>
               </fieldset>
-              <div className="looks-row">
+              <div className="looks-two">
                 <fieldset className="aspect-picker">
                   <legend>Composition</legend>
                   <div className="aspect-choices">
@@ -206,12 +208,23 @@ export function StudioPage({ state, onRefresh }) {
                     </button>)}
                   </div>
                 </fieldset>
-                <label className="paint-toggle top-level"><input type="checkbox" checked={oil} onChange={event => update('oil_painting', event.target.checked)} /><span><b>Paint in oils</b><small>Slower, much richer (Hydrogen Brush).</small></span></label>
-                <button type="button" className="looks-done" onClick={() => setStyleOpen(false)}>Done</button>
+                <div className="count-box">
+                  <span className="looks-top-label" id="paintings-label">Paintings</span>
+                  <div className="count-step" role="group" aria-labelledby="paintings-label">
+                    <button type="button" aria-label="One fewer painting" disabled={conceptCount <= 1} onClick={() => update('concepts', clampConcepts(conceptCount - 1, maxConcepts))}>−</button>
+                    <output aria-live="polite">{conceptCount}</output>
+                    <button type="button" aria-label="One more painting" disabled={conceptCount >= maxConcepts} onClick={() => update('concepts', clampConcepts(conceptCount + 1, maxConcepts))}>+</button>
+                  </div>
+                </div>
               </div>
+              <button type="button" className={`oil-card ${oil ? 'on' : ''}`} role="switch" aria-checked={oil} onClick={() => update('oil_painting', !oil)}>
+                <span className="oil-sw" aria-hidden="true" />
+                <span className="oil-text"><b>Paint in oils</b><small>Slower, much richer (Hydrogen Brush).</small></span>
+                <span className="oil-eta" title="Extra time oil painting adds to this run">+{formatDuration(oilExtra)}</span>
+              </button>
+              <button type="button" className="looks-done" onClick={() => setStyleOpen(false)}>Done</button>
               <details className="more-options blue-options"><summary>Canvas and inspiration settings <span>＋</span></summary>
             <div className="form-grid hero-form-grid">
-              <Field label="Concepts"><input type="number" min="1" max={maxConcepts} value={form.concepts} onChange={event => update('concepts', event.target.value === '' ? '' : String(Math.min(maxConcepts, Number(event.target.value) || 1)))} onBlur={() => update('concepts', clampConcepts(form.concepts, maxConcepts))} /></Field>
               <Field label="Final max edge (px)"><input type="number" min="256" step="32" value={form.resolution} onChange={event => update('resolution', event.target.value)} /><small className="field-help">Generated references upscale to this size.</small></Field>
             </div>
             <fieldset className="source-select"><legend>Inspiration sources</legend><div className="source-list">{(state?.sources || []).map(source => <label key={source.id} className={form.sources.includes(source.id) ? 'source active' : 'source'}><input type="checkbox" checked={form.sources.includes(source.id)} onChange={() => toggleSource(source.id)} />{sourceNames[source.id] || source.label}</label>)}</div></fieldset>

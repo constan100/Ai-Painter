@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { copyText, request, send, studioPath } from '../api';
+import { copyText, request, send, studioPath, paintingLabel } from '../api';
 import { Status } from '../components/ArtworkCard';
 import { Lightbox } from '../components/Lightbox';
 import { useToast } from '../components/Toasts';
@@ -92,7 +92,7 @@ export function DetailPage({ runId }) {
       </div>
     </div>
     <section className="plate">
-      <p className="eyebrow">Plate {String(selectedIndex + 1).padStart(2, '0')} · {selected?.concept_id || 'study'}</p>
+      <p className="eyebrow">Plate {String(selectedIndex + 1).padStart(2, '0')} · {paintingLabel(selected?.concept_id) || 'study'}</p>
       {compare ? <div className="compare" aria-label="Original and re-roll side by side">
         <figure><img src={selected.final.url} alt={`${title}, original`} /><figcaption>Original</figcaption></figure>
         <figure><img src={compare.final.url} alt={`${title}, re-roll ${compare.variant_id}`} /><figcaption>Re-roll · seed {compare.seed ?? '—'}</figcaption></figure>
@@ -126,11 +126,11 @@ export function DetailPage({ runId }) {
       </section>}
       {detail.links && <details className="story-downloads"><summary>Run files and contact sheets <span>＋</span></summary><div>{Object.entries(detail.links).map(([key, url]) => <a key={key} href={url}>{key.replaceAll('_', ' ')} ↓</a>)}</div></details>}
     </section>
-    {concepts.length > 1 && <section className="concept-rail" aria-label="Other concepts from this painting">
+    {concepts.length > 1 && <section className="concept-rail" aria-label="Other paintings from this scene">
       <div className="section-heading"><div><p className="eyebrow">The study series</p><h2>Other interpretations</h2></div><span>{selectedIndex + 1} / {concepts.length}</span></div>
       <div className="concept-rail-items">{concepts.map((concept, index) => <a href={`#${encodeURIComponent(concept.concept_id)}`} key={concept.concept_id} onClick={event => chooseConcept(event, concept.concept_id)} className={concept.concept_id === selected?.concept_id ? 'concept-rail-item selected' : 'concept-rail-item'} aria-current={concept.concept_id === selected?.concept_id ? 'true' : undefined}>
         {concept.final?.url ? <img src={concept.final.url.replace('/files/', '/thumb/') + '?w=240'} alt="" loading="lazy" /> : <span className="concept-rail-empty">✦</span>}
-        <span><b>{concept.title || `Concept ${index + 1}`}</b><small>{concept.concept_id} · {concept.status || 'study'}</small></span>
+        <span><b>{concept.title || `Painting ${index + 1}`}</b><small>{paintingLabel(concept.concept_id)} · {concept.status || 'study'}</small></span>
       </a>)}</div>
     </section>}
     {selected?.ideas?.length > 0 && <section className="detail-inspiration ideas-inspiration"><div><p className="eyebrow">Collected before the painting</p><h2>Inspiration board</h2></div><div className="idea-strip">{selected.ideas.slice(0, 6).map((idea, index) => <a href={idea.source_url || idea.url} key={`${idea.url}-${index}`} target="_blank" rel="noreferrer"><img src={idea.url} alt={idea.title || idea.caption || 'Inspiration reference'} loading="lazy" /><span>{idea.title || idea.provider || 'Reference'}{idea.provider ? <small> · {String(idea.provider).replaceAll('_', ' ')}</small> : null}</span></a>)}</div></section>}

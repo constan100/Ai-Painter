@@ -7,11 +7,14 @@ export const sourceNames = {
 // The rail only shows steps that take real time; oil painting adds a fourth.
 const STEPS = [
   { label: 'Explore Ideas', icon: 'search', saying: 'Gathering inspiration…' },
-  { label: 'Write the Concept', icon: 'eye', saying: 'Writing the concept brief…' },
+  { label: 'Plan the Painting', icon: 'eye', saying: 'Planning the painting…' },
   { label: 'Generate the Image', icon: 'palette', saying: 'Generating the image…' },
   { label: 'Oil Painting', icon: 'brush', saying: 'Laying in the colour…' },
 ];
 export const progressSteps = oil => (oil ? STEPS : STEPS.slice(0, 3));
+
+// "concept_2" -> "Painting 2" (the ids stay as they are on the server).
+export const paintingLabel = id => { const m = /^concept_(\d+)$/.exec(id || ''); return m ? `Painting ${m[1]}` : id; };
 
 export async function request(path, options) {
   let response;
