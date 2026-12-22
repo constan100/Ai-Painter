@@ -762,3 +762,29 @@ html[data-theme="light"] .command-bar .inspire-button{color:#7A5E22;border-color
   .app-shell .plate-actions .button.primary{flex:1 1 100%;justify-content:center;text-align:center}
   .app-shell .plate-actions .button.quiet{flex:1 1 auto;padding-left:12px;padding-right:12px;letter-spacing:.1em;font-size:12px;text-align:center;justify-content:center}
 }
+
+.plate-main .prompt-box{margin:18px 0 0;max-width:none}
+
+/* Sign-in screen, shown only when the studio is reached through a password-protected tunnel */
+.login-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 600px at 50% -10%,rgba(214,176,106,.10),transparent 60%),#0b0a09;color:var(--nc-ivory,#f3ead9)}
+.login-card{width:min(420px,100%);display:grid;gap:12px;padding:36px 32px;border:1px solid var(--nc-line,rgba(214,176,106,.25));background:rgba(20,17,14,.86);backdrop-filter:blur(8px)}
+.login-card .eyebrow{margin:0;font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;color:var(--nc-gold,#d6b06a)}
+.login-card h1{margin:0;font:400 2.4rem/1.1 'Playfair Display',Georgia,serif}
+.login-sub{margin:0 0 8px;color:var(--nc-muted-text,#b9ad98);font-size:.95rem}
+.login-card label{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--nc-muted-text,#b9ad98)}
+.login-card input{padding:14px 16px;border:1px solid var(--nc-line,rgba(214,176,106,.25));background:rgba(0,0,0,.35);color:inherit;font:inherit}
+.login-card input:focus{outline:2px solid var(--nc-gold,#d6b06a);outline-offset:2px}
+.login-card button{margin-top:6px;padding:14px 18px;border:1px solid var(--nc-gold,#d6b06a);background:var(--nc-gold,#d6b06a);color:#17120b;font:600 .78rem/1 inherit;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+.login-card button:disabled{opacity:.45;cursor:default}
+.login-error{margin:0;color:#e8907f;font-size:.9rem}
+
+/* Visitors and an offline studio: the painting form is replaced by a calm card */
+.locked-studio{display:grid;gap:10px;align-content:center;padding:34px 36px;max-width:100%}
+.locked-studio .eyebrow{margin:0;font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--nc-gold,#d6b06a)}
+.locked-studio h2{margin:0;font:400 clamp(1.7rem,3vw,2.4rem)/1.15 'Playfair Display',Georgia,serif;color:var(--nc-ivory,#f3ead9)}
+.locked-studio p{margin:0;max-width:56ch;color:var(--nc-muted-text,#b9ad98)}
+.locked-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+html[data-theme="light"] .locked-studio h2{color:#1b1612}
+.login-screen.is-overlay{position:fixed;inset:0;z-index:300;min-height:0;background:rgba(5,4,3,.78);backdrop-filter:blur(6px)}
+.login-cancel{padding:12px 18px;border:1px solid var(--nc-line,rgba(214,176,106,.3));background:transparent;color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
+.login-cancel:hover{border-color:var(--nc-gold,#d6b06a)}

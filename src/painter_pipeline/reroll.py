@@ -67,7 +67,7 @@ def reroll_concept(
     variant_dir = concept_dir / "variants" / f"v{variant_number}"
     variant_dir.mkdir(parents=True, exist_ok=False)
     logger = RunLogger(variant_dir, echo=echo)
-    style = str(result.get("style") or (parent.get("brief") or {}).get("style") or "expressive painterly oil study")
+    style = str(result.get("style") or (parent.get("brief") or {}).get("style") or "photorealistic cinematic")
     paint_max_side = int(result.get("paint_max_side_requested") or settings.paint_max_side)
     oil_painting = bool(result.get("oil_painting", result.get("paint_enabled", True)))
     hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires

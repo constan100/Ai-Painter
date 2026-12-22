@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { copyText, formatDuration, readStored, request, send, sourceNames, studioPath, styleThumb, thumbUrl, writeStored } from '../api';
 import { visionIdeas } from '../visionIdeas';
+import { useAccess } from '../components/Access';
 import { ArtworkCard, Status } from '../components/ArtworkCard';
 import { Field } from '../components/Field';
 import { BackgroundControls, BackgroundLoop } from '../components/BackgroundLoop';
@@ -25,8 +26,25 @@ function StyleThumb({ style }) {
 const MAX_CONCEPTS = 4;
 const clampConcepts = (value, max = MAX_CONCEPTS) => String(Math.min(max, Math.max(1, Math.round(Number(value)) || 1)));
 
+// Shown instead of the painting form to visitors (password needed) and when the computer that paints is off.
+function LockedStudio({ offline, onUnlock }) {
+  return <div className="blue-brief command-bar locked-studio" role="region" aria-label={offline ? 'Studio offline' : 'Studio locked'}>
+    <p className="eyebrow">{offline ? 'The studio is resting' : 'A private studio'}</p>
+    <h2>{offline ? 'The painter is away right now.' : 'Painting is by invitation.'}</h2>
+    <p>{offline
+      ? 'The computer that paints is switched off. You can still browse the paintings that were made here.'
+      : 'Look around the gallery as much as you like. To paint your own scene, you need the password.'}</p>
+    <div className="locked-actions">
+      <a className="button primary" href={studioPath('/gallery')}>See the gallery</a>
+      {!offline && <button type="button" className="button quiet" onClick={onUnlock}>Unlock the studio</button>}
+    </div>
+  </div>;
+}
+
 export function StudioPage({ state, onRefresh }) {
   const toast = useToast();
+  const { visitor, offline, unlock } = useAccess();
+  const locked = visitor || offline || Boolean(state?.visitor);   // visitors and an offline studio cannot start paintings
   const saved = readStored(FORM_KEY, {});
   const [form, setForm] = useState({ subject: '', sources: saved.sources || [], style: saved.style || '', aspect: saved.aspect || 'auto', concepts: clampConcepts(saved.concepts || '1'), resolution: saved.resolution || '1600', oil_painting: saved.oil_painting ?? null });
   const [error, setError] = useState('');
@@ -47,7 +65,7 @@ export function StudioPage({ state, onRefresh }) {
   // Re-check dependencies (LLM, image generator, Docker for oil painting) while the form is visible.
   const oil = Boolean(form.oil_painting ?? defaults?.oil_painting);
   useEffect(() => {
-    if (hasActive) return undefined;
+    if (hasActive || locked) return undefined;
     let alive = true;
     const check = () => request(`/api/preflight?oil_painting=${oil ? 1 : 0}`)
       .then(data => { if (alive) setPreflight(data); })
@@ -55,7 +73,7 @@ export function StudioPage({ state, onRefresh }) {
     check();
     const timer = setInterval(check, 10000);
     return () => { alive = false; clearInterval(timer); };
-  }, [oil, hasActive]);
+  }, [oil, hasActive, locked]);
   const preflightIssues = preflight?.issues || [];
   const blocked = preflightIssues.length > 0 || Boolean(preflight?.llm_recovering);
 
@@ -64,7 +82,8 @@ export function StudioPage({ state, onRefresh }) {
     setForm(current => ({
       ...current,
       sources: current.sources.length ? current.sources : state.sources.map(source => source.id),
-      style: current.style || defaults?.style || state.styles?.[0] || '',
+      // A style remembered from an older list that no longer exists falls back to the default.
+      style: (state.styles || []).includes(current.style) ? current.style : defaults?.style || state.styles?.[0] || '',
       aspect: current.aspect || defaults?.aspect || 'auto',
       concepts: saved.concepts ? clampConcepts(current.concepts, Number(defaults?.max_concepts) || MAX_CONCEPTS) : clampConcepts(defaults?.concepts, Number(defaults?.max_concepts) || MAX_CONCEPTS),
       resolution: saved.resolution ? current.resolution : String(defaults?.resolution || 1600),
@@ -174,7 +193,7 @@ export function StudioPage({ state, onRefresh }) {
             <span><i>01</i> Imagine</span><b /><span><i>02</i> Gather</span><b /><span><i>03</i> Paint</span>
           </div>
         </div>
-        {active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} launch={launch} onLaunched={() => setLaunch(null)} stopping={stopping} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className={`blue-brief command-bar ${busy ? 'launching' : ''}`} ref={formRef} onSubmit={start}>
+        {locked ? <LockedStudio offline={offline} onUnlock={unlock} /> : active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} launch={launch} onLaunched={() => setLaunch(null)} stopping={stopping} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className={`blue-brief command-bar ${busy ? 'launching' : ''}`} ref={formRef} onSubmit={start}>
           <div className="cb-write">
             <div className="vision-field-heading"><label htmlFor="vision-input">Describe your scene</label><small id="vision-hint" className="field-help">Enter to begin · Shift+Enter for a new line</small><button type="button" className="inspire-button" onClick={inspire} disabled={busy}><span aria-hidden="true">✦</span> Inspire me</button></div>
             <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder="An old stone bridge, lost in moonlit mist…" aria-describedby="vision-hint" rows="2" />
@@ -227,7 +246,7 @@ export function StudioPage({ state, onRefresh }) {
             <div className="form-grid hero-form-grid">
               <Field label="Final max edge (px)"><input type="number" min="256" step="32" value={form.resolution} onChange={event => update('resolution', event.target.value)} /><small className="field-help">Generated references upscale to this size.</small></Field>
             </div>
-            <fieldset className="source-select"><legend>Inspiration sources</legend><div className="source-list">{(state?.sources || []).map(source => <label key={source.id} className={form.sources.includes(source.id) ? 'source active' : 'source'}><input type="checkbox" checked={form.sources.includes(source.id)} onChange={() => toggleSource(source.id)} />{sourceNames[source.id] || source.label}</label>)}</div></fieldset>
+            {defaults?.inspiration !== false && <fieldset className="source-select"><legend>Inspiration sources</legend><div className="source-list">{(state?.sources || []).map(source => <label key={source.id} className={form.sources.includes(source.id) ? 'source active' : 'source'}><input type="checkbox" checked={form.sources.includes(source.id)} onChange={() => toggleSource(source.id)} />{sourceNames[source.id] || source.label}</label>)}</div></fieldset>}
           </details>
             </div>
           </div>

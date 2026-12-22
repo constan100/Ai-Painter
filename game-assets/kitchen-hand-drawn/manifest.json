@@ -1,0 +1,99 @@
+{
+  "schema": "painter_game_assets_v1",
+  "style": "hand-drawn vector",
+  "items": [
+    {
+      "name": "alarm-clock",
+      "file": "items/alarm-clock.png",
+      "pixels": [
+        210,
+        256
+      ],
+      "bytes": 8888
+    },
+    {
+      "name": "cake-dome",
+      "file": "items/cake-dome.png",
+      "pixels": [
+        256,
+        253
+      ],
+      "bytes": 9899
+    },
+    {
+      "name": "cheese-sandwich",
+      "file": "items/cheese-sandwich.png",
+      "pixels": [
+        256,
+        235
+      ],
+      "bytes": 6361
+    },
+    {
+      "name": "jam-jar",
+      "file": "items/jam-jar.png",
+      "pixels": [
+        194,
+        256
+      ],
+      "bytes": 5178
+    },
+    {
+      "name": "pink-bowl",
+      "file": "items/pink-bowl.png",
+      "pixels": [
+        256,
+        187
+      ],
+      "bytes": 6491
+    },
+    {
+      "name": "pumpkin",
+      "file": "items/pumpkin.png",
+      "pixels": [
+        256,
+        244
+      ],
+      "bytes": 7779
+    },
+    {
+      "name": "stand-mixer",
+      "file": "items/stand-mixer.png",
+      "pixels": [
+        218,
+        256
+      ],
+      "bytes": 6809
+    },
+    {
+      "name": "teapot",
+      "file": "items/teapot.png",
+      "pixels": [
+        256,
+        179
+      ],
+      "bytes": 6640
+    },
+    {
+      "name": "toaster",
+      "file": "items/toaster.png",
+      "pixels": [
+        256,
+        242
+      ],
+      "bytes": 5732
+    },
+    {
+      "name": "water-bottle",
+      "file": "items/water-bottle.png",
+      "pixels": [
+        137,
+        256
+      ],
+      "bytes": 3879
+    }
+  ],
+  "atlases": [
+    "atlas.png"
+  ]
+}

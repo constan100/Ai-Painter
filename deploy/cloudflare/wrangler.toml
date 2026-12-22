@@ -1,0 +1,19 @@
+name = "nocturne-proxy"
+main = "nocturne-worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = false
+
+routes = [
+  { pattern = "www.mehdihrairi.com/nocturne*", zone_name = "mehdihrairi.com" },
+  { pattern = "mehdihrairi.com/nocturne*", zone_name = "mehdihrairi.com" },
+]
+
+# The website and the exported example paintings (built by deploy.ps1) live in ./site and are served by Cloudflare.
+[assets]
+directory = "./site"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "single-page-application"
+
+[vars]
+ORIGIN = "https://nocturne-origin.mehdihrairi.com"

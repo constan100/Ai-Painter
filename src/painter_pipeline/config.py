@@ -111,6 +111,7 @@ class Settings:
     viewer_refresh_s: float
     viewer_linger_s: float
     multi_sources: tuple[str, ...]
+    inspiration_enabled: bool
     provider_scan_limit: int
     multi_candidates_per_source: int
     multi_paint_concurrency: int
@@ -284,6 +285,9 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         open_viewer=_bool(env, "PAINTER_OPEN_VIEWER", True),
         viewer_refresh_s=_float(env, "PAINTER_VIEWER_REFRESH_S", 0.12),
         viewer_linger_s=_float(env, "PAINTER_VIEWER_LINGER_S", 1.5),
+        # Testing switch: with PAINTER_INSPIRATION unset or 0 the nine source searches are skipped and the
+        # local LLM writes each brief from the typed subject alone. Set PAINTER_INSPIRATION=1 to bring them back.
+        inspiration_enabled=_bool(env, "PAINTER_INSPIRATION", False),
         multi_sources=tuple(
             part.strip()
             for part in env.get(
@@ -332,7 +336,7 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         imagegen_refiner_steps=_int(env, "PAINTER_IMAGEGEN_REFINER_STEPS", 20),
         oil_painting=_bool(env, "PAINTER_OIL_PAINTING", False),
         lms_exe=env.get("PAINTER_LMS_EXE", "lms"),
-        style=env.get("PAINTER_STYLE", "expressive painterly oil study").strip(),
+        style=env.get("PAINTER_STYLE", "photorealistic cinematic").strip(),
         imagegen_aspect=env.get("PAINTER_IMAGEGEN_ASPECT", "auto").strip().lower(),
         concept_count=min(MAX_CONCEPTS, max(1, _int(env, "PAINTER_CONCEPT_COUNT", 1))),
         studio_host=env.get("PAINTER_STUDIO_HOST", "127.0.0.1"),

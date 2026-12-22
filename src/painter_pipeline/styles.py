@@ -7,6 +7,18 @@ director and placed at the start of the final image prompt.
 from __future__ import annotations
 
 _MEDIUM_HINTS: tuple[tuple[str, str], ...] = (
+    ("game item", "flat 2D cartoon game icon of one single object, cel shading, bold clean dark-brown outline, saturated pastel palette, vector illustration look, chunky rounded shapes, one soft highlight, no texture, plain flat white background"),
+    # More specific needles come first: "photorealistic cinematic" must win over plain "cinematic".
+    ("photorealistic", "photorealistic photograph, 35mm, shallow depth of field, golden hour, cinematic lighting, shot on Sony A7III, lifelike textures, no painterly brushwork"),
+    ("3d render", "3D render, octane render, soft studio lighting, subsurface scattering, cute stylised character, Pixar-style, Blender"),
+    ("flat vector", "flat vector illustration, bold outlines, minimal shapes, limited palette, clean edges, no painterly texture"),
+    ("anime", "anime style, cel shading, Studio Ghibli inspired, key visual, detailed painted background"),
+    ("concept art", "digital painting, concept art, matte painting, dramatic lighting, ArtStation trending, polished detail"),
+    ("watercolour and ink", "watercolour with ink linework, soft washes, paper texture, children's book illustration, hand-drawn, no oil brushwork"),
+    ("isometric", "isometric view, low poly, clean geometry, pastel colours, soft shading, tidy diorama composition"),
+    ("retro", "1950s poster, risograph, halftone dots, screen print, muted retro palette, paper grain, limited ink colours"),
+    ("pixel art", "pixel art, 16-bit, limited palette, crisp square pixels, sprite sheet look, no smooth gradients"),
+    ("surreal", "surrealism, ethereal, double exposure, glowing particles, dreamcore, soft haze, impossible dreamlike imagery"),
     ("expressive painterly oil", "thick visible oil brushstrokes, impasto texture, rich pigment"),
     ("moody cinematic", "cinematic concept-art painting, low-key moody light, shallow depth of field, subtle film grain, teal and amber grade"),
     ("cinematic", "cinematic widescreen film still, dramatic lighting, atmospheric depth, subtle film grain"),

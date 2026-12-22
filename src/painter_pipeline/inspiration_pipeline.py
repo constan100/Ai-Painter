@@ -42,7 +42,7 @@ from .styles import compose_image_prompt
 from .util import utc_now, write_json
 
 
-DEFAULT_STYLE = "expressive painterly oil study"
+DEFAULT_STYLE = "photorealistic cinematic"
 
 
 def _write_inspiration_candidates(
@@ -279,6 +279,8 @@ def run_inspiration_pipeline(
     if not 1 <= requested_concepts <= MAX_CONCEPTS:
         raise ValueError(f"concept count must be between 1 and {MAX_CONCEPTS}")
     source_order = parse_source_ids(source_ids if source_ids is not None else settings.multi_sources)
+    if not settings.inspiration_enabled:
+        source_order = []
     oil_painting_value = bool(settings.oil_painting if oil_painting is None else oil_painting)
     hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
     reference_max_side = (
@@ -591,14 +593,18 @@ def run_inspiration_pipeline(
                     for entry in board_entries
                     if entry["record"]["provider"] == state["provider_id"]
                 ]
-            if not board_entries:
+            if settings.inspiration_enabled and not board_entries:
                 raise PipelineError(
                     "No inspiration thumbnail reached the shared board. See source logs under "
                     f"{run_dir / 'sources'}"
                 )
-            bundles, refs_per_concept = _plan_concept_bundles(
-                source_order, source_buckets, requested_concepts=requested_concepts
-            )
+            if settings.inspiration_enabled:
+                bundles, refs_per_concept = _plan_concept_bundles(
+                    source_order, source_buckets, requested_concepts=requested_concepts
+                )
+            else:
+                # No references: every concept is briefed from the subject alone.
+                bundles, refs_per_concept = [[] for _ in range(requested_concepts)], 0
             if not bundles:
                 raise PipelineError("The shared inspiration board produced no concept bundles")
             used_by_concept: dict[str, list[str]] = defaultdict(list)
@@ -700,6 +706,8 @@ def run_inspiration_pipeline(
                     variation_note = (
                         f"Concept {concept_index} of {len(bundles)}. Combine ideas from {', '.join(provider_labels)}. "
                         "Make this variation distinct from the other concepts on the shared board."
+                        if provider_labels
+                        else f"Concept {concept_index} of {len(bundles)}. Make this variation distinct from the other concepts."
                     )
                     brief_record = create_inspiration_brief(
                         settings,

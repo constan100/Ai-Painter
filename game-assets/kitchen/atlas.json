@@ -1,0 +1,993 @@
+{
+  "frames": {
+    "mint-retro-fridge": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 250,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 250,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 250,
+        "h": 256
+      }
+    },
+    "yellow-apron": {
+      "frame": {
+        "x": 252,
+        "y": 0,
+        "w": 225,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 225,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 225,
+        "h": 256
+      }
+    },
+    "orange-pumpkin": {
+      "frame": {
+        "x": 479,
+        "y": 0,
+        "w": 253,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 253,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 253,
+        "h": 256
+      }
+    },
+    "retro-toaster": {
+      "frame": {
+        "x": 734,
+        "y": 0,
+        "w": 224,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 256
+      }
+    },
+    "stand-mixer": {
+      "frame": {
+        "x": 960,
+        "y": 0,
+        "w": 223,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 223,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 223,
+        "h": 256
+      }
+    },
+    "glass-jar-of-pickles": {
+      "frame": {
+        "x": 1185,
+        "y": 0,
+        "w": 197,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 197,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 197,
+        "h": 256
+      }
+    },
+    "jar-of-red-jam": {
+      "frame": {
+        "x": 1384,
+        "y": 0,
+        "w": 160,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 256
+      }
+    },
+    "glass-water-bottle": {
+      "frame": {
+        "x": 1546,
+        "y": 0,
+        "w": 142,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 256
+      }
+    },
+    "blue-water-jug": {
+      "frame": {
+        "x": 1690,
+        "y": 0,
+        "w": 208,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 208,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 208,
+        "h": 256
+      }
+    },
+    "plastic-water-bottle": {
+      "frame": {
+        "x": 0,
+        "y": 258,
+        "w": 187,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 187,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 187,
+        "h": 256
+      }
+    },
+    "spray-bottle": {
+      "frame": {
+        "x": 189,
+        "y": 258,
+        "w": 226,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 226,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 226,
+        "h": 256
+      }
+    },
+    "bottle-of-dish-soap": {
+      "frame": {
+        "x": 417,
+        "y": 258,
+        "w": 172,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 172,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 256
+      }
+    },
+    "cupcake": {
+      "frame": {
+        "x": 591,
+        "y": 258,
+        "w": 203,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 203,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 203,
+        "h": 256
+      }
+    },
+    "cake-on-a-plate": {
+      "frame": {
+        "x": 796,
+        "y": 258,
+        "w": 252,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 252,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 256
+      }
+    },
+    "cake-stand-with-glass-dome": {
+      "frame": {
+        "x": 1050,
+        "y": 258,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "corn-on-the-cob": {
+      "frame": {
+        "x": 1308,
+        "y": 258,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "tomato": {
+      "frame": {
+        "x": 1566,
+        "y": 258,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "red-alarm-clock": {
+      "frame": {
+        "x": 0,
+        "y": 516,
+        "w": 229,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 229,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 229,
+        "h": 256
+      }
+    },
+    "purple-mug": {
+      "frame": {
+        "x": 231,
+        "y": 516,
+        "w": 251,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 251,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 251,
+        "h": 256
+      }
+    },
+    "green-wooden-chair": {
+      "frame": {
+        "x": 484,
+        "y": 516,
+        "w": 227,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 227,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 227,
+        "h": 256
+      }
+    },
+    "kitchen-scale": {
+      "frame": {
+        "x": 713,
+        "y": 516,
+        "w": 252,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 252,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 256
+      }
+    },
+    "spatula": {
+      "frame": {
+        "x": 967,
+        "y": 516,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "whisk": {
+      "frame": {
+        "x": 1225,
+        "y": 516,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "green-kettle": {
+      "frame": {
+        "x": 1483,
+        "y": 516,
+        "w": 230,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 230,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 230,
+        "h": 256
+      }
+    },
+    "retro-radio": {
+      "frame": {
+        "x": 1715,
+        "y": 516,
+        "w": 163,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 163,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 256
+      }
+    },
+    "sugar-bowl": {
+      "frame": {
+        "x": 0,
+        "y": 774,
+        "w": 241,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 256
+      }
+    },
+    "oven-mitt": {
+      "frame": {
+        "x": 243,
+        "y": 774,
+        "w": 229,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 229,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 229,
+        "h": 256
+      }
+    },
+    "dish-towel": {
+      "frame": {
+        "x": 474,
+        "y": 774,
+        "w": 219,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 219,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 219,
+        "h": 256
+      }
+    },
+    "lemon": {
+      "frame": {
+        "x": 695,
+        "y": 774,
+        "w": 247,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 247,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 247,
+        "h": 256
+      }
+    },
+    "rubber-cleaning-gloves": {
+      "frame": {
+        "x": 944,
+        "y": 774,
+        "w": 256,
+        "h": 255
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 255
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 255
+      }
+    },
+    "hand-mixer": {
+      "frame": {
+        "x": 1202,
+        "y": 774,
+        "w": 256,
+        "h": 249
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 249
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 249
+      }
+    },
+    "white-microwave-oven": {
+      "frame": {
+        "x": 1460,
+        "y": 774,
+        "w": 256,
+        "h": 248
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 248
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 248
+      }
+    },
+    "blue-striped-mug": {
+      "frame": {
+        "x": 1718,
+        "y": 774,
+        "w": 256,
+        "h": 247
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 247
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 247
+      }
+    },
+    "wooden-cutting-board": {
+      "frame": {
+        "x": 0,
+        "y": 1032,
+        "w": 256,
+        "h": 247
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 247
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 247
+      }
+    },
+    "wooden-bowl": {
+      "frame": {
+        "x": 258,
+        "y": 1032,
+        "w": 256,
+        "h": 246
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 246
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 246
+      }
+    },
+    "round-wooden-table": {
+      "frame": {
+        "x": 516,
+        "y": 1032,
+        "w": 256,
+        "h": 243
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 243
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 243
+      }
+    },
+    "rolling-pin": {
+      "frame": {
+        "x": 774,
+        "y": 1032,
+        "w": 256,
+        "h": 240
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 240
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 240
+      }
+    },
+    "green-bell-pepper": {
+      "frame": {
+        "x": 1032,
+        "y": 1032,
+        "w": 256,
+        "h": 237
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 237
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 237
+      }
+    },
+    "butter-dish": {
+      "frame": {
+        "x": 1290,
+        "y": 1032,
+        "w": 256,
+        "h": 237
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 237
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 237
+      }
+    },
+    "sub-sandwich-with-tomato-and-lettuce": {
+      "frame": {
+        "x": 1548,
+        "y": 1032,
+        "w": 256,
+        "h": 236
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 236
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 236
+      }
+    },
+    "sandwich": {
+      "frame": {
+        "x": 0,
+        "y": 1281,
+        "w": 256,
+        "h": 231
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 231
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 231
+      }
+    },
+    "two-slice-toaster": {
+      "frame": {
+        "x": 258,
+        "y": 1281,
+        "w": 256,
+        "h": 223
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 223
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 223
+      }
+    },
+    "pink-mixing-bowl": {
+      "frame": {
+        "x": 516,
+        "y": 1281,
+        "w": 256,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 222
+      }
+    },
+    "teapot": {
+      "frame": {
+        "x": 774,
+        "y": 1281,
+        "w": 256,
+        "h": 218
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 218
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 218
+      }
+    },
+    "red-coffee-mug": {
+      "frame": {
+        "x": 1032,
+        "y": 1281,
+        "w": 256,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 217
+      }
+    },
+    "white-bowl": {
+      "frame": {
+        "x": 1290,
+        "y": 1281,
+        "w": 256,
+        "h": 215
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 215
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 215
+      }
+    },
+    "blue-toaster-oven": {
+      "frame": {
+        "x": 1548,
+        "y": 1281,
+        "w": 256,
+        "h": 214
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 214
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 214
+      }
+    },
+    "red-cooking-pot": {
+      "frame": {
+        "x": 0,
+        "y": 1514,
+        "w": 256,
+        "h": 208
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 208
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 208
+      }
+    },
+    "frying-pan": {
+      "frame": {
+        "x": 258,
+        "y": 1514,
+        "w": 256,
+        "h": 198
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 198
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 198
+      }
+    }
+  },
+  "meta": {
+    "image": "atlas.png",
+    "size": {
+      "w": 2048,
+      "h": 2048
+    },
+    "scale": "1",
+    "format": "RGBA8888"
+  }
+}

@@ -23,7 +23,8 @@ from PIL import Image
 
 from . import nocturne_ui
 from .atomic_io import atomic_write_bytes
-from .config import MAX_CONCEPTS, load_settings
+from .access import Access
+from .config import MAX_CONCEPTS, _load_dotenv, load_settings
 from .image_generation import lease_state_path, restore_orphaned_lease
 from .preflight import preflight_report, run_preflight
 from .progress import compute_progress, load_history
@@ -38,18 +39,17 @@ class StudioError(RuntimeError):
 
 
 _STYLE_EXAMPLES = (
-    "expressive painterly oil study",
-    "moody cinematic",
-    "cinematic",
-    "impressionist",
-    "vibrant",
-    "minimalist",
-    "dramatic chiaroscuro",
-    "soft pastel",
-    "film noir",
-    "storybook illustration",
-    "watercolour wash",
-    "old master",
+    "photorealistic cinematic",
+    "3d render",
+    "flat vector illustration",
+    "anime key visual",
+    "digital concept art",
+    "watercolour and ink",
+    "isometric low poly",
+    "retro vintage print",
+    "pixel art",
+    "surreal dreamlike",
+    "cartoon game item",
 )
 
 
@@ -136,6 +136,85 @@ class StudioManager:
             self._persist_jobs()
         if self.active_job_id is None:
             self.recover_llm_async()
+
+    @classmethod
+    def read_only(cls, settings: Any) -> "StudioManager":
+        """A manager that can read runs and favourites but starts nothing (used by the showcase export)."""
+        self = cls.__new__(cls)
+        self.settings = settings
+        self.runs_dir = Path(settings.runs_dir)
+        self.jobs_dir = Path(settings.workspace) / ".cache" / "studio-jobs"
+        self.favorites_path = Path(settings.workspace) / ".cache" / "favorites.json"
+        self.thumbs_dir = Path(settings.workspace) / ".cache" / "thumbs"
+        self.lock = threading.Lock()
+        self.jobs = []
+        self.active_job_id = None
+        return self
+
+    # ---- what a signed-out visitor may see: only paintings marked as favourites ------------------
+
+    def public_artworks(self) -> list[dict[str, Any]]:
+        return [item for item in self.gallery_artworks() if item.get("favorite")]
+
+    def is_public_file(self, relative: str) -> bool:
+        """True for an image that belongs to a favourite painting (run/concepts/<concept>/...)."""
+        parts = relative.split("/")
+        if len(parts) < 4 or parts[1] != "concepts" or ".." in parts:
+            return False
+        if Path(parts[-1]).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+            return False
+        return f"{parts[0]}:{parts[2]}" in self.favorites()
+
+    def public_run_detail(self, run_id: str) -> dict[str, Any]:
+        """The run page without private working material: only favourite paintings, their prompt and final image."""
+        detail = self.get_run_detail(run_id)
+        favorites = self.favorites()
+        shown = []
+        for concept in detail.get("concepts") or []:
+            if f"{run_id}:{concept.get('concept_id')}" not in favorites:
+                continue
+            shown.append(
+                {
+                    key: concept.get(key)
+                    for key in (
+                        "concept_id", "title", "status", "seed", "style", "prompt", "negative_prompt",
+                        "final", "width", "height",
+                    )
+                }
+                | {"reference": None, "candidates": [], "stages": [], "ideas": [], "variants": [], "rationale": ""}
+            )
+        if not shown:
+            raise StudioError("That painting is not part of the public gallery.")
+        return {
+            "run_id": run_id,
+            "subject": detail.get("subject"),
+            "style": detail.get("style"),
+            "status": detail.get("status"),
+            "oil_painting": detail.get("oil_painting"),
+            "completed_at": detail.get("completed_at"),
+            "links": {},
+            "download_links": {},
+            "summary": {},
+            "generator": {},
+            "error": "",
+            "concepts": shown,
+        }
+
+    def visitor_snapshot(self) -> dict[str, Any]:
+        """The studio state for someone who has not signed in: options only, nothing about running work."""
+        snapshot = self.snapshot()
+        return {
+            "visitor": True,
+            "defaults": snapshot["defaults"],
+            "styles": snapshot["styles"],
+            "sources": snapshot["sources"],
+            "generator": {"backend": snapshot["generator"]["backend"]},
+            "active": None,
+            "jobs": [],
+            "runs": [],
+            "timing": {},
+            "workspace": "",
+        }
 
     def recover_llm_async(self) -> None:
         """Reload an LLM that a killed run left unloaded, without blocking the caller."""
@@ -492,7 +571,7 @@ class StudioManager:
                 "--sources",
                 ",".join(sources),
                 "--style",
-                style or "expressive painterly oil study",
+                style or "photorealistic cinematic",
                 "--aspect",
                 aspect,
                 "--concepts",
@@ -1210,6 +1289,7 @@ class StudioManager:
                 "aspect": self.settings.imagegen_aspect,
                 "concepts": self.settings.concept_count,
                 "max_concepts": MAX_CONCEPTS,
+                "inspiration": bool(self.settings.inspiration_enabled),
                 "resolution": self.settings.paint_max_side,
                   "parallel": self.settings.multi_paint_concurrency,
                   "oil_painting": self.settings.oil_painting,
@@ -1237,6 +1317,57 @@ class StudioManager:
 class _StudioHandler(BaseHTTPRequestHandler):
     server_version = "PainterStudio/0.1"
 
+    @property
+    def _access(self) -> Access:
+        return getattr(self.server, "access", None) or Access()
+
+    def _client_id(self) -> str:
+        return self.headers.get("CF-Connecting-IP") or self.headers.get("X-Forwarded-For") or self.client_address[0]
+
+    def _is_protected(self, path: str) -> bool:
+        return path.startswith(("/api/", "/files/", "/thumb/", "/download/")) and path not in {
+            "/api/session",
+            "/api/login",
+            "/api/logout",
+        }
+
+    def _deny_if_locked(self, path: str) -> bool:
+        """Answer 401 and return True when this internet request has no valid login."""
+        if self._is_protected(path) and not self._access.authorized(self.headers):
+            self._json(401, {"error": "Sign in to use Painter Studio.", "auth_required": True})
+            return True
+        return False
+
+    def _visitor_get(self, manager: StudioManager, path: str) -> bool:
+        """Serve the public part of the studio to someone who has not signed in. True when the request is finished."""
+        if not self._is_protected(path) or self._access.authorized(self.headers):
+            return False
+        if path == "/api/state":
+            self._json(200, manager.visitor_snapshot())
+        elif path == "/api/gallery":
+            self._json(200, {"artworks": manager.public_artworks()})
+        elif path.startswith("/api/run/"):
+            try:
+                self._json(200, {"run": manager.public_run_detail(unquote(path[len("/api/run/") :]).strip("/"))})
+            except (StudioError, OSError, ValueError):
+                self._json(404, {"error": "That painting is not part of the public gallery."})
+        elif path.startswith(("/files/", "/thumb/", "/download/")):
+            relative = unquote(path.split("/", 2)[2])
+            if manager.is_public_file(relative):
+                return False  # an image of a favourite painting: served the normal way
+            self._send(404, "text/plain; charset=utf-8", b"not found\n")
+        else:
+            self._json(401, {"error": "Sign in to use Painter Studio.", "auth_required": True})
+        return True
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        headers = self._access.cors_headers(self.headers.get("Origin"))
+        self.send_response(204 if headers else 403)
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
@@ -1252,7 +1383,7 @@ class _StudioHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         if "Cache-Control" not in (headers or {}):
             self.send_header("Cache-Control", "no-store")
-        for name, value in (headers or {}).items():
+        for name, value in {**self._access.cors_headers(self.headers.get("Origin")), **(headers or {})}.items():
             self.send_header(name, value)
         self.end_headers()
         try:
@@ -1294,6 +1425,18 @@ class _StudioHandler(BaseHTTPRequestHandler):
         manager: StudioManager = self.server.manager  # type: ignore[attr-defined]
         path = urlparse(self.path).path
         try:
+            if path == "/api/session":
+                access = self._access
+                self._json(
+                    200,
+                    {
+                        "auth_required": access.needs_login(self.headers),
+                        "authenticated": access.authorized(self.headers),
+                    },
+                )
+                return
+            if self._visitor_get(manager, path):
+                return
             if path == "/":
                 if not self._send_frontend_page():
                     artworks = manager.gallery_artworks(limit=4)
@@ -1301,9 +1444,13 @@ class _StudioHandler(BaseHTTPRequestHandler):
                         artworks, artworks[0]["final_url"] if artworks else None
                     )
                     self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
-            elif path.startswith("/ui/"):
+            elif path.startswith(("/ui/", "/nocturne-ui/")):
+                # /ui/ is the local build; /nocturne-ui/ is the build made for www.example.com/nocturne (see docs/hosting.md).
+                hosted = path.startswith("/nocturne-ui/")
                 root = self._frontend_root().resolve()
-                target = (root / unquote(path[len("/ui/") :])).resolve()
+                if hosted:
+                    root = (root.parent / "dist-nocturne").resolve()
+                target = (root / unquote(path[len("/nocturne-ui/" if hosted else "/ui/") :])).resolve()
                 try:
                     target.relative_to(root)
                 except ValueError:
@@ -1418,8 +1565,29 @@ class _StudioHandler(BaseHTTPRequestHandler):
         manager: StudioManager = self.server.manager  # type: ignore[attr-defined]
         path = urlparse(self.path).path
         try:
+            if self._deny_if_locked(path):
+                return
             payload = self._read_json()
-            if path == "/api/run":
+            if path == "/api/login":
+                access = self._access
+                ok, reason = access.check_password(str(payload.get("password") or ""), self._client_id())
+                if not ok:
+                    self._json(401, {"error": reason})
+                    return
+                self._send(
+                    200,
+                    "application/json; charset=utf-8",
+                    b'{"authenticated": true}',
+                    {"Set-Cookie": access.cookie_header(self.headers)},
+                )
+            elif path == "/api/logout":
+                self._send(
+                    200,
+                    "application/json; charset=utf-8",
+                    b'{"authenticated": false}',
+                    {"Set-Cookie": self._access.cookie_header(self.headers, clear=True)},
+                )
+            elif path == "/api/run":
                 self._json(200, {"job": manager.start_run(payload), "state": manager.snapshot()})
             elif path == "/api/stop":
                 self._json(200, {"job": manager.stop_active(), "state": manager.snapshot()})
@@ -1457,6 +1625,11 @@ def serve_studio(
         return 1
     server.daemon_threads = True
     server.manager = manager  # type: ignore[attr-defined]
+    access_env = dict(_load_dotenv(Path(settings.workspace) / ".env"))
+    access_env.update(os.environ)
+    server.access = Access.from_env(access_env)  # type: ignore[attr-defined]
+    if server.access.enabled:
+        print("Password gate is on for requests that arrive through a tunnel or proxy.")
     url = f"http://{bind_host}:{bind_port}/"
     print(f"Painter Studio: {url}")
     print("Press Ctrl+C to stop the studio server. Running jobs are separate processes.")
