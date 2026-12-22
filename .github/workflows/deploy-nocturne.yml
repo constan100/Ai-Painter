@@ -50,4 +50,5 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: deploy/cloudflare
+          wranglerVersion: "4"   # the action's default is too old for static assets on a /nocturne route
           command: deploy
