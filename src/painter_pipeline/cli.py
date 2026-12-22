@@ -4,6 +4,7 @@ import argparse
 import sys
 from typing import Sequence
 
+from .config import MAX_CONCEPTS
 from .inspiration_pipeline import run_inspiration_pipeline
 from .pipeline import PipelineFailure, run_pipeline
 from .providers import parse_source_ids
@@ -92,7 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         metavar="N",
-        help="number of cross-source concepts to generate and paint (default: 1)",
+        help=f"number of cross-source concepts to generate and paint, 1 to {MAX_CONCEPTS} (default: 1)",
     )
     parser.add_argument(
         "--ui",
@@ -143,8 +144,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--resolution must be at least 256 pixels")
     if args.parallel is not None and args.parallel < 1:
         parser.error("--parallel must be at least 1")
-    if args.concepts is not None and args.concepts < 1:
-        parser.error("--concepts must be at least 1")
+    if args.concepts is not None and not 1 <= args.concepts <= MAX_CONCEPTS:
+        parser.error(f"--concepts must be between 1 and {MAX_CONCEPTS}")
     if args.single_source and args.sources is not None:
         parser.error("--sources cannot be combined with --single-source")
     if args.single_source and args.parallel is not None:

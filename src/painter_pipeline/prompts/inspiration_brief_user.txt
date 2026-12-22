@@ -1,6 +1,7 @@
 User subject: <<SUBJECT>>
 
 Requested style: <<STYLE>>
+Medium guidance: <<MEDIUM>>
 Required aspect: <<ASPECT>>
 Concept variation: <<VARIATION>>
 

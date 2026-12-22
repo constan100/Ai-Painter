@@ -14,6 +14,7 @@ from .llm import LLMError, LocalLLM, extract_json_object
 from .models import Candidate
 from .runlog import RunLogger
 from .selection import write_prompt_record
+from .styles import medium_hint
 from .util import sha256_file, utc_now, write_json
 
 
@@ -127,6 +128,7 @@ def create_inspiration_brief(
     user = (
         template.replace("<<SUBJECT>>", subject)
         .replace("<<STYLE>>", style)
+        .replace("<<MEDIUM>>", medium_hint(style) or "none given; infer the natural medium and texture from the style name")
         .replace("<<ASPECT>>", "art director chooses" if aspect == "auto" else aspect)
         .replace("<<VARIATION>>", variation_note or "independent variation")
         .replace("<<SOURCE>>", source_label)

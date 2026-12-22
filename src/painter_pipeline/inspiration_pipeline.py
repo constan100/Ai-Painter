@@ -10,7 +10,7 @@ from typing import Any
 
 from PIL import Image
 
-from .config import load_settings
+from .config import MAX_CONCEPTS, load_settings
 from .filtering import filter_candidates
 from .gallery_viewer import GalleryPaintingView
 from .ideas import format_ideas_for_console, generate_ideas, prompt_for_idea
@@ -38,6 +38,7 @@ from .providers import (
 )
 from .runlog import RunLogger
 from .selection import fetch_vlm_thumbnails
+from .styles import compose_image_prompt
 from .util import utc_now, write_json
 
 
@@ -275,8 +276,8 @@ def run_inspiration_pipeline(
     if aspect_value not in {"auto", "landscape", "portrait", "square"}:
         raise ValueError("aspect must be auto, landscape, portrait, or square")
     requested_concepts = int(settings.concept_count if concept_count is None else concept_count)
-    if requested_concepts < 1:
-        raise ValueError("concept count must be at least 1")
+    if not 1 <= requested_concepts <= MAX_CONCEPTS:
+        raise ValueError(f"concept count must be between 1 and {MAX_CONCEPTS}")
     source_order = parse_source_ids(source_ids if source_ids is not None else settings.multi_sources)
     oil_painting_value = bool(settings.oil_painting if oil_painting is None else oil_painting)
     hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
@@ -769,10 +770,7 @@ def run_inspiration_pipeline(
                 brief = state["brief"]
                 width, height = setup_generation_size(brief.get("aspect"), settings.imagegen_max_side)
                 jobs_for_concept: list[dict[str, Any]] = []
-                prompt_text = (
-                    brief["image_prompt"].rstrip()
-                    + f"\n\nArtistic style: {style_value}."
-                )
+                prompt_text = compose_image_prompt(brief["image_prompt"], style_value)
                 for candidate_index in range(1, 2):
                     job_id = f"{state['concept_id']}-{candidate_index}"
                     seed = deterministic_seed(

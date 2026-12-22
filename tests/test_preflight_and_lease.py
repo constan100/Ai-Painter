@@ -125,3 +125,72 @@ def test_start_run_is_blocked_by_preflight(tmp_path, monkeypatch):
     manager = StudioManager(settings)
     with pytest.raises(StudioError, match="Local LLM"):
         manager.start_run({"subject": "a harbor"})
+
+
+# ---- studio backend helpers: favourites, thumbnails, timing, retry, error hints ----
+
+def _studio(tmp_path, monkeypatch):
+    monkeypatch.setattr(studio_module, "run_preflight", lambda *a, **k: [])
+
+    class P:
+        pid = 1
+        def poll(self): return None
+
+    monkeypatch.setattr(studio_module.subprocess, "Popen", lambda *a, **k: P())
+    return StudioManager(_settings(tmp_path))
+
+
+def test_friendly_error_maps_common_failures():
+    assert "language model" in studio_module.friendly_error("httpx.ConnectError: localhost:1235")
+    assert "Docker" in studio_module.friendly_error("error during connect: pipe")
+    assert "memory" in studio_module.friendly_error("CUDA out of memory")
+    assert studio_module.friendly_error("something unrelated") is None
+
+
+def test_favorites_round_trip_and_validation(tmp_path, monkeypatch):
+    manager = _studio(tmp_path, monkeypatch)
+    manager.set_favorite("run1:concept_1", True)
+    assert "run1:concept_1" in manager.favorites()
+    manager.set_favorite("run1:concept_1", False)
+    assert manager.favorites() == set()
+    with pytest.raises(StudioError):
+        manager.set_favorite("no-colon", True)
+
+
+def test_thumbnail_is_cached_jpeg_and_blocks_path_escape(tmp_path, monkeypatch):
+    from PIL import Image
+
+    manager = _studio(tmp_path, monkeypatch)
+    run = manager.runs_dir / "run1" / "concepts" / "concept_1"
+    run.mkdir(parents=True)
+    Image.new("RGB", (1600, 1200), (200, 100, 50)).save(run / "final.png")
+    thumb = manager.thumbnail_path("run1", "concepts/concept_1/final.png", 400)
+    assert thumb is not None and thumb.suffix == ".jpg"
+    with Image.open(thumb) as image:
+        assert image.width == 400
+    assert manager.thumbnail_path("run1", "../../outside.png", 400) is None
+
+
+def test_timing_stats_average_per_concept(tmp_path, monkeypatch):
+    manager = _studio(tmp_path, monkeypatch)
+    manager.jobs = [
+        {"kind": "run", "status": "completed", "oil_painting": False, "concept_count": 2,
+         "started_at": "2026-12-21T10:00:00Z", "ended_at": "2026-12-21T10:04:00Z"},
+        {"kind": "run", "status": "completed", "oil_painting": True, "concept_count": 1,
+         "started_at": "2026-12-21T11:00:00Z", "ended_at": "2026-12-21T11:08:00Z"},
+    ]
+    stats = manager.timing_stats()
+    assert stats["plain"]["per_concept_s"] == 120
+    assert stats["oil"]["per_concept_s"] == 480
+
+
+def test_retry_only_for_stopped_jobs_and_reuses_settings(tmp_path, monkeypatch):
+    manager = _studio(tmp_path, monkeypatch)
+    manager.jobs = [{"id": "run-1", "kind": "run", "status": "failed", "subject": "a harbor",
+                     "sources": ["met"], "style": "moody", "aspect": "auto", "concept_count": 2,
+                     "resolution": 1024, "oil_painting": False}]
+    started = manager.retry_job("run-1")
+    assert started["subject"] == "a harbor" and started["concept_count"] == 2
+    manager.jobs[0]["status"] = "completed"
+    with pytest.raises(StudioError):
+        manager.retry_job("run-1")

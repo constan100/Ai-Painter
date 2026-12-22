@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 
+MAX_CONCEPTS = 4  # the most concepts one run may create (Studio, CLI and pipeline all enforce it)
 DEFAULT_LLM_URL = "http://localhost:1235/v1"
 DEFAULT_TEXT_MODEL = "gemma4-12b-qat-uncensored-hauhaucs-balanced"
 DEFAULT_VLM_MODEL = "gemma4-12b-qat-uncensored-hauhaucs-balanced"
@@ -333,7 +334,7 @@ def load_settings(mode_override: str | None = None, workspace: Path | None = Non
         lms_exe=env.get("PAINTER_LMS_EXE", "lms"),
         style=env.get("PAINTER_STYLE", "expressive painterly oil study").strip(),
         imagegen_aspect=env.get("PAINTER_IMAGEGEN_ASPECT", "auto").strip().lower(),
-        concept_count=max(1, _int(env, "PAINTER_CONCEPT_COUNT", 1)),
+        concept_count=min(MAX_CONCEPTS, max(1, _int(env, "PAINTER_CONCEPT_COUNT", 1))),
         studio_host=env.get("PAINTER_STUDIO_HOST", "127.0.0.1"),
         studio_port=_int(env, "PAINTER_STUDIO_PORT", 8765),
     )
