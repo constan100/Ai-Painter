@@ -11,6 +11,8 @@ import { useToast } from '../components/Toasts';
 const FORM_KEY = 'nocturne.form.v1';
 const DISMISSED_KEY = 'nocturne.dismissed-jobs';
 
+const aspectLabels = { auto: 'Auto', landscape: 'Landscape', portrait: 'Portrait', square: 'Square' };
+
 // A style's picture, made from a painting generated in that style (a coloured block when it has none).
 function StyleThumb({ style }) {
   const tint = [...String(style)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
@@ -139,53 +141,57 @@ export function StudioPage({ state, onRefresh }) {
             <span><i>01</i> Imagine</span><b /><span><i>02</i> Gather</span><b /><span><i>03</i> Paint</span>
           </div>
         </div>
-        {active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className="blue-brief" onSubmit={start}>
-          <div className="blue-brief-heading"><span className="eyebrow">Start a new painting</span><span className="brief-star">✦</span></div>
-          <h2>Describe your scene</h2>
-          <div className="field blue-subject-field">
-            <div className="vision-field-heading"><label htmlFor="vision-input">Your vision</label><button type="button" className="inspire-button" onClick={inspire} disabled={busy}><span aria-hidden="true">✦</span> Inspire me</button></div>
-            <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder="An old stone bridge, lost in moonlit mist…" aria-describedby="vision-hint" />
-            <small id="vision-hint" className="field-help">Press Enter to begin · Shift+Enter for a new line</small>
+        {active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className="blue-brief command-bar" onSubmit={start}>
+          <div className="cb-write">
+            <div className="vision-field-heading"><label htmlFor="vision-input">Describe your scene</label><small id="vision-hint" className="field-help">Enter to begin · Shift+Enter for a new line</small><button type="button" className="inspire-button" onClick={inspire} disabled={busy}><span aria-hidden="true">✦</span> Inspire me</button></div>
+            <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder="An old stone bridge, lost in moonlit mist…" aria-describedby="vision-hint" rows="2" />
           </div>
-          <fieldset className="style-picker">
-            <legend>Painting style</legend>
-            <button type="button" className="style-current" aria-expanded={styleOpen} aria-controls="style-panel" onClick={() => setStyleOpen(open => !open)}>
+          <div className="cb-bar">
+            <button type="button" className="looks-pill" aria-expanded={styleOpen} aria-controls="looks-panel" onClick={() => setStyleOpen(open => !open)}>
               <StyleThumb style={form.style} />
-              <span className="style-name">{form.style || 'Choose a style'}</span>
-              <span className="style-change">{styleOpen ? 'Close' : 'Change'} <i aria-hidden="true">▾</i></span>
+              <span className="looks-summary"><b>{form.style || 'Choose a style'}</b><small>{aspectLabels[form.aspect] || 'Auto'}{oil ? ' · Oils' : ''}</small></span>
+              <span className="style-change">Looks <i aria-hidden="true">▾</i></span>
             </button>
-            <div id="style-panel" className={`style-panel ${styleOpen ? 'open' : ''}`} inert={!styleOpen}>
-              <div className="style-chips" role="radiogroup" aria-label="Painting style" onKeyDown={event => { if (event.key === 'Escape') setStyleOpen(false); }}>
-                {(state?.styles || []).map(style => <button key={style} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => { update('style', style); setStyleOpen(false); }} title={style}>
-                  <StyleThumb style={style} />
-                  <span className="style-name">{style}</span>
-                </button>)}
+            <span className="cb-est" role="status" title={`${Number(form.concepts) > 1 ? `${form.concepts} concepts` : '1 concept'}, ${oil ? 'with oil painting' : 'no oil'}${estimate.measured ? ', from your recent runs' : ' (rough guess until you finish a run)'}`}><span aria-hidden="true">◷</span> About <b>{formatDuration(estimate.seconds)}</b></span>
+            <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items below first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button>
+          </div>
+          <div id="looks-panel" className={`looks-panel ${styleOpen ? 'open' : ''}`} inert={!styleOpen}>
+            <div className="looks-inner" onKeyDown={event => { if (event.key === 'Escape') setStyleOpen(false); }}>
+              <fieldset className="style-picker">
+                <legend>Painting style</legend>
+                <div className="style-chips" role="radiogroup" aria-label="Painting style">
+                  {(state?.styles || []).map(style => <button key={style} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => update('style', style)} title={style}>
+                    <StyleThumb style={style} />
+                    <span className="style-name">{style}</span>
+                  </button>)}
+                </div>
+              </fieldset>
+              <div className="looks-row">
+                <fieldset className="aspect-picker">
+                  <legend>Composition</legend>
+                  <div className="aspect-choices">
+                    {[['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait'], ['square', 'Square']].map(([value, label]) => <button key={value} type="button" className={`aspect-choice ${form.aspect === value ? 'selected' : ''}`} aria-pressed={form.aspect === value} onClick={() => update('aspect', value)}>
+                      <span className={`aspect-frame aspect-${value}`} aria-hidden="true"><i /></span><span>{label}</span>
+                    </button>)}
+                  </div>
+                </fieldset>
+                <label className="paint-toggle top-level"><input type="checkbox" checked={oil} onChange={event => update('oil_painting', event.target.checked)} /><span><b>Paint in oils</b><small>Slower, much richer (Hydrogen Brush).</small></span></label>
+                <button type="button" className="looks-done" onClick={() => setStyleOpen(false)}>Done</button>
               </div>
-            </div>
-          </fieldset>
-          <fieldset className="aspect-picker">
-            <legend>Composition</legend>
-            <div className="aspect-choices">
-              {[['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait'], ['square', 'Square']].map(([value, label]) => <button key={value} type="button" className={`aspect-choice ${form.aspect === value ? 'selected' : ''}`} aria-pressed={form.aspect === value} onClick={() => update('aspect', value)}>
-                <span className={`aspect-frame aspect-${value}`} aria-hidden="true"><i /></span><span>{label}</span>
-              </button>)}
-            </div>
-          </fieldset>
-          <label className="paint-toggle top-level"><input type="checkbox" checked={oil} onChange={event => update('oil_painting', event.target.checked)} /><span><b>Paint in oils</b><small>Continue the generated references with Hydrogen Brush. Much slower, much richer.</small></span></label>
-          <p className="time-hint" role="status"><span aria-hidden="true">◷</span> {Number(form.concepts) > 1 ? `${form.concepts} concepts` : '1 concept'}, {oil ? 'with oil painting' : 'no oil'}: about <b>{formatDuration(estimate.seconds)}</b>{estimate.measured ? ' from your recent runs' : ' (rough guess until you finish a run)'}.</p>
-          <details className="more-options blue-options"><summary>Canvas and inspiration settings <span>＋</span></summary>
+              <details className="more-options blue-options"><summary>Canvas and inspiration settings <span>＋</span></summary>
             <div className="form-grid hero-form-grid">
               <Field label="Concepts"><input type="number" min="1" max={maxConcepts} value={form.concepts} onChange={event => update('concepts', event.target.value === '' ? '' : String(Math.min(maxConcepts, Number(event.target.value) || 1)))} onBlur={() => update('concepts', clampConcepts(form.concepts, maxConcepts))} /></Field>
               <Field label="Final max edge (px)"><input type="number" min="256" step="32" value={form.resolution} onChange={event => update('resolution', event.target.value)} /><small className="field-help">Generated references upscale to this size.</small></Field>
             </div>
             <fieldset className="source-select"><legend>Inspiration sources</legend><div className="source-list">{(state?.sources || []).map(source => <label key={source.id} className={form.sources.includes(source.id) ? 'source active' : 'source'}><input type="checkbox" checked={form.sources.includes(source.id)} onChange={() => toggleSource(source.id)} />{sourceNames[source.id] || source.label}</label>)}</div></fieldset>
           </details>
+            </div>
+          </div>
           {blocked && <div className="preflight-warning" role="status">
             <b>{preflight?.llm_recovering && !preflightIssues.length ? 'Reloading the local model…' : 'Not ready to paint yet'}</b>
             {preflight?.llm_recovering && <p>The local LLM is being reloaded after the last stopped run.</p>}
             <ul>{preflightIssues.map(issue => <li key={`${issue.component}-${issue.message}`}><strong>{issue.component}:</strong> {issue.message} {issue.fix}</li>)}</ul>
           </div>}
-          <div className="form-actions blue-submit"><button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items above first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button><span className="private-note">A little patience goes a long way.</span></div>
           {error && <p className="error-message" role="alert">{error}</p>}
         </form>}
       </section>
