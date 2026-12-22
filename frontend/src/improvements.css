@@ -530,3 +530,23 @@ html[data-theme="light"] .app-shell:not(.is-home):not(.is-gallery) .wordmark-sta
 @media (min-width:1001px){.app-shell.is-home .blue-brief.command-bar:not(.progress-split){max-height:calc(100% - 450px)}}
 @media (max-width:760px){.command-bar .cb-write .vision-field-heading .field-help{display:none}}
 @media (min-width:1001px){.blue-hour-stage:has(.command-bar)>.bg-controls{bottom:auto;top:112px}}
+
+/* the form grows into the progress card */
+.command-bar>*{transition:opacity .25s}
+.command-bar.launching>*{opacity:0;pointer-events:none}
+@keyframes launch-lift{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes launch-fade{from{opacity:0}to{opacity:1}}
+.launch-in .cine-body>*{animation:launch-lift .5s both}
+.launch-in .cine-body>:nth-child(1){animation-delay:.45s}.launch-in .cine-body>:nth-child(2){animation-delay:.55s}.launch-in .cine-body>:nth-child(3){animation-delay:.65s}
+.launch-in .cine-body>:nth-child(4){animation-delay:.75s}.launch-in .cine-body>:nth-child(5){animation-delay:.9s}.launch-in .cine-body>:nth-child(6){animation-delay:1s}
+.launch-in .gen-cards{animation:launch-fade .5s .8s both}
+@media (prefers-reduced-motion:reduce){.launch-in .cine-body>*,.launch-in .gen-cards{animation:none}.command-bar>*{transition:none}}
+
+/* stopping: the card quiets down, then the form opens back out of it */
+.progress-cine .cine-body>*:not(.cine-actions),.progress-cine .cine-light{transition:opacity .5s}
+.progress-cine.is-stopping .cine-body>*:not(.cine-actions){opacity:.45}
+.progress-cine.is-stopping .cine-light{opacity:.2}
+.progress-cine.is-stopping .progress-pulse i{animation:none;background:var(--nc-muted,#8C8577);box-shadow:none}
+.progress-cine.is-stopping .button.danger{opacity:.7;cursor:progress}
+.launch-back>*{animation:launch-fade .45s .45s both}
+@media (prefers-reduced-motion:reduce){.launch-back>*{animation:none}}

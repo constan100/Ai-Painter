@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { copyText, formatDuration, readStored, request, send, sourceNames, studioPath, styleThumb, thumbUrl, writeStored } from '../api';
 import { visionIdeas } from '../visionIdeas';
 import { ArtworkCard, Status } from '../components/ArtworkCard';
@@ -35,6 +35,10 @@ export function StudioPage({ state, onRefresh }) {
   const [dismissed, setDismissed] = useState(() => readStored(DISMISSED_KEY, []));
   const lastIdeaIndex = useRef(-1);
   const [styleOpen, setStyleOpen] = useState(false);
+  const formRef = useRef(null);
+  const [launch, setLaunch] = useState(null);
+  const [stopping, setStopping] = useState(false);
+  const stopBox = useRef(null);
   const [preflight, setPreflight] = useState(null);
   const defaults = state?.defaults;
   const maxConcepts = Number(defaults?.max_concepts) || MAX_CONCEPTS;
@@ -99,10 +103,12 @@ export function StudioPage({ state, onRefresh }) {
     event?.preventDefault();
     if (busy || blocked || !form.subject.trim()) return;
     setBusy(true); setError('');
+    const box = formRef.current?.getBoundingClientRect();
+    if (box) setLaunch({ top: box.top, left: box.left, right: box.right, bottom: box.bottom, at: Date.now() });
     try {
       await send('/api/run', { ...form, concepts: clampConcepts(form.concepts, maxConcepts), oil_painting: oil, subject: form.subject.trim() });
       setShowNewForm(false); toast('Painting started.'); await onRefresh();
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(err.message); setLaunch(null); }
     finally { setBusy(false); }
   }
   function onSubjectKey(event) {
@@ -110,8 +116,33 @@ export function StudioPage({ state, onRefresh }) {
   }
   async function stop() {
     setError('');
-    try { await send('/api/stop'); toast('Stopping the painting…'); await onRefresh(); } catch (err) { setError(err.message); }
+    const card = document.querySelector('.progress-cine')?.getBoundingClientRect();
+    stopBox.current = card ? { top: card.top, left: card.left, right: card.right, bottom: card.bottom, at: Date.now() } : null;
+    setStopping(true);
+    try { await send('/api/stop'); toast('Stopping the painting…'); await onRefresh(); }
+    catch (err) { setError(err.message); setStopping(false); stopBox.current = null; }
   }
+  // Safety net: never leave the card stuck on "Stopping" if the job carries on.
+  useEffect(() => {
+    if (!stopping) return undefined;
+    const timer = setTimeout(() => { setStopping(false); stopBox.current = null; }, 30000);
+    return () => clearTimeout(timer);
+  }, [stopping]);
+  // The painting has stopped: the form opens from where the card was and settles into its own box.
+  useLayoutEffect(() => {
+    if (active) return;
+    setStopping(false);
+    const box = stopBox.current; stopBox.current = null;
+    const form = formRef.current;
+    if (!box || !form || Date.now() - box.at > 40000 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (getComputedStyle(form).position !== 'absolute' || !form.offsetParent) return;
+    const stage = form.offsetParent.getBoundingClientRect();
+    const end = form.getBoundingClientRect();
+    const frame = rect => ({ top: `${Math.round(rect.top - stage.top)}px`, left: `${Math.round(rect.left - stage.left)}px`, right: `${Math.round(stage.right - rect.right)}px`, height: `${Math.round(rect.bottom - rect.top)}px` });
+    form.animate([frame(box), frame(end)], { duration: 800, easing: 'cubic-bezier(.65,0,.25,1)' });
+    form.classList.add('launch-back');
+    setTimeout(() => form.classList.remove('launch-back'), 1800);
+  }, [active]);
   async function resume(runId) {
     setError('');
     try { await send('/api/resume', { run_id: runId }); toast('Resuming from saved references.'); await onRefresh(); } catch (err) { setError(err.message); }
@@ -141,7 +172,7 @@ export function StudioPage({ state, onRefresh }) {
             <span><i>01</i> Imagine</span><b /><span><i>02</i> Gather</span><b /><span><i>03</i> Paint</span>
           </div>
         </div>
-        {active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className="blue-brief command-bar" onSubmit={start}>
+        {active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} launch={launch} onLaunched={() => setLaunch(null)} stopping={stopping} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className={`blue-brief command-bar ${busy ? 'launching' : ''}`} ref={formRef} onSubmit={start}>
           <div className="cb-write">
             <div className="vision-field-heading"><label htmlFor="vision-input">Describe your scene</label><small id="vision-hint" className="field-help">Enter to begin · Shift+Enter for a new line</small><button type="button" className="inspire-button" onClick={inspire} disabled={busy}><span aria-hidden="true">✦</span> Inspire me</button></div>
             <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder="An old stone bridge, lost in moonlit mist…" aria-describedby="vision-hint" rows="2" />
