@@ -18,7 +18,7 @@ const aspectLabels = { auto: 'Auto', landscape: 'Landscape', portrait: 'Portrait
 function StyleThumb({ style }) {
   const tint = [...String(style)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
   return <span className="style-thumb" aria-hidden="true" style={{ background: `linear-gradient(135deg, hsl(${tint} 22% 22%), hsl(${(tint * 3 + 40) % 360} 28% 38%))` }}>
-    <img src={styleThumb(style)} alt="" loading="lazy" draggable="false" onError={event => { event.currentTarget.style.display = 'none'; }} />
+    <img key={style} src={styleThumb(style)} alt="" loading="lazy" draggable="false" onError={event => { event.currentTarget.style.display = 'none'; }} />
   </span>;
 }
 
