@@ -73,3 +73,6 @@ export async function copyText(text) {
     return ok;
   }
 }
+
+// Thumbnail for a painting style: public/styles/<slug>.jpg, made from a painting generated in that style.
+export const styleThumb = style => `${import.meta.env.BASE_URL}styles/${String(style).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`;

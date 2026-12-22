@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { copyText, formatDuration, readStored, request, send, sourceNames, studioPath, thumbUrl, writeStored } from '../api';
+import { copyText, formatDuration, readStored, request, send, sourceNames, studioPath, styleThumb, thumbUrl, writeStored } from '../api';
 import { visionIdeas } from '../visionIdeas';
 import { ArtworkCard, Status } from '../components/ArtworkCard';
 import { Field } from '../components/Field';
@@ -10,6 +10,14 @@ import { useToast } from '../components/Toasts';
 
 const FORM_KEY = 'nocturne.form.v1';
 const DISMISSED_KEY = 'nocturne.dismissed-jobs';
+
+// A style's picture, made from a painting generated in that style (a coloured block when it has none).
+function StyleThumb({ style }) {
+  const tint = [...String(style)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
+  return <span className="style-thumb" aria-hidden="true" style={{ background: `linear-gradient(135deg, hsl(${tint} 22% 22%), hsl(${(tint * 3 + 40) % 360} 28% 38%))` }}>
+    <img src={styleThumb(style)} alt="" loading="lazy" draggable="false" onError={event => { event.currentTarget.style.display = 'none'; }} />
+  </span>;
+}
 
 // The server accepts at most this many concepts per run (it reports its own limit in state.defaults.max_concepts).
 const MAX_CONCEPTS = 4;
@@ -24,6 +32,7 @@ export function StudioPage({ state, onRefresh }) {
   const [showNewForm, setShowNewForm] = useState(false);
   const [dismissed, setDismissed] = useState(() => readStored(DISMISSED_KEY, []));
   const lastIdeaIndex = useRef(-1);
+  const [styleOpen, setStyleOpen] = useState(false);
   const [preflight, setPreflight] = useState(null);
   const defaults = state?.defaults;
   const maxConcepts = Number(defaults?.max_concepts) || MAX_CONCEPTS;
@@ -116,8 +125,6 @@ export function StudioPage({ state, onRefresh }) {
   }
 
   const estimate = estimateSeconds(state?.timing, { oil, concepts: form.concepts });
-  const styleArt = {};
-  for (const item of artworks) if (item.style && !styleArt[item.style] && item.final_url) styleArt[item.style] = item.final_url;
 
   return <>
     <main className="home-page home-blue-hour">
@@ -142,11 +149,18 @@ export function StudioPage({ state, onRefresh }) {
           </div>
           <fieldset className="style-picker">
             <legend>Painting style</legend>
-            <div className="style-chips" role="radiogroup" aria-label="Painting style">
-              {(state?.styles || []).map(style => <button key={style} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => update('style', style)} title={style}>
-                <span className="style-swatch" aria-hidden="true" style={styleArt[style] ? { backgroundImage: `url("${thumbUrl(styleArt[style], 120)}")` } : { background: `linear-gradient(135deg, hsl(${[...style].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360} 22% 22%), hsl(${[...style].reduce((sum, ch) => sum * 3 + ch.charCodeAt(0), 7) % 360} 28% 38%))` }} />
-                <span className="style-name">{style}</span>
-              </button>)}
+            <button type="button" className="style-current" aria-expanded={styleOpen} aria-controls="style-panel" onClick={() => setStyleOpen(open => !open)}>
+              <StyleThumb style={form.style} />
+              <span className="style-name">{form.style || 'Choose a style'}</span>
+              <span className="style-change">{styleOpen ? 'Close' : 'Change'} <i aria-hidden="true">▾</i></span>
+            </button>
+            <div id="style-panel" className={`style-panel ${styleOpen ? 'open' : ''}`} inert={!styleOpen}>
+              <div className="style-chips" role="radiogroup" aria-label="Painting style" onKeyDown={event => { if (event.key === 'Escape') setStyleOpen(false); }}>
+                {(state?.styles || []).map(style => <button key={style} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => { update('style', style); setStyleOpen(false); }} title={style}>
+                  <StyleThumb style={style} />
+                  <span className="style-name">{style}</span>
+                </button>)}
+              </div>
             </div>
           </fieldset>
           <fieldset className="aspect-picker">
