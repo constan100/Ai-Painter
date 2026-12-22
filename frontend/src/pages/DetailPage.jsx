@@ -92,7 +92,15 @@ export function DetailPage({ runId }) {
       </div>
     </div>
     <section className="plate">
-      <p className="eyebrow">Plate {String(selectedIndex + 1).padStart(2, '0')} · {paintingLabel(selected?.concept_id) || 'study'}</p>
+      <div className={`plate-layout ${concepts.length > 1 ? 'has-strip' : ''}`}>
+      <div className="plate-media">
+        {concepts.length > 1 && <nav className="plate-strip" aria-label="Other paintings from this scene">
+          {concepts.map((concept, index) => <a href={`#${encodeURIComponent(concept.concept_id)}`} key={concept.concept_id} onClick={event => chooseConcept(event, concept.concept_id)} className={concept.concept_id === selected?.concept_id ? 'strip-item selected' : 'strip-item'} aria-current={concept.concept_id === selected?.concept_id ? 'true' : undefined} title={concept.title || `Painting ${index + 1}`}>
+            {concept.final?.url ? <img src={concept.final.url.replace('/files/', '/thumb/') + '?w=240'} onError={event => { if (event.currentTarget.src !== new URL(concept.final.url, window.location.href).href) event.currentTarget.src = concept.final.url; }} alt={concept.title || `Painting ${index + 1}`} loading="lazy" /> : <span className="concept-rail-empty">✦</span>}
+          </a>)}
+          <span className="strip-count">{selectedIndex + 1} / {concepts.length}</span>
+        </nav>}
+        <div className="plate-main">
       {compare ? <div className="compare" aria-label="Original and re-roll side by side">
         <figure><img src={selected.final.url} alt={`${title}, original`} /><figcaption>Original</figcaption></figure>
         <figure><img src={compare.final.url} alt={`${title}, re-roll ${compare.variant_id}`} /><figcaption>Re-roll · seed {compare.seed ?? '—'}</figcaption></figure>
@@ -103,6 +111,10 @@ export function DetailPage({ runId }) {
         <button type="button" className={!compare ? 'on' : ''} onClick={() => setCompareId('')}>Original only</button>
         {finishedVariants.map((variant, index) => <button type="button" key={variant.variant_id} className={compare?.variant_id === variant.variant_id ? 'on' : ''} onClick={() => setCompareId(variant.variant_id)}>Re-roll {index + 1}</button>)}
       </div>}
+        </div>
+      </div>
+      <div className="plate-info">
+      <p className="eyebrow">Plate {String(selectedIndex + 1).padStart(2, '0')} · {paintingLabel(selected?.concept_id) || 'study'}</p>
       <h1>{lastWord ? <>{words.join(' ')} <em>{lastWord}</em></> : title}</h1>
       <p className="plate-sub">{detail.style || 'Painterly study'} · {canvas} · {String(selected?.status || detail.status || 'ready').replaceAll('_', ' ')}</p>
       <p className="plate-text">{selected?.rationale || 'An original interpretation, shaped from the shared inspiration board.'}</p>
@@ -125,11 +137,13 @@ export function DetailPage({ runId }) {
         {providers.length > 0 && <p className="prompt-sources">Inspired by: <span className="cap">{providers.map(name => String(name).replaceAll('_', ' ')).join(' · ')}</span></p>}
       </section>}
       {detail.links && <details className="story-downloads"><summary>Run files and contact sheets <span>＋</span></summary><div>{Object.entries(detail.links).map(([key, url]) => <a key={key} href={url}>{key.replaceAll('_', ' ')} ↓</a>)}</div></details>}
+      </div>
+      </div>
     </section>
     {concepts.length > 1 && <section className="concept-rail" aria-label="Other paintings from this scene">
       <div className="section-heading"><div><p className="eyebrow">The study series</p><h2>Other interpretations</h2></div><span>{selectedIndex + 1} / {concepts.length}</span></div>
       <div className="concept-rail-items">{concepts.map((concept, index) => <a href={`#${encodeURIComponent(concept.concept_id)}`} key={concept.concept_id} onClick={event => chooseConcept(event, concept.concept_id)} className={concept.concept_id === selected?.concept_id ? 'concept-rail-item selected' : 'concept-rail-item'} aria-current={concept.concept_id === selected?.concept_id ? 'true' : undefined}>
-        {concept.final?.url ? <img src={concept.final.url.replace('/files/', '/thumb/') + '?w=240'} alt="" loading="lazy" /> : <span className="concept-rail-empty">✦</span>}
+        {concept.final?.url ? <img src={concept.final.url.replace('/files/', '/thumb/') + '?w=240'} onError={event => { if (event.currentTarget.src !== new URL(concept.final.url, window.location.href).href) event.currentTarget.src = concept.final.url; }} alt="" loading="lazy" /> : <span className="concept-rail-empty">✦</span>}
         <span><b>{concept.title || `Painting ${index + 1}`}</b><small>{paintingLabel(concept.concept_id)} · {concept.status || 'study'}</small></span>
       </a>)}</div>
     </section>}
