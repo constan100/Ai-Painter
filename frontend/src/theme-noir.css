@@ -175,3 +175,91 @@ body{font-size:17px;-webkit-font-smoothing:antialiased}
 .app-shell .form-actions .button{white-space:nowrap;padding:13px 22px;letter-spacing:.22em}
 .app-shell .home-archive .status{display:none}
 .app-shell .home-archive .art-title-row h3{font-size:19px}
+
+/* full-bleed home hero with the nav floating over the painting */
+.app-shell.is-home{max-width:none;padding:0;--nc-gutter:max(60px,calc((100vw - 1120px) / 2))}
+.app-shell.is-home .site-header{position:absolute;top:0;left:0;right:0;z-index:6;height:96px;padding:0 var(--nc-gutter);border-bottom:.5px solid rgba(239,232,218,.14);background:linear-gradient(rgba(12,11,10,.8),rgba(12,11,10,0))}
+.app-shell.is-home .home-page{padding:0 0 64px;max-width:none}
+.app-shell.is-home .blue-hour-stage{margin-top:0;width:100%;min-height:max(780px,100vh);border:0;border-bottom:.5px solid var(--nc-line)}
+.app-shell.is-home .blue-hour-image{background-position:center 40%}
+.app-shell.is-home .blue-hour-copy{left:var(--nc-gutter);top:210px;width:520px}
+.app-shell.is-home .blue-brief:not(.progress-split){right:var(--nc-gutter);top:130px;max-height:calc(100% - 170px)}
+.app-shell.is-home .progress-split{top:calc(50% + 48px)}
+.app-shell.is-home .home-job-error,
+.app-shell.is-home .home-archive{width:min(1120px,calc(100% - 120px));margin-left:auto;margin-right:auto}
+.app-shell.is-home .home-job-error{margin-top:28px}
+.app-shell.is-home .site-footer{width:min(1120px,calc(100% - 120px));margin-left:auto;margin-right:auto}
+@media (max-width:1000px){
+  .app-shell.is-home .site-header{padding:0 20px}
+  .app-shell.is-home .blue-hour-stage{min-height:0;display:block}
+  .app-shell.is-home .blue-hour-copy{padding-top:120px}
+  .app-shell.is-home .home-job-error,.app-shell.is-home .home-archive,.app-shell.is-home .site-footer{width:calc(100% - 40px)}
+}
+.app-shell .brand img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:transparent}
+
+/* detail page: tighten the space between the nav and the painting */
+.app-shell .plate-page{padding-top:24px}
+.app-shell .plate-page .back-link{margin:0}
+.app-shell .plate{padding:10px 0 10px}
+.app-shell .plate-frame{margin-top:18px}
+
+/* mobile and tablet overrides for the full-bleed home hero (must follow the desktop is-home rules) */
+@media (max-width:1000px){
+  html,body{overflow-x:hidden}
+  .app-shell.is-home .blue-hour-stage{display:block;min-height:0;padding-bottom:24px}
+  .app-shell.is-home .blue-hour-copy{position:relative;left:auto;top:auto;width:auto;max-width:none;padding:120px 24px 8px}
+  .app-shell.is-home .blue-hour-copy h1{font-size:clamp(40px,12vw,64px)}
+  .app-shell.is-home .blue-hour-copy>p:not(.eyebrow){font-size:17px}
+  .app-shell.is-home .journey-steps{display:none}
+  .app-shell.is-home .blue-brief:not(.progress-split){position:relative;right:auto;top:auto;width:auto;max-height:none;overflow:visible;margin:20px 16px 0;padding:24px 20px}
+  .app-shell.is-home .progress-split{position:relative;left:auto;top:auto;transform:none;width:auto;max-height:none;margin:110px 16px 0;grid-template-columns:1fr}
+  .app-shell.is-home .ps-canvas{border-right:0;border-bottom:.5px solid var(--nc-line)}
+  .app-shell.is-home .ps-frame{min-height:240px}
+  .app-shell.is-home .ps-side{padding:22px 20px}
+  .app-shell.is-home .ps-side h2{font-size:26px}
+}
+@media (max-width:700px){
+  .app-shell.is-home .site-header{height:68px;padding:0 16px;gap:12px}
+  .app-shell .site-header{height:68px}
+  .app-shell .site-header nav{gap:18px;margin:0 0 0 auto}
+  .app-shell .site-header nav a{font-size:11px;letter-spacing:.18em}
+  .app-shell .engine-badge{display:none}
+  .app-shell .brand strong{font-size:14px;letter-spacing:.22em}
+  .app-shell .brand img{width:28px;height:28px}
+  .app-shell .app-shell,.app-shell{padding-left:16px;padding-right:16px}
+  .app-shell.is-home{padding-left:0;padding-right:0}
+  .app-shell.is-home .home-job-error,.app-shell.is-home .home-archive,.app-shell.is-home .site-footer{width:calc(100% - 32px)}
+  .app-shell .home-archive .art-grid{grid-template-columns:1fr}
+  .app-shell .gallery-intro{flex-direction:column;align-items:flex-start;gap:20px}
+  .app-shell .gallery-intro h1{font-size:40px}
+  .app-shell .gallery-search{width:100%}
+  .app-shell .gallery-tools{flex-direction:column;gap:12px;align-items:flex-start}
+  .app-shell .filter-tabs{flex-wrap:wrap;gap:18px}
+  .app-shell .plate-frame{padding:12px}
+  .app-shell .plate h1{font-size:32px}
+  .app-shell .plate-specs{flex-wrap:wrap}
+  .app-shell .plate-specs>div{flex:1 1 50%;border-left:0;border-top:.5px solid var(--nc-line)}
+  .app-shell .plate-actions{flex-direction:column}
+  .app-shell .site-footer{flex-direction:column;gap:8px}
+}
+
+/* readability pass: small text was too bright, too thin, and too widely tracked */
+:root{--nc-gold-text:#B5A27A;--nc-muted-text:#A39C8E;--nc-label-track:.16em}
+.app-shell .eyebrow,.app-shell .text-link,.app-shell .art-links a,.app-shell .ps-meta,.app-shell .back-link{font-size:12.5px;font-weight:500;letter-spacing:var(--nc-label-track);color:var(--nc-gold-text)}
+.app-shell .field>span,.app-shell .field label,.app-shell legend,.app-shell .vision-field-heading label,
+.app-shell .site-footer,.app-shell .collection-count,.app-shell .progress-pulse,.app-shell .progress-finished,
+.app-shell .plate-specs span:first-child,.app-shell .ps-note,.app-shell .brand small,.app-shell .more-options summary,.app-shell .story-downloads{font-size:12px;font-weight:500;letter-spacing:var(--nc-label-track);color:var(--nc-muted-text)}
+.app-shell .site-header nav a,.app-shell .filter-tabs button{font-size:13px;font-weight:500;letter-spacing:.14em;color:var(--nc-muted-text)}
+.app-shell .site-header nav a.selected,.app-shell .filter-tabs button.chosen{color:var(--nc-ivory)}
+.app-shell .site-header nav a.selected{border-bottom-color:var(--nc-gold-text)}
+.app-shell .status,.app-shell .image-index,.app-shell .inspire-button{font-size:11.5px;font-weight:500;letter-spacing:.12em;color:var(--nc-gold-text)}
+.app-shell .image-index{color:var(--nc-ivory)}
+.app-shell .button{font-size:13px;font-weight:500;letter-spacing:.18em}
+.app-shell .button:not(.primary){color:var(--nc-gold-text);border-color:rgba(181,162,122,.7)}
+.app-shell .button.primary{color:#0C0B0A}
+.app-shell .private-note,.app-shell .art-copy p,.app-shell .plate-sub,.app-shell .progress-subtitle,.app-shell .ps-state,.app-shell .ps-frame.is-waiting p,.app-shell .idea-strip a span,.app-shell .concept-rail-item small{color:var(--nc-muted-text);font-size:15px}
+.app-shell .field .in,.app-shell textarea::placeholder,.app-shell input::placeholder{color:var(--nc-muted-text)}
+.app-shell .aspect-choice{font-size:16px;color:var(--nc-muted-text)}
+.app-shell .aspect-choice.selected{color:var(--nc-ivory);border-bottom-color:var(--nc-gold-text)}
+.app-shell .ps-steps li{color:var(--nc-muted-text)}
+.app-shell .brand strong{font-weight:500}
