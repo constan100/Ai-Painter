@@ -15,6 +15,8 @@ dev = ["pytest>=8"]
 painter-loop = "painter_pipeline.cli:main"
 painter-studio = "painter_pipeline.studio:main"
 painter-dev = "painter_pipeline.dev:main"
+painter-assets = "painter_pipeline.assets:main"
+painter-export-showcase = "painter_pipeline.showcase:main"
 
 [build-system]
 requires = ["hatchling"]

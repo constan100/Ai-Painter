@@ -1,0 +1,551 @@
+{
+  "schema": "painter_game_assets_v1",
+  "created_at": "2026-12-22T08:01:50Z",
+  "style": "cartoon game item",
+  "format": "png",
+  "items": [
+    {
+      "name": "mint retro fridge",
+      "status": "ok",
+      "file": "items\\mint-retro-fridge.png",
+      "pixels": [
+        250,
+        256
+      ],
+      "bytes": 33988,
+      "variant": 2
+    },
+    {
+      "name": "yellow apron",
+      "status": "ok",
+      "file": "items\\yellow-apron.png",
+      "pixels": [
+        225,
+        256
+      ],
+      "bytes": 18009,
+      "variant": 1
+    },
+    {
+      "name": "frying pan",
+      "status": "ok",
+      "file": "items\\frying-pan.png",
+      "pixels": [
+        256,
+        198
+      ],
+      "bytes": 17415,
+      "variant": 1
+    },
+    {
+      "name": "orange pumpkin",
+      "status": "ok",
+      "file": "items\\orange-pumpkin.png",
+      "pixels": [
+        253,
+        256
+      ],
+      "bytes": 24488,
+      "variant": 1
+    },
+    {
+      "name": "white microwave oven",
+      "status": "ok",
+      "file": "items\\white-microwave-oven.png",
+      "pixels": [
+        256,
+        248
+      ],
+      "bytes": 24886,
+      "variant": 1
+    },
+    {
+      "name": "retro toaster",
+      "status": "ok",
+      "file": "items\\retro-toaster.png",
+      "pixels": [
+        224,
+        256
+      ],
+      "bytes": 15655,
+      "variant": 1
+    },
+    {
+      "name": "two slice toaster",
+      "status": "ok",
+      "file": "items\\two-slice-toaster.png",
+      "pixels": [
+        256,
+        223
+      ],
+      "bytes": 14404,
+      "variant": 1
+    },
+    {
+      "name": "stand mixer",
+      "status": "ok",
+      "file": "items\\stand-mixer.png",
+      "pixels": [
+        223,
+        256
+      ],
+      "bytes": 12129,
+      "variant": 3
+    },
+    {
+      "name": "hand mixer",
+      "status": "ok",
+      "file": "items\\hand-mixer.png",
+      "pixels": [
+        256,
+        249
+      ],
+      "bytes": 23642,
+      "variant": 2
+    },
+    {
+      "name": "glass jar of pickles",
+      "status": "ok",
+      "file": "items\\glass-jar-of-pickles.png",
+      "pixels": [
+        197,
+        256
+      ],
+      "bytes": 20736,
+      "variant": 2
+    },
+    {
+      "name": "jar of red jam",
+      "status": "ok",
+      "file": "items\\jar-of-red-jam.png",
+      "pixels": [
+        160,
+        256
+      ],
+      "bytes": 16904,
+      "variant": 2
+    },
+    {
+      "name": "glass water bottle",
+      "status": "ok",
+      "file": "items\\glass-water-bottle.png",
+      "pixels": [
+        142,
+        256
+      ],
+      "bytes": 12183,
+      "variant": 1
+    },
+    {
+      "name": "blue water jug",
+      "status": "ok",
+      "file": "items\\blue-water-jug.png",
+      "pixels": [
+        208,
+        256
+      ],
+      "bytes": 21470,
+      "variant": 1
+    },
+    {
+      "name": "plastic water bottle",
+      "status": "ok",
+      "file": "items\\plastic-water-bottle.png",
+      "pixels": [
+        187,
+        256
+      ],
+      "bytes": 12562,
+      "variant": 1
+    },
+    {
+      "name": "rubber cleaning gloves",
+      "status": "ok",
+      "file": "items\\rubber-cleaning-gloves.png",
+      "pixels": [
+        256,
+        255
+      ],
+      "bytes": 26211,
+      "variant": 2
+    },
+    {
+      "name": "spray bottle",
+      "status": "ok",
+      "file": "items\\spray-bottle.png",
+      "pixels": [
+        226,
+        256
+      ],
+      "bytes": 17975,
+      "variant": 2
+    },
+    {
+      "name": "bottle of dish soap",
+      "status": "ok",
+      "file": "items\\bottle-of-dish-soap.png",
+      "pixels": [
+        172,
+        256
+      ],
+      "bytes": 12587,
+      "variant": 2
+    },
+    {
+      "name": "sandwich",
+      "status": "ok",
+      "file": "items\\sandwich.png",
+      "pixels": [
+        256,
+        231
+      ],
+      "bytes": 22820,
+      "variant": 2
+    },
+    {
+      "name": "sub sandwich with tomato and lettuce",
+      "status": "ok",
+      "file": "items\\sub-sandwich-with-tomato-and-lettuce.png",
+      "pixels": [
+        256,
+        236
+      ],
+      "bytes": 23124,
+      "variant": 1
+    },
+    {
+      "name": "cupcake",
+      "status": "ok",
+      "file": "items\\cupcake.png",
+      "pixels": [
+        203,
+        256
+      ],
+      "bytes": 20627,
+      "variant": 2
+    },
+    {
+      "name": "cake on a plate",
+      "status": "ok",
+      "file": "items\\cake-on-a-plate.png",
+      "pixels": [
+        252,
+        256
+      ],
+      "bytes": 26982,
+      "variant": 1
+    },
+    {
+      "name": "cake stand with glass dome",
+      "status": "ok",
+      "file": "items\\cake-stand-with-glass-dome.png",
+      "pixels": [
+        256,
+        256
+      ],
+      "bytes": 15562,
+      "variant": 3
+    },
+    {
+      "name": "corn on the cob",
+      "status": "ok",
+      "file": "items\\corn-on-the-cob.png",
+      "pixels": [
+        256,
+        256
+      ],
+      "bytes": 24396,
+      "variant": 1
+    },
+    {
+      "name": "green bell pepper",
+      "status": "ok",
+      "file": "items\\green-bell-pepper.png",
+      "pixels": [
+        256,
+        237
+      ],
+      "bytes": 16365,
+      "variant": 2
+    },
+    {
+      "name": "tomato",
+      "status": "ok",
+      "file": "items\\tomato.png",
+      "pixels": [
+        256,
+        256
+      ],
+      "bytes": 27473,
+      "variant": 2
+    },
+    {
+      "name": "red alarm clock",
+      "status": "ok",
+      "file": "items\\red-alarm-clock.png",
+      "pixels": [
+        229,
+        256
+      ],
+      "bytes": 19514,
+      "variant": 3
+    },
+    {
+      "name": "red coffee mug",
+      "status": "ok",
+      "file": "items\\red-coffee-mug.png",
+      "pixels": [
+        256,
+        217
+      ],
+      "bytes": 17466,
+      "variant": 3
+    },
+    {
+      "name": "blue striped mug",
+      "status": "ok",
+      "file": "items\\blue-striped-mug.png",
+      "pixels": [
+        256,
+        247
+      ],
+      "bytes": 22372,
+      "variant": 2
+    },
+    {
+      "name": "purple mug",
+      "status": "ok",
+      "file": "items\\purple-mug.png",
+      "pixels": [
+        251,
+        256
+      ],
+      "bytes": 16973,
+      "variant": 3
+    },
+    {
+      "name": "white bowl",
+      "status": "ok",
+      "file": "items\\white-bowl.png",
+      "pixels": [
+        256,
+        215
+      ],
+      "bytes": 23170,
+      "variant": 1
+    },
+    {
+      "name": "wooden bowl",
+      "status": "ok",
+      "file": "items\\wooden-bowl.png",
+      "pixels": [
+        256,
+        246
+      ],
+      "bytes": 27753,
+      "variant": 2
+    },
+    {
+      "name": "pink mixing bowl",
+      "status": "ok",
+      "file": "items\\pink-mixing-bowl.png",
+      "pixels": [
+        256,
+        222
+      ],
+      "bytes": 18015,
+      "variant": 2
+    },
+    {
+      "name": "round wooden table",
+      "status": "ok",
+      "file": "items\\round-wooden-table.png",
+      "pixels": [
+        256,
+        243
+      ],
+      "bytes": 25630,
+      "variant": 1
+    },
+    {
+      "name": "green wooden chair",
+      "status": "ok",
+      "file": "items\\green-wooden-chair.png",
+      "pixels": [
+        227,
+        256
+      ],
+      "bytes": 18477,
+      "variant": 2
+    },
+    {
+      "name": "wooden cutting board",
+      "status": "ok",
+      "file": "items\\wooden-cutting-board.png",
+      "pixels": [
+        256,
+        247
+      ],
+      "bytes": 27155,
+      "variant": 1
+    },
+    {
+      "name": "butter dish",
+      "status": "ok",
+      "file": "items\\butter-dish.png",
+      "pixels": [
+        256,
+        237
+      ],
+      "bytes": 26497,
+      "variant": 1
+    },
+    {
+      "name": "kitchen scale",
+      "status": "ok",
+      "file": "items\\kitchen-scale.png",
+      "pixels": [
+        252,
+        256
+      ],
+      "bytes": 37935,
+      "variant": 3
+    },
+    {
+      "name": "rolling pin",
+      "status": "ok",
+      "file": "items\\rolling-pin.png",
+      "pixels": [
+        256,
+        240
+      ],
+      "bytes": 21337,
+      "variant": 3
+    },
+    {
+      "name": "spatula",
+      "status": "ok",
+      "file": "items\\spatula.png",
+      "pixels": [
+        256,
+        256
+      ],
+      "bytes": 28075,
+      "variant": 1
+    },
+    {
+      "name": "whisk",
+      "status": "ok",
+      "file": "items\\whisk.png",
+      "pixels": [
+        256,
+        256
+      ],
+      "bytes": 8290,
+      "variant": 1
+    },
+    {
+      "name": "red cooking pot",
+      "status": "ok",
+      "file": "items\\red-cooking-pot.png",
+      "pixels": [
+        256,
+        208
+      ],
+      "bytes": 13544,
+      "variant": 1
+    },
+    {
+      "name": "blue toaster oven",
+      "status": "ok",
+      "file": "items\\blue-toaster-oven.png",
+      "pixels": [
+        256,
+        214
+      ],
+      "bytes": 16675,
+      "variant": 2
+    },
+    {
+      "name": "green kettle",
+      "status": "ok",
+      "file": "items\\green-kettle.png",
+      "pixels": [
+        230,
+        256
+      ],
+      "bytes": 18946,
+      "variant": 2
+    },
+    {
+      "name": "retro radio",
+      "status": "ok",
+      "file": "items\\retro-radio.png",
+      "pixels": [
+        163,
+        256
+      ],
+      "bytes": 16414,
+      "variant": 3
+    },
+    {
+      "name": "teapot",
+      "status": "ok",
+      "file": "items\\teapot.png",
+      "pixels": [
+        256,
+        218
+      ],
+      "bytes": 15724,
+      "variant": 1
+    },
+    {
+      "name": "sugar bowl",
+      "status": "ok",
+      "file": "items\\sugar-bowl.png",
+      "pixels": [
+        241,
+        256
+      ],
+      "bytes": 19590,
+      "variant": 1
+    },
+    {
+      "name": "oven mitt",
+      "status": "ok",
+      "file": "items\\oven-mitt.png",
+      "pixels": [
+        229,
+        256
+      ],
+      "bytes": 16763,
+      "variant": 3
+    },
+    {
+      "name": "dish towel",
+      "status": "ok",
+      "file": "items\\dish-towel.png",
+      "pixels": [
+        219,
+        256
+      ],
+      "bytes": 15687,
+      "variant": 3
+    },
+    {
+      "name": "lemon",
+      "status": "ok",
+      "file": "items\\lemon.png",
+      "pixels": [
+        247,
+        256
+      ],
+      "bytes": 25442,
+      "variant": 2
+    }
+  ],
+  "atlases": [
+    "atlas.png"
+  ],
+  "run_dir": "C:\\Users\\mehdi\\Desktop\\Painter\\runs\\20261222-085034-game-assets"
+}

@@ -1,6 +1,7 @@
 import { BackgroundControls, BackgroundLoop } from '../components/BackgroundLoop';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { readStored, request, send, writeStored } from '../api';
+import { useAccess } from '../components/Access';
 import { ArtworkCard } from '../components/ArtworkCard';
 import { useToast } from '../components/Toasts';
 import { FilterDrawer, applyFilters, countActive, emptyFilters, styleName } from '../components/FilterDrawer';
@@ -41,6 +42,7 @@ function Skeletons() {
 }
 
 export function GalleryPage() {
+  const { visitor, offline } = useAccess();
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(() => ({ ...emptyFilters, ...readStored('nocturne.gallery.filters', {}) }));
@@ -115,7 +117,7 @@ export function GalleryPage() {
       </div>
     </div>
     {error && <p className="error-message" role="alert">{error}</p>}
-    {artworks === null ? <Skeletons /> : filtered.length ? <><div className="gallery-grid constellation-grid">{visible.map(item => <ArtworkCard key={item.artwork_id} item={item} compact className="constellation-card" onToggleFavorite={toggleFavorite} />)}</div><Pagination page={current} count={pageCount} onPage={goToPage} /></> : <div className="empty-archive">{filters.favorites && !list.some(item => item.favorite) ? 'No favourites yet. Tap the heart on a painting to keep it here.' : list.length ? (activeCount ? <>No paintings match these filters. <button type="button" className="link-button" onClick={() => setFilters({ ...emptyFilters })}>Reset filters</button></> : 'No studies match this search.') : 'The gallery is empty. Start a study to add the first work.'}</div>}
+    {artworks === null ? <Skeletons /> : filtered.length ? <><div className="gallery-grid constellation-grid">{visible.map(item => <ArtworkCard key={item.artwork_id} item={item} compact className="constellation-card" onToggleFavorite={visitor || offline ? undefined : toggleFavorite} />)}</div><Pagination page={current} count={pageCount} onPage={goToPage} /></> : <div className="empty-archive">{filters.favorites && !list.some(item => item.favorite) ? 'No favourites yet. Tap the heart on a painting to keep it here.' : list.length ? (activeCount ? <>No paintings match these filters. <button type="button" className="link-button" onClick={() => setFilters({ ...emptyFilters })}>Reset filters</button></> : 'No studies match this search.') : 'The gallery is empty. Start a study to add the first work.'}</div>}
   <FilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} filters={filters} onChange={setFilters} styles={styles} bounds={bounds} resultCount={filtered.length} hasIncomplete={hasIncomplete} />
   </main>;
 }

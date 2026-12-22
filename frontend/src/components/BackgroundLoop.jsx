@@ -1,12 +1,12 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
-// Six hand-picked paintings that loop behind the Studio and Gallery heroes.
+// Ten paintings, one per Studio style, that loop behind the Studio and Gallery heroes.
 // One shared store drives both pages, so the loop never restarts when moving between them
 // and the previous/next buttons change the picture everywhere.
 const BASE = `${import.meta.env.BASE_URL}backgrounds/`;
-export const BACKGROUNDS = [1, 2, 3, 4, 5, 6].map(n => `${BASE}bg-${n}.jpg`);
+export const BACKGROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `${BASE}bg-${n}.jpg`);
 const COUNT = BACKGROUNDS.length;
-const LOOP_SECONDS = 150; // a full loop of all six paintings
+const LOOP_SECONDS = 250; // a full loop of all ten paintings (25 s each)
 const SLIDE_MS = (LOOP_SECONDS * 1000) / COUNT;
 
 let state = { index: Math.floor(Date.now() / SLIDE_MS) % COUNT, at: Date.now() };

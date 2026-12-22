@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><clipPath id="b"><path d="M88 250 Q88 438 256 438 Q424 438 424 250Z"/></clipPath></defs>
+<rect x="196" y="426" width="120" height="30" rx="12" fill="#e98aae" stroke="#4b2e2b" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M88 250 Q88 438 256 438 Q424 438 424 250Z" fill="#f7a6c3" stroke="#4b2e2b" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<g clip-path="url(#b)"><circle cx="150" cy="300" r="14" fill="#ffffff" fill-opacity=".9"/><circle cx="220" cy="330" r="16" fill="#ffffff" fill-opacity=".9"/><circle cx="300" cy="300" r="14" fill="#ffffff" fill-opacity=".9"/><circle cx="360" cy="340" r="15" fill="#ffffff" fill-opacity=".9"/><circle cx="185" cy="385" r="13" fill="#ffffff" fill-opacity=".9"/><circle cx="260" cy="400" r="14" fill="#ffffff" fill-opacity=".9"/><circle cx="330" cy="392" r="12" fill="#ffffff" fill-opacity=".9"/><circle cx="385" cy="285" r="12" fill="#ffffff" fill-opacity=".9"/><circle cx="120" cy="350" r="11" fill="#ffffff" fill-opacity=".9"/><path d="M300 430 Q410 410 424 250 L424 450Z" fill="#e98aae" fill-opacity=".55"/></g>
+<ellipse cx="256" cy="250" rx="168" ry="36" fill="#f9bcd3" stroke="#4b2e2b" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="256" cy="254" rx="148" ry="24" fill="#e98aae"/>
+<path d="M120 300 Q130 392 190 418" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="9" stroke-linecap="round"/>
+</svg>

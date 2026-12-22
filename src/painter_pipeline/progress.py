@@ -282,7 +282,7 @@ def compute_progress(
         partial = sum(_creeping((now - at).total_seconds(), typical_brief) for cid, at in started.items() if cid not in created)
         fractions[1] = 1.0 if len(created) >= concepts else min(0.98, (len(created) + partial) / concepts)
         if fractions[1] < 1.0:
-            detail = f"Writing the concept brief ({min(concepts, len(created) + 1)} of {concepts})"
+            detail = f"Planning the painting ({min(concepts, len(created) + 1)} of {concepts})"
 
     # 2 Compose Scene: image generation steps
     ready = {_concept(e) for e in events if e.name == "GENERATED_REFERENCE_READY"}

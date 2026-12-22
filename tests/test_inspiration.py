@@ -122,7 +122,10 @@ def _candidate(provider, index):
     )
 
 
-def test_inspiration_pipeline_generates_new_references_before_parallel_painting(tmp_path, monkeypatch):
+@pytest.mark.parametrize("inspiration", [True, False])
+def test_inspiration_pipeline_generates_new_references_before_parallel_painting(tmp_path, monkeypatch, inspiration):
+    monkeypatch.setenv("PAINTER_INSPIRATION", "1" if inspiration else "0")
+    refs = 2 if inspiration else 0
     monkeypatch.setenv("PAINTER_FETCH_SOURCE_PAGE", "false")
     monkeypatch.setenv("PAINTER_LICENSE_GATE", "false")
     providers = ["openverse", "met"]
@@ -289,8 +292,8 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
     assert result["style"] == "cinematic"
     assert result["summary"]["completed_paintings"] == 2
     assert result["summary"]["concepts_planned"] == 2
-    assert result["summary"]["board_references"] == 4
-    assert len(brief_calls) == 2 and all(item[1:] == (2, 2, "cinematic", "landscape") for item in brief_calls)
+    assert result["summary"]["board_references"] == (4 if inspiration else 0)
+    assert len(brief_calls) == 2 and all(item[1:] == (refs, refs, "cinematic", "landscape") for item in brief_calls)
     assert len(generation_calls) == 1
     jobs = generation_calls[0]
     assert len(jobs) == 2
@@ -305,13 +308,15 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
     for state in result["sources"]:
         assert state["status"] in {"board_used", "board_reserve"}
         assert len(state["reference_thumbnails"]) == 2
+    if not inspiration:
+        assert result["sources"] == []
     for state in result["concepts"]:
         assert state["status"] == "completed"
         assert len(state["generated_candidates"]) == 1
         assert state["generated_selection"]["chosen_id"] == "generated_1"
         assert state["generated_selection"]["mode"] == "single_candidate"
         assert state["concept_id"] in {"concept_1", "concept_2"}
-        assert len(state["source_providers"]) == 2
+        assert len(state["source_providers"]) == refs
         reference = Path(state["painting_reference_path"])
         assert reference == Path(state["source_dir"]) / "download" / "reference.png"
         assert reference.read_bytes() != b""
@@ -326,7 +331,7 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
     assert {card["slug"] for card in gallery_instances[0].cards} == {"concept_1", "concept_2"}
     assert all(card["style"] == "cinematic" for card in gallery_instances[0].cards)
     assert all(card["license_text"].startswith("Style: cinematic") for card in gallery_instances[0].cards)
-    assert all(len(card["inspiration_items"]) == 2 for card in gallery_instances[0].cards)
+    assert all(len(card["inspiration_items"]) == refs for card in gallery_instances[0].cards)
     run_dir = Path(result["artifacts"]["run_dir"])
     assert (run_dir / "imagegen_results.json").is_file()
     assert (run_dir / "concepts" / "concept_1" / "brief.json").is_file()
@@ -334,8 +339,8 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
     assert (run_dir / "inspiration_board.json").is_file()
     assert (run_dir / "inspiration_board.html").is_file()
     board = json.loads((run_dir / "inspiration_board.json").read_text(encoding="utf-8"))
-    assert board["reference_count"] == 4 and board["concept_count"] == 2
-    assert all(len(concept["reference_board_ids"]) == 2 for concept in board["concepts"])
+    assert board["reference_count"] == (4 if inspiration else 0) and board["concept_count"] == 2
+    assert all(len(concept["reference_board_ids"]) == refs for concept in board["concepts"])
     assert result["artifacts"]["contact_sheet"] and Path(result["artifacts"]["contact_sheet"]).is_file()
     assert result["artifacts"]["output_zip"] and Path(result["artifacts"]["output_zip"]).is_file()
     with __import__("zipfile").ZipFile(result["artifacts"]["output_zip"]) as archive:

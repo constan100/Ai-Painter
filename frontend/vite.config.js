@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/ui/',
+  base: process.env.VITE_BASE || '/ui/',
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:8765',

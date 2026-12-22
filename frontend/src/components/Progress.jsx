@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { formatDuration, progressSteps, studioPath } from '../api';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { formatDuration, progressSteps, studioPath, paintingLabel } from '../api';
 import { estimateSeconds, progressStage } from '../progressMath';
 
 function useNow(active) {
@@ -200,7 +200,35 @@ function GeneratedCards({ job, concepts, stage, displayedId, onPick }) {
   </div>;
 }
 
-export function ActiveProgress({ job, timing, onStop, error }) {
+// When the form has just been submitted, the card grows out of the form's box: it opens up in height and eases from the form's width to its own.
+function useLaunchGrow(stackRef, launch, onLaunched) {
+  const played = useRef(false);
+  useLayoutEffect(() => {
+    if (played.current) return undefined;
+    played.current = true;
+    const stack = stackRef.current;
+    const card = stack?.querySelector('.progress-cine');
+    const fresh = launch && Date.now() - launch.at < 10000;
+    if (!fresh || !card || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { onLaunched?.(); return undefined; }
+    const box = card.getBoundingClientRect();
+    const overlaps = launch.top < box.bottom && launch.bottom > box.top && launch.left < box.right && launch.right > box.left;
+    if (!overlaps) { onLaunched?.(); return undefined; }
+    // Height: the card is cut to the form's top and bottom, then opened. Width: the stack starts as wide as the form and eases to its own width.
+    const inset = [launch.top - box.top, 0, box.bottom - launch.bottom, 0].map(value => `${Math.max(0, Math.round(value))}px`).join(' ');
+    const timing = { duration: 800, easing: 'cubic-bezier(.65,0,.25,1)' };
+    card.animate([{ clipPath: `inset(${inset})` }, { clipPath: 'inset(0px 0px 0px 0px)' }], timing);
+    const stackWidth = stack.getBoundingClientRect().width;
+    const formWidth = launch.right - launch.left;
+    if (Math.abs(formWidth - stackWidth) > 2) stack.animate([{ width: `${Math.round(formWidth)}px` }, { width: `${Math.round(stackWidth)}px` }], timing);
+    stack.classList.add('launch-in');
+    const timer = setTimeout(() => { stack.classList.remove('launch-in'); onLaunched?.(); }, 2200);
+    return () => clearTimeout(timer);
+  }, []);
+}
+
+export function ActiveProgress({ job, timing, onStop, error, launch, onLaunched, stopping }) {
+  const stackRef = useRef(null);
+  useLaunchGrow(stackRef, launch, onLaunched);
   const concepts = job.live_concepts || [];
   const [picked, setPicked] = useState('');
   const now = useNow(true);
@@ -239,14 +267,14 @@ export function ActiveProgress({ job, timing, onStop, error }) {
   }
   const eta = remaining > 20 ? `about ${formatDuration(remaining)} left` : 'finishing up';
 
-  return <div className="progress-stack">
-  <section className="blue-brief progress-brief progress-split progress-cine" aria-labelledby="progress-title">
+  return <div className="progress-stack" ref={stackRef}>
+  <section className={`blue-brief progress-brief progress-split progress-cine ${stopping ? 'is-stopping' : ''}`} aria-labelledby="progress-title">
     <RevealBackdrop url={previewUrl} />
     <GoldLight progress={overall / 100} />
     <div className="cine-body">
-      <p className="eyebrow cine-eyebrow">Painting in progress <span className="progress-pulse"><i /> Live</span></p>
+      <p className="eyebrow cine-eyebrow">Painting in progress <span className="progress-pulse"><i /> {stopping ? 'Stopping' : 'Live'}</span></p>
       <h2 id="progress-title">Creating your <em>masterpiece</em></h2>
-      <p className="progress-subtitle">{job.subject || 'A blend of inspiration, analysis and imagination.'}{job.concept_count > 1 ? ` · ${job.concept_count} concepts${readyCount ? ` · ${readyCount} ready` : ''}` : ''}</p>
+      <p className="progress-subtitle">{job.subject || 'A blend of inspiration, analysis and imagination.'}{job.concept_count > 1 ? ` · ${job.concept_count} paintings${readyCount ? ` · ${readyCount} ready` : ''}` : ''}</p>
       <StageRail stage={currentStage} steps={steps} />
       <div className="cine-strip">
         {previewUrl && <img className="cine-thumb" src={previewUrl} alt={displayedConcept?.title || 'Painting preview'} />}
@@ -256,7 +284,7 @@ export function ActiveProgress({ job, timing, onStop, error }) {
         </div>
         <b className="cine-percent" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={overall} aria-label="Overall progress">{overall}%</b>
       </div>
-      <div className="cine-actions"><button className="button danger" onClick={onStop}>Stop painting</button></div>
+      <div className="cine-actions"><button className="button danger" onClick={onStop} disabled={stopping}>{stopping ? 'Stopping…' : 'Stop painting'}</button></div>
       {error && <p className="error-message" role="alert">{error}</p>}
     </div>
   </section>
@@ -270,7 +298,7 @@ export function CompletedProgress({ run, concept, onCreate, onView }) {
   return <section className="blue-brief progress-brief progress-split completed-brief" aria-live="polite">
     <div className="ps-canvas">
       <div className="ps-frame has-image"><img className="progress-reveal" src={concept.final_url} alt={concept.title || run.subject || 'Generated painting'} /></div>
-      <div className="ps-meta"><span>{concept.title || run.subject || 'Completed painting'}</span><span>{concept.concept_id}</span></div>
+      <div className="ps-meta"><span>{concept.title || run.subject || 'Completed painting'}</span><span>{paintingLabel(concept.concept_id)}</span></div>
     </div>
     <div className="ps-side">
       <div className="ps-top"><span className="eyebrow">Painting complete</span><span className="progress-finished">✓ Ready</span></div>

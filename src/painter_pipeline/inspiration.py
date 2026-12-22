@@ -107,7 +107,7 @@ def create_inspiration_brief(
     run_dir: Path,
     logger: RunLogger,
     *,
-    style: str = "expressive painterly oil study",
+    style: str = "photorealistic cinematic",
     aspect: str = "auto",
     variation_note: str = "",
 ) -> dict[str, Any]:
@@ -136,6 +136,17 @@ def create_inspiration_brief(
         .replace("<<IMAGE_NOTE>>", image_note)
         .strip()
     )
+    if not references:
+        system += (
+            "\n\nNo reference images are supplied for this request, so ignore every instruction about references "
+            "and invent the scene yourself from the subject, style and medium."
+        )
+        # Inspiration search is switched off: the brief comes from the subject, style and aspect alone.
+        user = user.split("Source collection:")[0].rstrip() + (
+            "\n\nThere are no reference images or metadata for this request. Invent a fresh, complete scene from "
+            "the subject and style alone. The painting engine will only receive your text brief and the image "
+            "generated from that text. Return only the JSON object."
+        )
     attached = []
     for candidate, path in prepared_images:
         try:
@@ -216,7 +227,7 @@ def create_inspiration_brief(
             payload = extract_json_object(result.content)
             repair_notes = payload.pop("_json_repair_notes", None)
             brief = validate_brief(payload)
-            brief["style"] = style.strip() or "expressive painterly oil study"
+            brief["style"] = style.strip() or "photorealistic cinematic"
             if aspect in {"landscape", "portrait", "square"}:
                 brief["aspect"] = aspect
             record = {

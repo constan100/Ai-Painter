@@ -80,7 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--style",
         default=None,
         metavar="STYLE",
-        help='visual style, e.g. moody, cinematic, impressionist, minimalist, vibrant; default: expressive painterly oil study',
+        help='visual style, e.g. moody, cinematic, impressionist, minimalist, vibrant; default: photorealistic cinematic',
     )
     parser.add_argument(
         "--aspect",

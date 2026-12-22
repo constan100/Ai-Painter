@@ -1,0 +1,213 @@
+{
+  "frames": {
+    "alarm-clock": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 210,
+        "h": 256
+      }
+    },
+    "jam-jar": {
+      "frame": {
+        "x": 212,
+        "y": 0,
+        "w": 194,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 256
+      }
+    },
+    "stand-mixer": {
+      "frame": {
+        "x": 408,
+        "y": 0,
+        "w": 218,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 218,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 218,
+        "h": 256
+      }
+    },
+    "water-bottle": {
+      "frame": {
+        "x": 628,
+        "y": 0,
+        "w": 137,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 137,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 137,
+        "h": 256
+      }
+    },
+    "cake-dome": {
+      "frame": {
+        "x": 767,
+        "y": 0,
+        "w": 256,
+        "h": 253
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 253
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 253
+      }
+    },
+    "pumpkin": {
+      "frame": {
+        "x": 1025,
+        "y": 0,
+        "w": 256,
+        "h": 244
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 244
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 244
+      }
+    },
+    "toaster": {
+      "frame": {
+        "x": 1283,
+        "y": 0,
+        "w": 256,
+        "h": 242
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 242
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 242
+      }
+    },
+    "cheese-sandwich": {
+      "frame": {
+        "x": 1541,
+        "y": 0,
+        "w": 256,
+        "h": 235
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 235
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 235
+      }
+    },
+    "pink-bowl": {
+      "frame": {
+        "x": 0,
+        "y": 258,
+        "w": 256,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 187
+      }
+    },
+    "teapot": {
+      "frame": {
+        "x": 258,
+        "y": 258,
+        "w": 256,
+        "h": 179
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 179
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 179
+      }
+    }
+  },
+  "meta": {
+    "image": "atlas.png",
+    "size": {
+      "w": 2048,
+      "h": 512
+    },
+    "scale": "1",
+    "format": "RGBA8888"
+  }
+}

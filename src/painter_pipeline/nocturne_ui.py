@@ -268,7 +268,7 @@ function fillForm(state) {
     });
   }
   if (styleSelect.children.length === 0) {
-    const styles = state.styles && state.styles.length ? state.styles : ['expressive painterly oil study'];
+    const styles = state.styles && state.styles.length ? state.styles : ['photorealistic cinematic'];
     styles.forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = value.replace(/\b\w/g, c => c.toUpperCase()); styleSelect.appendChild(option); });
     if (state.defaults) {
       styleSelect.value = state.defaults.style || styles[0];
@@ -604,7 +604,7 @@ function fillForm(state) {
       box.addEventListener('change', () => label.classList.toggle('on', box.checked));
       label.appendChild(box); label.appendChild(text); sourceChecks.appendChild(label);
     });
-    const styles = state.styles && state.styles.length ? state.styles : ['expressive painterly oil study'];
+    const styles = state.styles && state.styles.length ? state.styles : ['photorealistic cinematic'];
     styles.forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = value.replace(/\b\w/g, c => c.toUpperCase()); styleSelect.appendChild(option); });
     if (state.defaults) {
       styleSelect.value = state.defaults.style || styles[0];
@@ -1284,7 +1284,7 @@ function fillForm(state) {
     });
   }
   if (styleSelect.children.length === 0) {
-    const styles = state.styles && state.styles.length ? state.styles : ['expressive painterly oil study'];
+    const styles = state.styles && state.styles.length ? state.styles : ['photorealistic cinematic'];
     styles.forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = value.replace(/\b\w/g, c => c.toUpperCase()); styleSelect.appendChild(option); });
     if (state.defaults) {
       styleSelect.value = state.defaults.style || styles[0];
