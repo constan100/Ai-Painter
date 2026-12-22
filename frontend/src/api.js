@@ -34,6 +34,7 @@ const rebase = value => {
 const SHOWCASE = `${import.meta.env.BASE_URL}showcase/`;
 const showcaseFile = path => {
   if (path.split('?')[0] === '/api/gallery') return 'gallery.json';
+  if (path.split('?')[0] === '/api/state') return 'state.json';
   const run = /^\/api\/run\/([^/?#]+)/.exec(path);
   return run ? `runs/${run[1]}.json` : null;
 };

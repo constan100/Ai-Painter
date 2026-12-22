@@ -148,6 +148,7 @@ class StudioManager:
         self.thumbs_dir = Path(settings.workspace) / ".cache" / "thumbs"
         self.lock = threading.Lock()
         self.jobs = []
+        self.source_order = []
         self.active_job_id = None
         return self
 

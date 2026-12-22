@@ -78,6 +78,8 @@ def export_showcase(out_dir: Path, limit: int | None = None) -> dict[str, Any]:
         detail["concepts"] = [c for c in detail["concepts"] if f"{run_id}:{c['concept_id']}" in exported_ids]
         (out_dir / "runs" / f"{run_id}.json").write_text(json.dumps({"run": _rewrite(detail, run_id)}, ensure_ascii=False), encoding="utf-8")
     (out_dir / "gallery.json").write_text(json.dumps({"artworks": exported}, ensure_ascii=False), encoding="utf-8")
+    # The studio's options (styles, defaults) so the painting form can still be shown when the computer is off.
+    (out_dir / "state.json").write_text(json.dumps(manager.visitor_snapshot(), ensure_ascii=False), encoding="utf-8")
     meta = {"exported_at": utc_now(), "paintings": len(exported), "runs": len(runs)}
     (out_dir / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     meta["bytes"] = sum(path.stat().st_size for path in out_dir.rglob("*") if path.is_file())

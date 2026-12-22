@@ -26,25 +26,10 @@ function StyleThumb({ style }) {
 const MAX_CONCEPTS = 4;
 const clampConcepts = (value, max = MAX_CONCEPTS) => String(Math.min(max, Math.max(1, Math.round(Number(value)) || 1)));
 
-// Shown instead of the painting form to visitors (password needed) and when the computer that paints is off.
-function LockedStudio({ offline, onUnlock }) {
-  return <div className="blue-brief command-bar locked-studio" role="region" aria-label={offline ? 'Studio offline' : 'Studio locked'}>
-    <p className="eyebrow">{offline ? 'The studio is resting' : 'A private studio'}</p>
-    <h2>{offline ? 'The painter is away right now.' : 'Painting is by invitation.'}</h2>
-    <p>{offline
-      ? 'The computer that paints is switched off. You can still browse the paintings that were made here.'
-      : 'Look around the gallery as much as you like. To paint your own scene, you need the password.'}</p>
-    <div className="locked-actions">
-      <a className="button primary" href={studioPath('/gallery')}>See the gallery</a>
-      {!offline && <button type="button" className="button quiet" onClick={onUnlock}>Unlock the studio</button>}
-    </div>
-  </div>;
-}
-
 export function StudioPage({ state, onRefresh }) {
   const toast = useToast();
   const { visitor, offline, unlock } = useAccess();
-  const locked = visitor || offline || Boolean(state?.visitor);   // visitors and an offline studio cannot start paintings
+  const locked = (visitor || Boolean(state?.visitor)) && !offline;   // signed-out visitors get a locked card; an offline studio still shows the form
   const saved = readStored(FORM_KEY, {});
   const [form, setForm] = useState({ subject: '', sources: saved.sources || [], style: saved.style || '', aspect: saved.aspect || 'auto', concepts: clampConcepts(saved.concepts || '1'), resolution: saved.resolution || '1600', oil_painting: saved.oil_painting ?? null });
   const [error, setError] = useState('');
@@ -65,7 +50,7 @@ export function StudioPage({ state, onRefresh }) {
   // Re-check dependencies (LLM, image generator, Docker for oil painting) while the form is visible.
   const oil = Boolean(form.oil_painting ?? defaults?.oil_painting);
   useEffect(() => {
-    if (hasActive || locked) return undefined;
+    if (hasActive || locked || offline) return undefined;
     let alive = true;
     const check = () => request(`/api/preflight?oil_painting=${oil ? 1 : 0}`)
       .then(data => { if (alive) setPreflight(data); })
@@ -73,7 +58,7 @@ export function StudioPage({ state, onRefresh }) {
     check();
     const timer = setInterval(check, 10000);
     return () => { alive = false; clearInterval(timer); };
-  }, [oil, hasActive, locked]);
+  }, [oil, hasActive, locked, offline]);
   const preflightIssues = preflight?.issues || [];
   const blocked = preflightIssues.length > 0 || Boolean(preflight?.llm_recovering);
 
@@ -120,6 +105,8 @@ export function StudioPage({ state, onRefresh }) {
   }
   async function start(event) {
     event?.preventDefault();
+    if (offline) return;
+    if (locked) { unlock(); return; }
     if (busy || blocked || !form.subject.trim()) return;
     setBusy(true); setError('');
     const box = formRef.current?.getBoundingClientRect();
@@ -193,7 +180,7 @@ export function StudioPage({ state, onRefresh }) {
             <span><i>01</i> Imagine</span><b /><span><i>02</i> Gather</span><b /><span><i>03</i> Paint</span>
           </div>
         </div>
-        {locked ? <LockedStudio offline={offline} onUnlock={unlock} /> : active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} launch={launch} onLaunched={() => setLaunch(null)} stopping={stopping} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className={`blue-brief command-bar ${busy ? 'launching' : ''}`} ref={formRef} onSubmit={start}>
+        {active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} launch={launch} onLaunched={() => setLaunch(null)} stopping={stopping} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className={`blue-brief command-bar ${busy ? 'launching' : ''}`} ref={formRef} onSubmit={start}>
           <div className="cb-write">
             <div className="vision-field-heading"><label htmlFor="vision-input">Describe your scene</label><small id="vision-hint" className="field-help">Enter to begin · Shift+Enter for a new line</small><button type="button" className="inspire-button" onClick={inspire} disabled={busy}><span aria-hidden="true">✦</span> Inspire me</button></div>
             <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder="An old stone bridge, lost in moonlit mist…" aria-describedby="vision-hint" rows="2" />
@@ -205,7 +192,7 @@ export function StudioPage({ state, onRefresh }) {
               <span className="style-change"><span className="sc-label">Style<span className="sc-more"> and canvas</span></span><span className="sc-round" aria-hidden="true"><i>▾</i></span></span>
             </button>
             <span className="cb-est" role="status" title={`${Number(form.concepts) > 1 ? `${form.concepts} paintings` : '1 painting'}, ${oil ? 'with oil painting' : 'no oil'}${estimate.measured ? ', from your recent runs' : ' (rough guess until you finish a run)'}`}><span aria-hidden="true">◷</span> About <b>{formatDuration(estimate.seconds)}</b></span>
-            <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items below first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button>
+            {locked ? <button type="button" className="button primary" onClick={unlock}>Unlock the studio <span>↗</span></button> : offline ? <div className="offline-card" role="status"><i aria-hidden="true" /><span><b>Model offline</b><small>The computer that paints is switched off</small></span></div> : <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items below first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button>}
           </div>
           <div id="looks-panel" className={`looks-panel ${styleOpen ? 'open' : ''}`} inert={!styleOpen}>
             <div className="looks-inner" onKeyDown={event => { if (event.key === 'Escape') setStyleOpen(false); }}>

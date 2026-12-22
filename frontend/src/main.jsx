@@ -31,7 +31,7 @@ function App() {
   useEffect(() => {
     let alive = true;
     const poll = async () => {
-      try { const data = await request('/api/state'); if (alive) { setState(data); setOffline(false); setVisitor(Boolean(data.visitor)); } }
+      try { const data = await request('/api/state'); if (alive) { setState(data); setOffline(Boolean(data.offline)); setVisitor(Boolean(data.visitor)); } }
       catch (error) { if (alive) { setState(current => current); if (error.offline) setOffline(true); } }
     };
     // Trying to paint or change something as a visitor asks for the password.

@@ -788,3 +788,15 @@ html[data-theme="light"] .locked-studio h2{color:#1b1612}
 .login-screen.is-overlay{position:fixed;inset:0;z-index:300;min-height:0;background:rgba(5,4,3,.78);backdrop-filter:blur(6px)}
 .login-cancel{padding:12px 18px;border:1px solid var(--nc-line,rgba(214,176,106,.3));background:transparent;color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
 .login-cancel:hover{border-color:var(--nc-gold,#d6b06a)}
+
+/* Header pill: red dot while the painting computer is off, calm dot while it is on. */
+.app-shell .engine-badge.is-offline i{background:#e0584b;box-shadow:0 0 10px rgba(224,88,75,.75)}
+.app-shell .engine-badge.is-online i{background:#7fc58f;box-shadow:0 0 10px rgba(127,197,143,.6)}
+
+/* Replaces the submit button in the painting form while the painting computer is off. */
+.offline-card{display:flex;align-items:center;gap:12px;padding:9px 16px;border:1px solid rgba(224,88,75,.45);background:rgba(224,88,75,.08);border-radius:10px;color:inherit;text-align:left}
+.offline-card>i{flex:none;width:9px;height:9px;border-radius:50%;background:#e0584b;box-shadow:0 0 10px rgba(224,88,75,.75)}
+.offline-card span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.offline-card b{font-weight:600;font-size:14px}
+.offline-card small{font-size:12px;opacity:.75}
+@media (max-width:700px){.offline-card{width:100%}}

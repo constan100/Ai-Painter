@@ -198,6 +198,7 @@ def test_showcase_export_writes_only_favourites_with_site_relative_links(tmp_pat
     (workspace / ".cache" / "favorites.json").write_text(json.dumps([f"{_RUN}:concept_2"]), encoding="utf-8")
     settings = SimpleNamespace(runs_dir=workspace / "runs", workspace=workspace, multi_sources="")
     monkeypatch.setattr(showcase, "load_settings", lambda: settings)
+    monkeypatch.setattr(studio.StudioManager, "visitor_snapshot", lambda self: {"visitor": True, "styles": ["oil"], "defaults": {}})
     out = tmp_path / "site" / "showcase"
     meta = showcase.export_showcase(out)
     assert meta["paintings"] == 1
