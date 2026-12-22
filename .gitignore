@@ -1,6 +1,7 @@
 .venv/
 .cache/
 .tools/
+frontend/node_modules/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -12,3 +13,5 @@ runs/*
 !runs/hd-live-sample/
 !runs/upstream-demo-check/
 .env.example
+
+frontend/dist/

@@ -4,6 +4,7 @@ import argparse
 import sys
 from typing import Sequence
 
+from .config import MAX_CONCEPTS
 from .inspiration_pipeline import run_inspiration_pipeline
 from .pipeline import PipelineFailure, run_pipeline
 from .providers import parse_source_ids
@@ -60,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--sources",
         default=None,
         metavar="LIST",
-        help="comma-separated inspiration sources: wikimedia_commons,openverse,met,artic,cleveland,nasa (aliases: commons,met,aic,cma)",
+        help="comma-separated inspiration sources: wikimedia_commons,openverse,met,artic,cleveland,nasa,loc,rijksmuseum,internet_archive (aliases: commons,met,aic,cma,rijks,ia)",
     )
     parser.add_argument(
         "--parallel",
@@ -92,12 +93,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         metavar="N",
-        help="number of cross-source concepts to generate and paint; 0 = automatic (default)",
+        help=f"number of cross-source concepts to generate and paint, 1 to {MAX_CONCEPTS} (default: 1)",
     )
     parser.add_argument(
         "--ui",
         action="store_true",
         help="open the local interactive studio instead of starting a CLI run",
+    )
+    parser.add_argument(
+        "--resume-run",
+        metavar="RUN_ID",
+        help="resume a shared-board run from its saved generated-reference checkpoint",
     )
     parser.add_argument(
         "--single-source",
@@ -138,8 +144,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--resolution must be at least 256 pixels")
     if args.parallel is not None and args.parallel < 1:
         parser.error("--parallel must be at least 1")
-    if args.concepts is not None and args.concepts < 0:
-        parser.error("--concepts must be zero (auto) or positive")
+    if args.concepts is not None and not 1 <= args.concepts <= MAX_CONCEPTS:
+        parser.error(f"--concepts must be between 1 and {MAX_CONCEPTS}")
     if args.single_source and args.sources is not None:
         parser.error("--sources cannot be combined with --single-source")
     if args.single_source and args.parallel is not None:
@@ -148,6 +154,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--style, --aspect, and --concepts cannot be combined with --single-source")
     if args.single_source and args.ui:
         parser.error("--ui cannot be combined with --single-source")
+    if args.resume_run and (
+        args.theme is not None
+        or args.single_source
+        or args.ui
+        or args.sources is not None
+        or args.parallel is not None
+        or args.style is not None
+        or args.aspect is not None
+        or args.concepts is not None
+        or args.oil_painting is not None
+        or args.resolution is not None
+        or args.ideas is not None
+        or args.idea_number is not None
+    ):
+        parser.error("--resume-run cannot be combined with run options")
     if args.ui:
         if args.theme is not None:
             parser.error("--ui opens the studio; enter the subject in the web page")
@@ -161,6 +182,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ValueError as exc:
             parser.error(str(exc))
     try:
+        if args.resume_run:
+            from pathlib import Path
+
+            from .config import load_settings
+            from .resume import resume_inspiration_run
+
+            settings = load_settings(mode_override=args.mode)
+            run_dir = (settings.runs_dir / args.resume_run).resolve()
+            try:
+                run_dir.relative_to(settings.runs_dir.resolve())
+            except ValueError:
+                parser.error("--resume-run must be a run ID inside the configured runs directory")
+            if not run_dir.is_dir() or Path(args.resume_run).name != args.resume_run:
+                parser.error(f"run not found: {args.resume_run}")
+            result = resume_inspiration_run(run_dir, echo=not args.quiet)
+            print(f"\nRESUMED {result.get('status', '').upper()}")
+            print(f"Run:            {run_dir}")
+            print(f"Contact sheet:  {result.get('artifacts', {}).get('contact_sheet')}")
+            print(f"Download ZIP:   {result.get('artifacts', {}).get('output_zip')}")
+            return 0
         common = dict(
             mode_override=args.mode,
             echo=not args.quiet,

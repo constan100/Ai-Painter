@@ -231,7 +231,7 @@ STUDIO_PAGE_TEMPLATE = r"""<!doctype html>
         <div class="form-row">
           <div class="field"><label for="style">Visual style</label><select id="style"></select></div>
           <div class="field"><label for="aspect">Aspect</label><select id="aspect"><option value="auto">Auto</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option></select></div>
-          <div class="field"><label for="concepts">Concept</label><input id="concepts" type="number" min="0" value="0"></div>
+          <div class="field"><label for="concepts">Concept</label><input id="concepts" type="number" min="1" value="1"></div>
           <div class="field"><label for="resolution">Canvas</label><input id="resolution" type="number" min="256" step="32" value="1600"></div>
           <div class="field"><label for="parallel">Parallel</label><input id="parallel" type="number" min="1" value="4"></div>
         </div>
@@ -256,7 +256,7 @@ const sourceChecks = $('sourceChecks'), styleSelect = $('style'), aspect = $('as
 const concepts = $('concepts'), parallel = $('parallel'), resolution = $('resolution'), subject = $('subject');
 const startBtn = $('startBtn'), formError = $('formError'), activeBox = $('activeBox');
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function statusLabel(s) { const m = {running:'Running',stopping:'Stopping',completed:'Completed',failed:'Failed',stopped:'Stopped'}; return m[s] || (s ? String(s).replace(/_/g,' ') : 'ready'); }
+function statusLabel(s) { const m = {running:'Running',stopping:'Stopping',completed:'Completed',failed:'Failed',stopped:'Stopped',interrupted:'Interrupted'}; return m[s] || (s ? String(s).replace(/_/g,' ') : 'ready'); }
 function fillForm(state) {
   if (sourceChecks.children.length === 0) {
     state.sources.forEach(src => {
@@ -273,7 +273,7 @@ function fillForm(state) {
     if (state.defaults) {
       styleSelect.value = state.defaults.style || styles[0];
       if (!styleSelect.value) { const option = document.createElement('option'); option.value = state.defaults.style || styles[0]; option.textContent = state.defaults.style || styles[0]; styleSelect.appendChild(option); styleSelect.value = option.value; }
-      aspect.value = state.defaults.aspect || 'auto'; concepts.value = Number(state.defaults.concepts || 0);
+      aspect.value = state.defaults.aspect || 'auto'; concepts.value = Math.max(1, Number(state.defaults.concepts) || 1);
       parallel.value = Number(state.defaults.parallel || 4); resolution.value = Number(state.defaults.resolution || 1600);
     }
   }
@@ -307,13 +307,14 @@ function elapsed(job) {
   const s = Math.max(0, Math.floor((end - start) / 1000)); return Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
 }
 async function stopJob() { formError.textContent = ''; try { await postJson('/api/stop', {}); await loadState(); } catch (err) { formError.textContent = err.message; } }
+async function resumeJob(runId) { formError.textContent = ''; try { await postJson('/api/resume', {run_id:runId}); await loadState(); } catch (err) { formError.textContent = err.message; } }
 function updateActive(job) {
   if (!job) {
     startBtn.disabled = false;
     activeBox.innerHTML = '<div class="now-idle"><div class="now-orb">✦</div><div><div class="now-label">● The studio is quiet</div><h3>A fresh canvas awaits.</h3><p>Your next painting begins with a subject.</p><a href="/gallery">Browse the archive →</a></div></div>';
     return;
   }
-  startBtn.disabled = true;
+  startBtn.disabled = job.status === 'running' || job.status === 'stopping';
   const log = job.log_tail || ''; const stage = deriveStage(job, log);
   const title = job.kind === 'reroll' ? 'Re-rolling ' + (job.concept_id || 'concept') : (job.subject || 'Untitled painting');
   const labels = ['Search', 'Brief', 'Generate', 'Paint']; const stageName = job.kind === 'reroll' ? (stage >= 3 ? 'Paint' : 'Generate') : labels[Math.min(stage, 3)];
@@ -323,16 +324,19 @@ function updateActive(job) {
   const links = [];
   if (job.gallery_url) links.push('<a class="btn gold" href="' + esc(job.gallery_url) + '" target="_blank" rel="noopener">Live gallery ↗</a>');
   if (job.run_id) links.push('<a class="btn outline" href="/run/' + encodeURIComponent(job.run_id) + '">Run details</a>');
-  links.push('<button class="btn plain" type="button" id="nowStop">Stop</button>');
+  if (job.resume_available) links.push('<button class="btn gold" type="button" id="nowResume">Resume saved work</button>');
+  if (job.status === 'running' || job.status === 'stopping') links.push('<button class="btn plain" type="button" id="nowStop">Stop</button>');
   activeBox.innerHTML = '<div class="now-media">' + preview + '</div><div class="now-copy"><div class="now-label">● ' + esc(statusLabel(job.status)) + ' · ' + esc(stageName) + '</div><h3>' + esc(title) + '</h3><p>' + esc(meta) + '</p><div class="mini-stages">' + stageHtml + '</div><div class="now-event">' + esc(latestEvent(log)) + '</div><div class="now-actions">' + links.join('') + '</div></div>';
   const stop = $('nowStop'); if (stop) stop.addEventListener('click', stopJob);
+  const resume = $('nowResume'); if (resume) resume.addEventListener('click', () => resumeJob(job.run_id));
 }
 async function loadState() {
   try {
     const r = await fetch('/api/state', {cache:'no-store'}); const state = await r.json();
     fillForm(state);
     if (state.generator) $('engineLine').textContent = (state.generator.backend || 'local') + ' · ' + (state.generator.model || 'generator') + (state.generator.hires ? ' · hi-res ' + state.generator.hires_max_side + ' px' : '');
-    updateActive(state.active);
+    const resumable = (state.jobs || []).find(job => job.resume_available && ['interrupted','stopped','failed'].includes(job.status));
+    updateActive(state.active || resumable || null);
   } catch (err) { formError.textContent = 'Studio connection failed: ' + err.message; }
 }
 startBtn.addEventListener('click', async () => {
@@ -530,7 +534,7 @@ STUDIO_PAGE_TEMPLATE_V3 = r"""<!doctype html>
         <div class="form-row">
           <div class="field"><label for="style">Visual style</label><select id="style"></select></div>
           <div class="field"><label for="aspect">Aspect</label><select id="aspect"><option value="auto">Auto</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option></select></div>
-          <div class="field"><label for="concepts">Concepts</label><input id="concepts" type="number" min="0" value="0"></div>
+          <div class="field"><label for="concepts">Concepts</label><input id="concepts" type="number" min="1" value="1"></div>
           <div class="field"><label for="resolution">Canvas</label><input id="resolution" type="number" min="256" step="32" value="1600"></div>
         </div>
         <div class="source-row" id="sourceChecks"></div>
@@ -605,7 +609,7 @@ function fillForm(state) {
     if (state.defaults) {
       styleSelect.value = state.defaults.style || styles[0];
       if (!styleSelect.value) { const option = document.createElement('option'); option.value = state.defaults.style || styles[0]; option.textContent = state.defaults.style || styles[0]; styleSelect.appendChild(option); styleSelect.value = option.value; }
-      aspect.value = state.defaults.aspect || 'auto'; conceptsInput.value = Number(state.defaults.concepts || 0);
+      aspect.value = state.defaults.aspect || 'auto'; conceptsInput.value = Math.max(1, Number(state.defaults.concepts) || 1);
       resolution.value = Number(state.defaults.resolution || 1600);
       oilPainting.checked = Boolean(state.defaults.oil_painting);
     }
@@ -615,14 +619,14 @@ function fillForm(state) {
 function updateOilCopy() {
   paintOption.classList.toggle('on', oilPainting.checked);
   oilHint.textContent = oilPainting.checked ? 'On — Hydrogen Brush will paint the chosen references in oil.' : 'Off — your chosen generated image becomes the final artwork.';
-  const count = Math.max(0, parseInt(conceptsInput.value, 10) || 0);
+  const count = Math.max(1, parseInt(conceptsInput.value, 10) || 1);
   const target = $('togetherText');
   if (!target) return;
   if (oilPainting.checked) {
-    const word = count === 1 ? '1 concept paints' : ((count === 0 ? 'All' : count) + ' concepts paint');
+    const word = count === 1 ? '1 concept paints' : count + ' concepts paint';
     target.innerHTML = '<b>' + esc(word) + ' together.</b> Parallel workers follow your concept count.';
   } else {
-    const word = count === 1 ? '1 concept is created' : ((count === 0 ? 'All concepts are created' : count + ' concepts are created'));
+    const word = count === 1 ? '1 concept is created' : count + ' concepts are created';
     target.innerHTML = '<b>' + esc(word) + ' together.</b> Generated images are the final artwork.';
   }
 }
@@ -1237,7 +1241,7 @@ STUDIO_PAGE_TEMPLATE_V2 = r"""<!doctype html>
         <div class="form-row">
           <div class="field"><label for="style">Visual style</label><select id="style"></select></div>
           <div class="field"><label for="aspect">Aspect</label><select id="aspect"><option value="auto">Auto</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option></select></div>
-          <div class="field"><label for="concepts">Concept</label><input id="concepts" type="number" min="0" value="0"></div>
+          <div class="field"><label for="concepts">Concept</label><input id="concepts" type="number" min="1" value="1"></div>
           <div class="field"><label for="resolution">Canvas</label><input id="resolution" type="number" min="256" step="32" value="1600"></div>
           <div class="field"><label for="parallel">Parallel</label><input id="parallel" type="number" min="1" value="4"></div>
         </div>
@@ -1285,7 +1289,7 @@ function fillForm(state) {
     if (state.defaults) {
       styleSelect.value = state.defaults.style || styles[0];
       if (!styleSelect.value) { const option = document.createElement('option'); option.value = state.defaults.style || styles[0]; option.textContent = state.defaults.style || styles[0]; styleSelect.appendChild(option); styleSelect.value = option.value; }
-      aspect.value = state.defaults.aspect || 'auto'; conceptsInput.value = Number(state.defaults.concepts || 0);
+      aspect.value = state.defaults.aspect || 'auto'; conceptsInput.value = Math.max(1, Number(state.defaults.concepts) || 1);
       parallel.value = Number(state.defaults.parallel || 4); resolution.value = Number(state.defaults.resolution || 1600);
     }
   }

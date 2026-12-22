@@ -23,6 +23,7 @@ from .inspiration import choose_generated_candidate
 from .llm import LocalLLM
 from .painting import paint_with_hydrogen
 from .runlog import RunLogger
+from .styles import compose_image_prompt
 from .util import utc_now, write_json
 
 
@@ -144,7 +145,7 @@ def reroll_concept(
             jobs.append(
                 {
                     "job_id": f"{variant_id}-{candidate_index}",
-                    "prompt": brief["image_prompt"].rstrip() + f"\n\nArtistic style: {style}.",
+                    "prompt": compose_image_prompt(brief["image_prompt"], style),
                     "negative_prompt": brief.get("negative_prompt", ""),
                     "seed": seed,
                     "width": width,

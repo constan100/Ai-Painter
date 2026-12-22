@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import mimetypes
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -38,6 +39,9 @@ DISPLAY_NAMES = {
     "artic": "Art Institute of Chicago",
     "cleveland": "Cleveland Museum of Art",
     "nasa": "NASA Image Library",
+    "loc": "Library of Congress",
+    "rijksmuseum": "Rijksmuseum",
+    "internet_archive": "Internet Archive",
 }
 
 PROVIDER_ALIASES = {
@@ -55,6 +59,14 @@ PROVIDER_ALIASES = {
     "cma": "cleveland",
     "nasa": "nasa",
     "nasa-images": "nasa",
+    "loc": "loc",
+    "loc.gov": "loc",
+    "library-of-congress": "loc",
+    "rijks": "rijksmuseum",
+    "rijksmuseum": "rijksmuseum",
+    "ia": "internet_archive",
+    "internet-archive": "internet_archive",
+    "internet_archive": "internet_archive",
 }
 
 
@@ -1176,6 +1188,663 @@ def search_nasa(
     return outcome
 
 
+def _loc_image_urls(value: Any) -> list[str]:
+    """Normalize the LOC API's image URL field, which may be a string or list."""
+    if isinstance(value, str):
+        values = [value]
+    elif isinstance(value, list):
+        values = [str(item) for item in value if isinstance(item, str)]
+    else:
+        values = []
+    return [url.strip().replace("http://", "https://", 1) for url in values if url.strip()]
+
+
+def _loc_license(
+    item: dict[str, Any], *, title: str, source_page: str, artist: str, credit: str
+) -> LicenseAssessment:
+    rights = plain_text(item.get("rights") or item.get("rights_advisory") or item.get("rights_statement"))
+    rights_lower = rights.lower()
+    public_domain = "public domain" in rights_lower and not any(
+        phrase in rights_lower for phrase in ("may be restricted", "not public domain", "unclear")
+    )
+    return _assessment(
+        allowed=public_domain,
+        reason=(
+            "allowed: Library of Congress item explicitly identifies the work as public domain"
+            if public_domain
+            else "rejected: Library of Congress item does not explicitly identify the work as public domain"
+        ),
+        license_id="public-domain" if public_domain else None,
+        license_name="Public domain" if public_domain else (rights or None),
+        license_url=None,
+        artist=artist,
+        credit=credit or "Library of Congress",
+        title=title,
+        source_page_url=source_page,
+        attribution_required=False,
+        usage_terms=rights or "Rights statement not supplied by the catalog record",
+        copyrighted=False if public_domain else None,
+    )
+
+
+def search_loc(
+    query: str,
+    settings: Settings,
+    logger: RunLogger,
+    client: httpx.Client | None = None,
+) -> ProviderOutcome:
+    """Search Library of Congress Prints & Photographs records for image references."""
+    provider = "loc"
+    outcome = ProviderOutcome(provider_id=provider, display_name=DISPLAY_NAMES[provider])
+    owns_client = client is None
+    client = client or _default_client(settings)
+    page = 1
+    page_size = min(20, max(1, settings.provider_scan_limit))
+    try:
+        while len(outcome.candidates) < settings.provider_scan_limit:
+            payload = _get_json(
+                client,
+                "https://www.loc.gov/pictures/search/",
+                {"q": query, "fo": "json", "at": "results", "c": page_size, "sp": page},
+                settings=settings,
+                logger=logger,
+                requests=outcome.requests,
+                provider=provider,
+                label=f"loc_pictures_search_page_{page}",
+            )
+            results = payload.get("results") or []
+            if not isinstance(results, list) or not results:
+                break
+            for item in results:
+                if not isinstance(item, dict):
+                    continue
+                # LOC exposes direct image derivatives in image_url. Keep only
+                # browser-friendly formats; the first listed URL is the catalog's
+                # preferred derivative, and later URLs provide fallbacks.
+                image_urls = _loc_image_urls(item.get("image_url"))
+                if not image_urls:
+                    image_urls = _loc_image_urls(item.get("image"))
+                usable = [url for url in image_urls if urlsplit(url).path.lower().endswith((".jpg", ".jpeg", ".png"))]
+                if not usable:
+                    continue
+                image_url = usable[0]
+                thumbnail_url = usable[-1] if len(usable) > 1 else image_url
+                title = plain_text(item.get("title")) or "Library of Congress photograph"
+                source_page = str(item.get("url") or item.get("id") or "").strip()
+                if source_page.startswith("http://"):
+                    source_page = "https://" + source_page[7:]
+                if not source_page:
+                    source_page = image_url
+                rights = plain_text(item.get("rights") or item.get("rights_advisory") or item.get("rights_statement"))
+                artist = plain_text(item.get("contributor") or item.get("creator"))
+                credit = plain_text(item.get("digital_id") or item.get("repository")) or "Library of Congress"
+                license_assessment = (
+                    _loc_license(item, title=title, source_page=source_page, artist=artist, credit=credit)
+                    if settings.license_gate
+                    else _ignored_license(
+                        "Library of Congress",
+                        title=title,
+                        source_page=source_page,
+                        artist=artist,
+                        credit=credit,
+                        source_note=f"LOC catalog item; rights={rights or 'not supplied'}; inspiration only",
+                    )
+                )
+                dimensions = _image_dimensions(client, image_url, settings)
+                if dimensions is None:
+                    outcome.notes.append(f"LOC item {source_page} skipped: image dimensions could not be read")
+                    continue
+                width, height = dimensions
+                description = " ".join(
+                    part
+                    for part in [
+                        title,
+                        plain_text(item.get("date")),
+                        plain_text(item.get("description")),
+                        plain_text(item.get("subject")),
+                        rights,
+                    ]
+                    if part
+                )
+                outcome.candidates.append(
+                    _candidate(
+                        provider=provider,
+                        index=len(outcome.candidates) + 1,
+                        title=title,
+                        source_page_url=source_page,
+                        image_url=image_url,
+                        thumbnail_url=thumbnail_url,
+                        inspection_url=image_url,
+                        mime=_mime_for(image_url),
+                        width=width,
+                        height=height,
+                        provider_item_id=str(item.get("id") or source_page),
+                        description=description,
+                        categories=[plain_text(part) for part in (item.get("subject") or []) if plain_text(part)]
+                        if isinstance(item.get("subject"), list)
+                        else [plain_text(item.get("subject"))],
+                        license_assessment=license_assessment,
+                        query=query,
+                    )
+                )
+                if len(outcome.candidates) >= settings.provider_scan_limit:
+                    break
+            if len(results) < page_size:
+                break
+            page += 1
+        outcome.notes.append(f"Library of Congress returned {len(outcome.candidates)} image candidates")
+    finally:
+        if owns_client:
+            client.close()
+    return outcome
+
+
+def _rijksmuseum_data_url(identifier: str) -> str | None:
+    """Convert a Rijksmuseum PID to its supported Linked Data resolver URL."""
+    parsed = urlsplit(identifier)
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in {
+        "id.rijksmuseum.nl",
+        "data.rijksmuseum.nl",
+    }:
+        return None
+    object_id = parsed.path.rstrip("/").rsplit("/", 1)[-1]
+    if not object_id.isdigit():
+        return None
+    return f"https://data.rijksmuseum.nl/{object_id}"
+
+
+def _rijksmuseum_label(value: Any) -> str:
+    if isinstance(value, str):
+        return plain_text(value)
+    if isinstance(value, dict):
+        return plain_text(value.get("content") or value.get("_label") or value.get("label"))
+    return ""
+
+
+def _rijksmuseum_rights(*records: dict[str, Any]) -> list[dict[str, str]]:
+    rights: list[dict[str, str]] = []
+    for record in records:
+        values = record.get("subject_to") or []
+        if not isinstance(values, list):
+            continue
+        for value in values:
+            if not isinstance(value, dict):
+                continue
+            uri = str(value.get("id") or "").strip()
+            label = plain_text(value.get("_label") or value.get("label"))
+            if uri or label:
+                entry = {"uri": uri, "label": label}
+                if entry not in rights:
+                    rights.append(entry)
+    return rights
+
+
+def _rijksmuseum_license(
+    rights: list[dict[str, str]], *, title: str, source_page: str, artist: str
+) -> LicenseAssessment:
+    for right in rights:
+        uri = right["uri"].lower()
+        label = right["label"]
+        if "/publicdomain/zero/" in uri:
+            return _assessment(
+                allowed=True,
+                reason="allowed: Rijksmuseum item identifies CC0 public-domain dedication",
+                license_id="cc0",
+                license_name="CC0 1.0",
+                license_url=right["uri"],
+                artist=artist,
+                credit="Rijksmuseum",
+                title=title,
+                source_page_url=source_page,
+                attribution_required=False,
+                usage_terms=label or right["uri"],
+                copyrighted=False,
+            )
+        if "/publicdomain/mark/" in uri or "public domain" in label.lower():
+            return _assessment(
+                allowed=True,
+                reason="allowed: Rijksmuseum item marks the work as public domain",
+                license_id="pdm",
+                license_name=label or "Public Domain Mark 1.0",
+                license_url=right["uri"] or None,
+                artist=artist,
+                credit="Rijksmuseum",
+                title=title,
+                source_page_url=source_page,
+                attribution_required=False,
+                usage_terms=label or right["uri"],
+                copyrighted=False,
+            )
+        if "/licenses/by/" in uri:
+            if not artist:
+                return _assessment(
+                    allowed=False,
+                    reason="rejected: Rijksmuseum CC BY record lacks creator attribution",
+                    license_id="cc-by",
+                    license_name=label or "CC BY",
+                    license_url=right["uri"] or None,
+                    artist=artist,
+                    credit="Rijksmuseum",
+                    title=title,
+                    source_page_url=source_page,
+                    attribution_required=False,
+                    usage_terms=label or right["uri"],
+                )
+            return _assessment(
+                allowed=True,
+                reason="allowed: Rijksmuseum item identifies a CC BY license",
+                license_id="cc-by",
+                license_name=label or "CC BY",
+                license_url=right["uri"],
+                artist=artist,
+                credit="Rijksmuseum",
+                title=title,
+                source_page_url=source_page,
+                attribution_required=True,
+                usage_terms=label or right["uri"],
+            )
+    labels = "; ".join(right["label"] or right["uri"] for right in rights)
+    return _assessment(
+        allowed=False,
+        reason="rejected: Rijksmuseum item has no recognized reusable rights statement",
+        license_id=None,
+        license_name=labels or None,
+        license_url=next((right["uri"] for right in rights if right["uri"]), None),
+        artist=artist,
+        credit="Rijksmuseum",
+        title=title,
+        source_page_url=source_page,
+        attribution_required=False,
+        usage_terms=labels or "Rights statement missing",
+    )
+
+
+def search_rijksmuseum(
+    query: str,
+    settings: Settings,
+    logger: RunLogger,
+    client: httpx.Client | None = None,
+) -> ProviderOutcome:
+    """Search and resolve Rijksmuseum collection objects through its current LOD APIs."""
+    provider = "rijksmuseum"
+    outcome = ProviderOutcome(provider_id=provider, display_name=DISPLAY_NAMES[provider])
+    owns_client = client is None
+    client = client or _default_client(settings)
+    try:
+        object_uris: list[str] = []
+        for field_name in ("description", "title"):
+            payload = _get_json(
+                client,
+                "https://data.rijksmuseum.nl/search/collection",
+                {field_name: query, "imageAvailable": "true"},
+                settings=settings,
+                logger=logger,
+                requests=outcome.requests,
+                provider=provider,
+                label=f"rijksmuseum_search_{field_name}",
+            )
+            for result in payload.get("orderedItems") or []:
+                if not isinstance(result, dict):
+                    continue
+                uri = str(result.get("id") or "").strip()
+                if uri and uri not in object_uris:
+                    object_uris.append(uri)
+                if len(object_uris) >= settings.provider_scan_limit:
+                    break
+            if len(object_uris) >= settings.provider_scan_limit:
+                break
+
+        for object_uri in object_uris:
+            try:
+                object_url = _rijksmuseum_data_url(object_uri)
+                if not object_url:
+                    continue
+                object_record = _get_json(
+                    client,
+                    object_url,
+                    {"_profile": "la-framed"},
+                    settings=settings,
+                    logger=logger,
+                    requests=outcome.requests,
+                    provider=provider,
+                    label="rijksmuseum_object",
+                )
+                shows = object_record.get("shows") or []
+                visual_url = _rijksmuseum_data_url(str(shows[0].get("id") or "")) if shows and isinstance(shows[0], dict) else None
+                if not visual_url:
+                    continue
+                visual_record = _get_json(
+                    client,
+                    visual_url,
+                    {"_profile": "la-framed"},
+                    settings=settings,
+                    logger=logger,
+                    requests=outcome.requests,
+                    provider=provider,
+                    label="rijksmuseum_visual_item",
+                )
+                digital_items = visual_record.get("digitally_shown_by") or []
+                digital_url = (
+                    _rijksmuseum_data_url(str(digital_items[0].get("id") or ""))
+                    if digital_items and isinstance(digital_items[0], dict)
+                    else None
+                )
+                if not digital_url:
+                    continue
+                digital_record = _get_json(
+                    client,
+                    digital_url,
+                    {"_profile": "la-framed"},
+                    settings=settings,
+                    logger=logger,
+                    requests=outcome.requests,
+                    provider=provider,
+                    label="rijksmuseum_digital_object",
+                )
+                access_points = digital_record.get("access_point") or []
+                access_url = str(access_points[0].get("id") or "") if access_points and isinstance(access_points[0], dict) else ""
+                match = re.match(r"^https://iiif\.micr\.io/([^/]+)/", access_url)
+                if not match:
+                    continue
+                image_service = f"https://iiif.micr.io/{match.group(1)}"
+                image_url = f"{image_service}/full/max/0/default.jpg"
+                thumbnail_url = f"{image_service}/full/843,/0/default.jpg"
+                info = _get_json(
+                    client,
+                    f"{image_service}/info.json",
+                    None,
+                    settings=settings,
+                    logger=logger,
+                    requests=outcome.requests,
+                    provider=provider,
+                    label="rijksmuseum_iiif_info",
+                )
+                width, height = as_int(info.get("width")) or 0, as_int(info.get("height")) or 0
+                if width <= 0 or height <= 0:
+                    continue
+                identifiers = object_record.get("identified_by") or []
+                title = next(
+                    (_rijksmuseum_label(value) for value in identifiers if isinstance(value, dict) and value.get("type") == "Name" and _rijksmuseum_label(value)),
+                    "Rijksmuseum collection object",
+                )
+                creation = object_record.get("created_by") if isinstance(object_record.get("created_by"), dict) else {}
+                makers = creation.get("carried_out_by") or []
+                artist = "; ".join(
+                    label for label in (_rijksmuseum_label(value) for value in makers if isinstance(value, dict)) if label
+                ) or plain_text(creation.get("_label"))
+                rights = _rijksmuseum_rights(object_record, visual_record, digital_record)
+                rights_text = "; ".join(right["label"] or right["uri"] for right in rights)
+                source_page = f"https://id.rijksmuseum.nl/{object_url.rsplit('/', 1)[-1]}"
+                license_assessment = (
+                    _rijksmuseum_license(rights, title=title, source_page=source_page, artist=artist)
+                    if settings.license_gate
+                    else _ignored_license(
+                        "Rijksmuseum",
+                        title=title,
+                        source_page=source_page,
+                        artist=artist,
+                        credit="Rijksmuseum",
+                        source_note=f"Rijksmuseum object; rights={rights_text or 'not supplied'}; inspiration only",
+                    )
+                )
+                outcome.candidates.append(
+                    _candidate(
+                        provider=provider,
+                        index=len(outcome.candidates) + 1,
+                        title=title,
+                        source_page_url=source_page,
+                        image_url=image_url,
+                        thumbnail_url=thumbnail_url,
+                        inspection_url=thumbnail_url,
+                        mime="image/jpeg",
+                        width=width,
+                        height=height,
+                        provider_item_id=object_url.rsplit("/", 1)[-1],
+                        description=" ".join(part for part in [title, artist, rights_text] if part),
+                        categories=[],
+                        license_assessment=license_assessment,
+                        query=query,
+                        allow_artwork=True,
+                    )
+                )
+            except (ProviderError, KeyError, TypeError, ValueError, IndexError) as exc:
+                outcome.notes.append(f"Rijksmuseum item skipped: {exc}")
+        outcome.notes.append(f"Rijksmuseum returned {len(outcome.candidates)} image candidates")
+    finally:
+        if owns_client:
+            client.close()
+    return outcome
+
+
+def _internet_archive_license(
+    metadata: dict[str, Any], *, title: str, source_page: str, artist: str
+) -> LicenseAssessment:
+    license_url = plain_text(metadata.get("licenseurl") or metadata.get("license_url"))
+    rights = plain_text(metadata.get("rights") or metadata.get("license"))
+    parsed = urlsplit(license_url)
+    host = (parsed.hostname or "").lower()
+    path = parsed.path.lower()
+    if host in {"creativecommons.org", "www.creativecommons.org"} and path.startswith("/publicdomain/zero/"):
+        return _assessment(
+            allowed=True,
+            reason="allowed: Internet Archive item identifies a Creative Commons CC0 dedication",
+            license_id="cc0",
+            license_name="CC0 1.0",
+            license_url=license_url,
+            artist=artist,
+            credit="Internet Archive",
+            title=title,
+            source_page_url=source_page,
+            attribution_required=False,
+            usage_terms=rights or license_url,
+            copyrighted=False,
+        )
+    if host in {"creativecommons.org", "www.creativecommons.org"} and path.startswith("/publicdomain/mark/"):
+        return _assessment(
+            allowed=True,
+            reason="allowed: Internet Archive item carries the Public Domain Mark",
+            license_id="pdm",
+            license_name="Public Domain Mark 1.0",
+            license_url=license_url,
+            artist=artist,
+            credit="Internet Archive",
+            title=title,
+            source_page_url=source_page,
+            attribution_required=False,
+            usage_terms=rights or license_url,
+            copyrighted=False,
+        )
+    if host in {"creativecommons.org", "www.creativecommons.org"} and re.match(r"^/licenses/by/(2\.0|3\.0|4\.0)/", path):
+        if artist:
+            version = re.match(r"^/licenses/by/(2\.0|3\.0|4\.0)/", path).group(1)
+            return _assessment(
+                allowed=True,
+                reason=f"allowed: Internet Archive item identifies CC BY {version} and includes creator attribution",
+                license_id=f"cc-by-{version}",
+                license_name=f"CC BY {version}",
+                license_url=license_url,
+                artist=artist,
+                credit="Internet Archive",
+                title=title,
+                source_page_url=source_page,
+                attribution_required=True,
+                usage_terms=rights or license_url,
+            )
+        return _assessment(
+            allowed=False,
+            reason="rejected: Internet Archive CC BY record lacks creator attribution",
+            license_id="cc-by",
+            license_name="CC BY",
+            license_url=license_url,
+            artist=artist,
+            credit="Internet Archive",
+            title=title,
+            source_page_url=source_page,
+            attribution_required=False,
+            usage_terms=rights or license_url,
+        )
+    explicit_pd = "public domain" in rights.lower() and not any(
+        phrase in rights.lower() for phrase in ("not public domain", "may be restricted", "unclear")
+    )
+    return _assessment(
+        allowed=explicit_pd,
+        reason=(
+            "allowed: Internet Archive item explicitly states public domain"
+            if explicit_pd
+            else "rejected: Internet Archive item has no recognized reusable license statement"
+        ),
+        license_id="public-domain" if explicit_pd else None,
+        license_name="Public domain" if explicit_pd else (rights or None),
+        license_url=license_url or None,
+        artist=artist,
+        credit="Internet Archive",
+        title=title,
+        source_page_url=source_page,
+        attribution_required=False,
+        usage_terms=rights or "Rights statement missing",
+        copyrighted=False if explicit_pd else None,
+    )
+
+
+def _internet_archive_creator(value: Any) -> str:
+    if isinstance(value, list):
+        return "; ".join(plain_text(item) for item in value if plain_text(item))
+    return plain_text(value)
+
+
+def search_internet_archive(
+    query: str,
+    settings: Settings,
+    logger: RunLogger,
+    client: httpx.Client | None = None,
+) -> ProviderOutcome:
+    """Search IA image items and retain a suitable still-image file per item."""
+    provider = "internet_archive"
+    outcome = ProviderOutcome(provider_id=provider, display_name=DISPLAY_NAMES[provider])
+    owns_client = client is None
+    ia_user_agent = f"{settings.user_agent} AI-model/{settings.vlm_model}"
+    client = client or _default_client(settings, {"User-Agent": ia_user_agent})
+    escaped_query = query.replace("\\", "\\\\").replace('"', '\\"')
+    search_query = f'mediatype:image AND (title:"{escaped_query}" OR description:"{escaped_query}" OR subject:"{escaped_query}")'
+    try:
+        payload = _get_json(
+            client,
+            "https://archive.org/advancedsearch.php",
+            {
+                "q": search_query,
+                "fl[]": ["identifier", "title", "creator", "description", "subject", "licenseurl", "rights", "mediatype"],
+                "rows": min(max(1, settings.provider_scan_limit), 100),
+                "page": 1,
+                "output": "json",
+            },
+            settings=settings,
+            logger=logger,
+            requests=outcome.requests,
+            provider=provider,
+            label="internet_archive_search",
+        )
+        response = payload.get("response") if isinstance(payload.get("response"), dict) else {}
+        documents = response.get("docs") if isinstance(response.get("docs"), list) else []
+        for item_index, item in enumerate(documents):
+            if not isinstance(item, dict):
+                continue
+            identifier = plain_text(item.get("identifier"))
+            if not identifier or item.get("mediatype") != "image":
+                continue
+            if item_index:
+                time.sleep(0.3)
+            try:
+                item_record = _get_json(
+                    client,
+                    f"https://archive.org/metadata/{quote(identifier, safe='')}",
+                    None,
+                    settings=settings,
+                    logger=logger,
+                    requests=outcome.requests,
+                    provider=provider,
+                    label="internet_archive_item_metadata",
+                )
+                metadata = item_record.get("metadata") if isinstance(item_record.get("metadata"), dict) else item
+                files = item_record.get("files") if isinstance(item_record.get("files"), list) else []
+                image_files = []
+                for file_record in files:
+                    if not isinstance(file_record, dict):
+                        continue
+                    name = str(file_record.get("name") or "")
+                    lower_name = name.lower()
+                    if not lower_name.endswith((".jpg", ".jpeg", ".png")):
+                        continue
+                    if any(token in lower_name for token in ("_thumb", "_small", "_preview", "__ia_thumb")):
+                        continue
+                    image_files.append(file_record)
+                if not image_files:
+                    continue
+                chosen_file = max(image_files, key=lambda record: as_int(record.get("size")) or 0)
+                filename = str(chosen_file.get("name") or "")
+                image_url = f"https://archive.org/download/{quote(identifier, safe='')}/{quote(filename, safe='/') }"
+                thumbnail_url = f"https://archive.org/services/img/{quote(identifier, safe='')}"
+                width = as_int(chosen_file.get("width")) or 0
+                height = as_int(chosen_file.get("height")) or 0
+                if width <= 0 or height <= 0:
+                    dimensions = _image_dimensions(client, image_url, settings)
+                    if dimensions is None:
+                        outcome.notes.append(f"Internet Archive item {identifier} skipped: image dimensions could not be read")
+                        continue
+                    width, height = dimensions
+                title = plain_text(metadata.get("title") or item.get("title")) or identifier
+                artist = _internet_archive_creator(metadata.get("creator") or item.get("creator"))
+                source_page = f"https://archive.org/details/{quote(identifier, safe='')}"
+                license_assessment = (
+                    _internet_archive_license(metadata, title=title, source_page=source_page, artist=artist)
+                    if settings.license_gate
+                    else _ignored_license(
+                        "Internet Archive",
+                        title=title,
+                        source_page=source_page,
+                        artist=artist,
+                        credit="Internet Archive",
+                        source_note=(
+                            f"Internet Archive item {identifier}; rights="
+                            f"{plain_text(metadata.get('rights') or metadata.get('licenseurl')) or 'not supplied'}; inspiration only"
+                        ),
+                    )
+                )
+                subjects = metadata.get("subject") or item.get("subject") or []
+                categories = [plain_text(value) for value in subjects if plain_text(value)] if isinstance(subjects, list) else [plain_text(subjects)]
+                description = " ".join(
+                    part
+                    for part in [title, artist, plain_text(metadata.get("description") or item.get("description")), *categories]
+                    if part
+                )
+                outcome.candidates.append(
+                    _candidate(
+                        provider=provider,
+                        index=len(outcome.candidates) + 1,
+                        title=title,
+                        source_page_url=source_page,
+                        image_url=image_url,
+                        thumbnail_url=thumbnail_url,
+                        inspection_url=image_url,
+                        mime=_mime_for(image_url),
+                        width=width,
+                        height=height,
+                        provider_item_id=identifier,
+                        description=description,
+                        categories=categories,
+                        license_assessment=license_assessment,
+                        query=query,
+                        request_headers={"User-Agent": ia_user_agent},
+                    )
+                )
+            except (ProviderError, KeyError, TypeError, ValueError, IndexError) as exc:
+                outcome.notes.append(f"Internet Archive item skipped: {exc}")
+        outcome.notes.append(f"Internet Archive returned {len(outcome.candidates)} image candidates")
+    finally:
+        if owns_client:
+            client.close()
+    return outcome
+
+
 SEARCHERS: dict[str, Callable[..., ProviderOutcome]] = {
     "wikimedia_commons": search_wikimedia_commons,
     "openverse": search_openverse,
@@ -1183,6 +1852,9 @@ SEARCHERS: dict[str, Callable[..., ProviderOutcome]] = {
     "artic": search_artic,
     "cleveland": search_cleveland,
     "nasa": search_nasa,
+    "loc": search_loc,
+    "rijksmuseum": search_rijksmuseum,
+    "internet_archive": search_internet_archive,
 }
 
 

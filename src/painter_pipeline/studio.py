@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import hashlib
 import html
 import json
@@ -21,8 +22,13 @@ from urllib.parse import quote, unquote, urlparse
 from PIL import Image
 
 from . import nocturne_ui
-from .config import load_settings
+from .atomic_io import atomic_write_bytes
+from .config import MAX_CONCEPTS, load_settings
+from .image_generation import lease_state_path, restore_orphaned_lease
+from .preflight import preflight_report, run_preflight
+from .progress import compute_progress, load_history
 from .providers import DISPLAY_NAMES, parse_source_ids
+from .runlog import RunLogger
 from .util import utc_now
 from .viewer import _QuietThreadingHTTPServer
 
@@ -83,6 +89,32 @@ def _media_entry(run_id: str, run_dir: Path, relative: str | None, caption: str 
     }
 
 
+_ERROR_HINTS = (
+    (r"localhost:1235|ConnectError|Connection refused|LM Studio|llm endpoint", "Couldn't reach the local language model. Start LM Studio and load the model, then retry."),
+    (r"docker.*(not running|daemon|pipe)|error during connect|Cannot connect to the Docker", "Docker isn't running. Start Docker Desktop, then retry."),
+    (r"out of memory|CUDA error|OOM", "The graphics card ran out of memory. Close other GPU apps or lower the resolution, then retry."),
+    (r"429|rate.?limit|Too Many Requests", "An inspiration source is rate-limiting requests. Wait a minute, then retry."),
+    (r"image-generation worker exited|sd-cli|stable-diffusion", "The image generator failed. Check the SDXL model and sd-cli setup, then retry."),
+    (r"no suitable inspiration|no usable|no eligible", "No usable inspiration was found for that subject. Try different wording or more sources."),
+)
+
+
+def friendly_error(log_tail: str, error: object = None) -> str | None:
+    """Turn a failed job's log into one plain sentence, or None when nothing matches."""
+    text = f"{log_tail}\n{error or ''}"
+    for pattern, message in _ERROR_HINTS:
+        if re.search(pattern, text, re.IGNORECASE):
+            return message
+    return None
+
+
+def _parse_iso(value: object) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+
 class StudioManager:
     def __init__(self, settings: Any) -> None:
         self.settings = settings
@@ -90,11 +122,81 @@ class StudioManager:
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self.jobs_dir = Path(settings.workspace) / ".cache" / "studio-jobs"
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
+        self.jobs_path = self.jobs_dir / "jobs.json"
+        self.favorites_path = Path(settings.workspace) / ".cache" / "favorites.json"
+        self.thumbs_dir = Path(settings.workspace) / ".cache" / "thumbs"
         self.source_order = parse_source_ids(settings.multi_sources)
         self.lock = threading.Lock()
-        self.jobs: list[dict[str, Any]] = []
-        self.active_job_id: str | None = None
+        self.jobs = self._load_jobs()
+        active = next((job for job in reversed(self.jobs) if job.get("status") == "running"), None)
+        self.active_job_id: str | None = str(active["id"]) if active else None
         self._counter = 0
+        self._recovery_lock = threading.Lock()
+        if self.jobs:
+            self._persist_jobs()
+        if self.active_job_id is None:
+            self.recover_llm_async()
+
+    def recover_llm_async(self) -> None:
+        """Reload an LLM that a killed run left unloaded, without blocking the caller."""
+
+        if not lease_state_path(self.settings).exists():
+            return
+
+        def worker() -> None:
+            if not self._recovery_lock.acquire(blocking=False):
+                return
+            try:
+                logger = RunLogger(self.jobs_dir / "llm-recovery", echo=False)
+                restore_orphaned_lease(self.settings, logger)
+            except Exception:
+                pass
+            finally:
+                self._recovery_lock.release()
+
+        threading.Thread(target=worker, name="llm-recovery", daemon=True).start()
+
+    def _load_jobs(self) -> list[dict[str, Any]]:
+        """Restore Studio history and mark jobs from a prior server process."""
+        try:
+            payload = json.loads(self.jobs_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        records = payload.get("jobs") if isinstance(payload, dict) else None
+        if not isinstance(records, list):
+            return []
+        jobs: list[dict[str, Any]] = []
+        for item in records:
+            if not isinstance(item, dict) or not item.get("id"):
+                continue
+            job = dict(item)
+            if job.get("status") in {"running", "stopping"}:
+                if self._pid_alive(job.get("pid")):
+                    job["status"] = "running"
+                else:
+                    job["status"] = "interrupted"
+                    job["ended_at"] = utc_now()
+                    job["error"] = "Studio restarted while this job was running. Resume it from its saved run checkpoint."
+            jobs.append(job)
+        return jobs[-50:]
+
+    @staticmethod
+    def _pid_alive(value: object) -> bool:
+        try:
+            pid = int(value)
+            if pid < 1:
+                return False
+            os.kill(pid, 0)
+            return True
+        except (TypeError, ValueError, OSError):
+            return False
+
+    def _persist_jobs(self) -> None:
+        records = []
+        for job in self.jobs[-50:]:
+            records.append({key: value for key, value in job.items() if key != "process"})
+        payload = json.dumps({"schema": "painter_studio_jobs_v1", "jobs": records}, ensure_ascii=False, indent=2)
+        atomic_write_bytes(self.jobs_path, (payload + "\n").encode("utf-8"))
 
     def sources(self) -> list[dict[str, str]]:
         return [{"id": item, "label": DISPLAY_NAMES[item]} for item in self.source_order]
@@ -140,6 +242,23 @@ class StudioManager:
                     job["status"] = "failed"
                 job["exit_code"] = code
                 job["ended_at"] = utc_now()
+                self._persist_jobs()
+        elif job.get("status") == "running":
+            if self._pid_alive(job.get("pid")):
+                return job
+            result_path = self.runs_dir / str(job.get("run_id") or "") / "result.json"
+            try:
+                checkpoint = json.loads(result_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                checkpoint = {}
+            if checkpoint.get("status") in {"completed", "partial"}:
+                job["status"] = "completed"
+                job["exit_code"] = 0
+            else:
+                job["status"] = "interrupted"
+                job["error"] = "The worker process ended before finalizing this run."
+            job["ended_at"] = utc_now()
+            self._persist_jobs()
         return job
 
     def _log_tail(self, job: dict[str, Any], lines: int = 28) -> str:
@@ -232,7 +351,9 @@ class StudioManager:
             elif (concept_dir / "download" / "reference.png").is_file():
                 status = "ready"
             elif preview_rel:
-                status = "generating"
+                # The generator writes candidate_N.png only once that image is finished, so it can be shown right away
+                # even though the run reports every concept together after the whole batch.
+                status = "ready"
             else:
                 status = "preparing"
             concepts.append(
@@ -250,6 +371,38 @@ class StudioManager:
             )
         return concepts
 
+    def _stage_history(self) -> dict[str, dict[str, float]]:
+        """Average stage durations of recent finished runs; re-read at most once a minute."""
+        cached = getattr(self, "_history_cache", None)
+        if cached is None or time.monotonic() - cached[0] > 60:
+            cached = (time.monotonic(), load_history(self.runs_dir))
+            self._history_cache = cached
+        return cached[1]
+
+    def _job_progress(self, job: dict[str, Any], live_concepts: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """Measured progress for a running pipeline job; None when it cannot be measured (resume, re-roll)."""
+        run_id = job.get("run_id")
+        if job.get("kind") != "run" or not run_id or job.get("status") not in {"running", "stopping"}:
+            return None
+        try:
+            result = compute_progress(
+                Path(str(job.get("run_dir") or (self.runs_dir / str(run_id)))),
+                concepts=int(job.get("concept_count") or 1),
+                oil=bool(job.get("oil_painting")),
+                settings=self.settings,
+                history=self._stage_history(),
+                live_concepts=live_concepts,
+            )
+        except Exception:
+            return None
+        if result is None:
+            return None
+        data = result.as_dict()
+        # Never let the bar move backwards between polls.
+        data["percent"] = max(int(job.get("_progress_max") or 0), data["percent"])
+        job["_progress_max"] = data["percent"]
+        return data
+
     def _public_job(self, job: dict[str, Any]) -> dict[str, Any]:
         self._refresh_job(job)
         public = {
@@ -261,8 +414,23 @@ class StudioManager:
             )
         }
         public["log_tail"] = self._log_tail(job)
+        if public.get("status") in {"failed", "interrupted", "stopped"}:
+            public["error_hint"] = friendly_error(public["log_tail"], public.get("error"))
+            public["can_retry"] = job.get("kind") in {"run", "resume"} and bool(job.get("subject") or job.get("run_id"))
         public["preview_url"] = self._job_preview_url(job)
         public["live_concepts"] = self._job_live_concepts(job)
+        public["progress"] = self._job_progress(job, public["live_concepts"])
+        run_id = job.get("run_id")
+        if run_id:
+            try:
+                checkpoint = json.loads((self.runs_dir / str(run_id) / "result.json").read_text(encoding="utf-8"))
+                public["resume_available"] = checkpoint.get("status") not in {"completed", "partial"} and checkpoint.get("pipeline_stage") in {
+                    "ready_to_paint", "painting", "resuming_saved_references"
+                }
+            except (OSError, ValueError):
+                public["resume_available"] = False
+        else:
+            public["resume_available"] = False
         return public
 
     def _active(self) -> dict[str, Any] | None:
@@ -289,7 +457,7 @@ class StudioManager:
         if aspect not in {"auto", "landscape", "portrait", "square"}:
             raise StudioError("Aspect must be auto, landscape, portrait, or square.")
         try:
-            concepts = int(payload.get("concepts", 0))
+            concepts = int(payload.get("concepts", self.settings.concept_count))
             resolution = int(payload.get("resolution", self.settings.paint_max_side))
         except (TypeError, ValueError) as exc:
             raise StudioError("Concepts and resolution must be numbers.") from exc
@@ -298,13 +466,18 @@ class StudioManager:
             oil_painting = raw_oil.strip().lower() in {"1", "true", "yes", "on"}
         else:
             oil_painting = bool(raw_oil)
-        parallel = concepts if concepts > 0 else int(self.settings.multi_paint_concurrency)
-        if concepts < 0:
-            raise StudioError("Concepts must be zero (auto) or positive.")
+        parallel = concepts
+        if not 1 <= concepts <= MAX_CONCEPTS:
+            raise StudioError(f"Concepts must be between 1 and {MAX_CONCEPTS}.")
         if resolution < 256:
             raise StudioError("Resolution must be at least 256 pixels.")
         if parallel < 1:
             raise StudioError("Parallel must be at least 1.")
+        if self._recovery_lock.locked():
+            raise StudioError("The local LLM is being reloaded after the last stopped run. Try again in a minute.")
+        problems = run_preflight(self.settings, oil_painting=oil_painting)
+        if problems:
+            raise StudioError("Cannot start yet - " + " ".join(str(p) for p in problems))
         with self.lock:
             if self._active() is not None:
                 raise StudioError("A job is already running. Stop it or wait for it to finish.")
@@ -355,10 +528,12 @@ class StudioManager:
                 "oil_painting": oil_painting,
                 "sources": sources,
                 "log_path": str(log_path),
+                "pid": process.pid,
                 "process": process,
             }
             self.jobs.append(job)
             self.active_job_id = job_id
+            self._persist_jobs()
             return self._public_job(job)
 
     def start_reroll(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -418,10 +593,68 @@ class StudioManager:
                 "style": result.get("style"),
                 "oil_painting": bool(result.get("oil_painting", result.get("paint_enabled", True))),
                 "log_path": str(log_path),
+                "pid": process.pid,
                 "process": process,
             }
             self.jobs.append(job)
             self.active_job_id = job_id
+            self._persist_jobs()
+            return self._public_job(job)
+
+    def start_resume(self, payload: dict[str, Any]) -> dict[str, Any]:
+        run_id = str(payload.get("run_id") or "").strip()
+        if not run_id or "/" in run_id or "\\" in run_id or run_id in {".", ".."}:
+            raise StudioError("A valid run_id is required.")
+        run_dir = (self.runs_dir / run_id).resolve()
+        try:
+            run_dir.relative_to(self.runs_dir.resolve())
+        except ValueError as exc:
+            raise StudioError("invalid run id") from exc
+        result_path = run_dir / "result.json"
+        if not result_path.is_file():
+            raise StudioError("Run checkpoint not found.")
+        try:
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise StudioError(f"Could not read run checkpoint: {exc}") from exc
+        if result.get("schema") != "painter_inspiration_result_v2":
+            raise StudioError("Only shared-board inspiration runs can be resumed.")
+        if result.get("pipeline_stage") not in {"ready_to_paint", "painting", "resuming_saved_references"}:
+            raise StudioError("This run has no saved generated-reference checkpoint yet.")
+        with self.lock:
+            if self._active() is not None:
+                raise StudioError("A job is already running. Stop it or wait for it to finish.")
+            job_id = self._new_job_id("resume")
+            log_path = self.jobs_dir / f"{job_id}.log"
+            command = [sys.executable, "-m", "painter_pipeline.cli", "--resume-run", run_id, "--quiet"]
+            log_file = log_path.open("wb")
+            creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+            process = subprocess.Popen(
+                command,
+                cwd=str(self.settings.workspace),
+                stdin=subprocess.DEVNULL,
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+                creationflags=creationflags,
+            )
+            log_file.close()
+            job = {
+                "id": job_id,
+                "kind": "resume",
+                "status": "running",
+                "started_at": utc_now(),
+                "run_id": run_id,
+                "run_dir": str(run_dir),
+                "subject": result.get("subject") or result.get("theme"),
+                "style": result.get("style"),
+                "oil_painting": bool(result.get("oil_painting", False)),
+                "log_path": str(log_path),
+                "pid": process.pid,
+                "process": process,
+            }
+            self.jobs.append(job)
+            self.active_job_id = job_id
+            self._persist_jobs()
             return self._public_job(job)
 
     def _kill_docker_containers(self, run_dir: Path | None) -> None:
@@ -467,6 +700,20 @@ class StudioManager:
                         os.killpg(os.getpgid(process.pid), 15)
                     except OSError:
                         pass
+            elif self._pid_alive(job.get("pid")):
+                try:
+                    if os.name == "nt":
+                        subprocess.run(
+                            ["taskkill", "/PID", str(job["pid"]), "/T", "/F"],
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=30,
+                            check=False,
+                        )
+                    else:
+                        os.kill(int(job["pid"]), 15)
+                except (OSError, subprocess.SubprocessError, ValueError):
+                    pass
             self._kill_docker_containers(run_dir)
             deadline = time.monotonic() + 10
             while process is not None and process.poll() is None and time.monotonic() < deadline:
@@ -476,6 +723,9 @@ class StudioManager:
                 job["status"] = "stopped"
                 job["ended_at"] = utc_now()
             job["error"] = "Stopped from the studio."
+            self._persist_jobs()
+            # taskkill /F skips the worker's finally block; reload the LLM if it was unloaded.
+            self.recover_llm_async()
             return self._public_job(job)
 
     def _run_dir(self, run_id: str) -> Path:
@@ -716,15 +966,26 @@ class StudioManager:
                 concept_id = str(state.get("concept_id") or "")
                 title = (state.get("brief") or {}).get("title") or concept_id
                 final_rel = f"concepts/{concept_id}/final.png"
+                final_path = run_dir / final_rel
+                final_export = state.get("final_export") or {}
+                paint_output = ((state.get("paint") or {}).get("outputs") or {}).get("oil_png") or {}
+                width = final_export.get("width") or paint_output.get("width")
+                height = final_export.get("height") or paint_output.get("height")
+                if final_path.is_file() and (not width or not height):
+                    try:
+                        with Image.open(final_path) as image:
+                            width, height = image.size
+                    except Exception:
+                        width = height = None
                 concept = {
                     "concept_id": concept_id,
                     "title": title,
                     "status": state.get("status"),
                     "seed": (state.get("chosen_generated") or {}).get("seed"),
-                    "final_url": f"/files/{run_id}/{final_rel}" if (run_dir / final_rel).is_file() else None,
-                    "final_download_url": f"/download/{run_id}/{final_rel}"
-                    if (run_dir / final_rel).is_file()
-                    else None,
+                    "width": width,
+                    "height": height,
+                    "final_url": f"/files/{run_id}/{final_rel}" if final_path.is_file() else None,
+                    "final_download_url": f"/download/{run_id}/{final_rel}" if final_path.is_file() else None,
                     "reference_url": f"/files/{run_id}/concepts/{concept_id}/download/reference.png"
                     if (run_dir / "concepts" / concept_id / "download" / "reference.png").is_file()
                     else None,
@@ -754,6 +1015,7 @@ class StudioManager:
                     "style": result.get("style"),
                     "status": result.get("status"),
                     "schema": result.get("schema"),
+                    "oil_painting": bool(result.get("oil_painting", result.get("paint_enabled", False))),
                     "updated_at": result.get("updated_at") or result.get("completed_at") or result.get("started_at"),
                     "started_at": result.get("started_at"),
                     "completed_at": result.get("completed_at"),
@@ -773,9 +1035,103 @@ class StudioManager:
             )
         return entries
 
+    # ---- favourites, thumbnails, timing, retry -------------------------------------------
+    def favorites(self) -> set[str]:
+        try:
+            data = json.loads(self.favorites_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return set()
+        return {str(item) for item in data} if isinstance(data, list) else set()
+
+    def set_favorite(self, artwork_id: str, favorite: bool) -> bool:
+        artwork_id = str(artwork_id or "").strip()
+        if not artwork_id or len(artwork_id) > 300 or ":" not in artwork_id:
+            raise StudioError("A valid artwork_id is required.")
+        with self.lock:
+            current = self.favorites()
+            if favorite:
+                current.add(artwork_id)
+            else:
+                current.discard(artwork_id)
+            self.favorites_path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_bytes(self.favorites_path, json.dumps(sorted(current)).encode("utf-8"))
+        return favorite
+
+    def thumbnail_path(self, run_id: str, subpath: str, width: int = 640) -> Path | None:
+        """Return a cached JPEG thumbnail for a run file, creating it on first use."""
+        width = max(120, min(int(width), 1600))
+        base = (self.runs_dir / run_id).resolve()
+        source = (base / subpath).resolve()
+        try:
+            source.relative_to(base)
+        except ValueError:
+            return None
+        if not source.is_file():
+            return None
+        stamp = f"{source}:{source.stat().st_mtime_ns}:{width}"
+        target = self.thumbs_dir / f"{hashlib.sha1(stamp.encode('utf-8')).hexdigest()}.jpg"
+        if target.is_file():
+            return target
+        try:
+            with Image.open(source) as image:
+                image = image.convert("RGB")
+                image.thumbnail((width, width * 2), Image.Resampling.LANCZOS)
+                self.thumbs_dir.mkdir(parents=True, exist_ok=True)
+                temp = target.with_suffix(".tmp")
+                image.save(temp, "JPEG", quality=82, optimize=True)
+                temp.replace(target)
+        except (OSError, ValueError):
+            return None
+        return target
+
+    def timing_stats(self) -> dict[str, Any]:
+        """Average seconds per concept from finished jobs, split by oil painting on/off."""
+        buckets: dict[str, list[float]] = {"oil": [], "plain": []}
+        for job in self.jobs:
+            if job.get("kind") != "run" or job.get("status") != "completed":
+                continue
+            started, ended = _parse_iso(job.get("started_at")), _parse_iso(job.get("ended_at"))
+            if not started or not ended:
+                continue
+            seconds = (ended - started).total_seconds()
+            concepts = max(1, int(job.get("concept_count") or 1))
+            if 10 <= seconds <= 6 * 3600:
+                buckets["oil" if job.get("oil_painting") else "plain"].append(seconds / concepts)
+        result: dict[str, Any] = {}
+        for key, values in buckets.items():
+            values = values[-8:]
+            result[key] = {
+                "per_concept_s": round(sum(values) / len(values)) if values else None,
+                "samples": len(values),
+            }
+        return result
+
+    def retry_job(self, job_id: str) -> dict[str, Any]:
+        job = self._job(str(job_id or ""))
+        if job is None:
+            raise StudioError("That job no longer exists.")
+        if job.get("status") not in {"failed", "interrupted", "stopped"}:
+            raise StudioError("Only a stopped or failed job can be retried.")
+        if job.get("kind") == "resume" and job.get("run_id"):
+            return self.start_resume({"run_id": job["run_id"]})
+        if job.get("kind") != "run" or not job.get("subject"):
+            raise StudioError("This kind of job can't be retried from here.")
+        return self.start_run(
+            {
+                "subject": job.get("subject"),
+                "sources": job.get("sources"),
+                "style": job.get("style"),
+                "aspect": job.get("aspect"),
+                "concepts": job.get("concept_count"),
+                "resolution": job.get("resolution"),
+                "oil_painting": job.get("oil_painting"),
+            }
+        )
+
     def gallery_artworks(self, limit: int | None = None) -> list[dict[str, Any]]:
         """Return every painted concept with a final PNG, newest runs first."""
         artworks: list[dict[str, Any]] = []
+        favorites = self.favorites()
         try:
             folders = [
                 path for path in self.runs_dir.iterdir() if path.is_dir() and (path / "result.json").is_file()
@@ -817,7 +1173,7 @@ class StudioManager:
                         "title": brief.get("title") or concept_id,
                         "subject": result.get("subject") or result.get("theme") or brief.get("title") or "",
                         "style": brief.get("style") or result.get("style") or "—",
-                        "status": run_status,
+                        "status": state.get("status") or run_status,
                         "width": width,
                         "height": height,
                         "seed": chosen.get("seed"),
@@ -829,6 +1185,8 @@ class StudioManager:
                         or result.get("completed_at")
                         or result.get("started_at"),
                         "final_url": f"/files/{run_id}/{final_rel}",
+                        "thumb_url": f"/thumb/{run_id}/{final_rel}",
+                        "favorite": f"{run_id}:{concept_id}" in favorites,
                         "download_url": f"/download/{run_id}/{final_rel}",
                         "details_url": f"/run/{run_id}#{concept_id}",
                     }
@@ -851,6 +1209,7 @@ class StudioManager:
                 "style": self.settings.style,
                 "aspect": self.settings.imagegen_aspect,
                 "concepts": self.settings.concept_count,
+                "max_concepts": MAX_CONCEPTS,
                 "resolution": self.settings.paint_max_side,
                   "parallel": self.settings.multi_paint_concurrency,
                   "oil_painting": self.settings.oil_painting,
@@ -868,6 +1227,7 @@ class StudioManager:
                 "refiner": bool(self.settings.imagegen_refiner_model),
             },
             "active": self._public_job(active) if active else None,
+            "timing": self.timing_stats(),
             "jobs": recent[:10],
             "runs": self.list_runs(),
             "workspace": str(self.settings.workspace),
@@ -890,7 +1250,8 @@ class _StudioHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        if "Cache-Control" not in (headers or {}):
+            self.send_header("Cache-Control", "no-store")
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.end_headers()
@@ -901,6 +1262,19 @@ class _StudioHandler(BaseHTTPRequestHandler):
 
     def _json(self, status: int, payload: Any) -> None:
         self._send(status, "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+
+    def _frontend_root(self) -> Path:
+        manager: StudioManager = self.server.manager  # type: ignore[attr-defined]
+        return Path(manager.settings.workspace) / "frontend" / "dist"
+
+    def _send_frontend_page(self) -> bool:
+        index = self._frontend_root() / "index.html"
+        try:
+            data = index.read_bytes()
+        except OSError:
+            return False
+        self._send(200, "text/html; charset=utf-8", data)
+        return True
 
     def _read_json(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length") or "0")
@@ -921,16 +1295,45 @@ class _StudioHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/":
-                artworks = manager.gallery_artworks(limit=4)
-                page = nocturne_ui.render_studio_page(
-                    artworks, artworks[0]["final_url"] if artworks else None
-                )
-                self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+                if not self._send_frontend_page():
+                    artworks = manager.gallery_artworks(limit=4)
+                    page = nocturne_ui.render_studio_page(
+                        artworks, artworks[0]["final_url"] if artworks else None
+                    )
+                    self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+            elif path.startswith("/ui/"):
+                root = self._frontend_root().resolve()
+                target = (root / unquote(path[len("/ui/") :])).resolve()
+                try:
+                    target.relative_to(root)
+                except ValueError:
+                    self._send(403, "text/plain; charset=utf-8", b"forbidden\n")
+                    return
+                if not target.is_file():
+                    self._send(404, "text/plain; charset=utf-8", b"not found\n")
+                    return
+                content_type = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+                self._send(200, content_type, target.read_bytes())
             elif path == "/gallery":
-                page = nocturne_ui.render_gallery_page(manager.gallery_artworks())
-                self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+                if not self._send_frontend_page():
+                    page = nocturne_ui.render_gallery_page(manager.gallery_artworks())
+                    self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
             elif path == "/api/state":
                 self._json(200, manager.snapshot())
+            elif path == "/api/preflight":
+                query = urlparse(self.path).query
+                oil = "oil_painting=1" in query or "oil_painting=true" in query
+                report = preflight_report(manager.settings, oil_painting=oil)
+                report["llm_recovering"] = manager._recovery_lock.locked()
+                self._json(200, report)
+            elif path == "/api/gallery":
+                self._json(200, {"artworks": manager.gallery_artworks()})
+            elif path.startswith("/api/run/"):
+                run_id = unquote(path[len("/api/run/") :]).strip("/")
+                try:
+                    self._json(200, {"run": manager.get_run_detail(run_id)})
+                except StudioError as exc:
+                    self._json(404, {"error": str(exc)})
             elif path.startswith("/assets/"):
                 asset = nocturne_ui.asset(unquote(path[len("/assets/") :]))
                 if asset is None:
@@ -939,23 +1342,26 @@ class _StudioHandler(BaseHTTPRequestHandler):
                     content_type, data = asset
                     self._send(200, content_type, data)
             elif path.startswith("/run/"):
-                run_id = unquote(path[len("/run/") :]).strip("/")
-                try:
-                    detail = manager.get_run_detail(run_id)
-                    page = nocturne_ui.render_run_detail_page(detail)
-                    self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
-                except StudioError as exc:
-                    self._send(
-                        404,
-                        "text/html; charset=utf-8",
-                        nocturne_ui.render_not_found_page(str(exc)).encode("utf-8"),
-                    )
-                except Exception as exc:
-                    self._send(
-                        500,
-                        "text/html; charset=utf-8",
-                        nocturne_ui.render_not_found_page(f"Could not load run details: {exc}").encode("utf-8"),
-                    )
+                if not self._send_frontend_page():
+                    run_id = unquote(path[len("/run/") :]).strip("/")
+                    try:
+                        detail = manager.get_run_detail(run_id)
+                        page = nocturne_ui.render_run_detail_page(detail)
+                        self._send(200, "text/html; charset=utf-8", page.encode("utf-8"))
+                    except StudioError as exc:
+                        self._send(
+                            404,
+                            "text/html; charset=utf-8",
+                            nocturne_ui.render_not_found_page(str(exc)).encode("utf-8"),
+                        )
+                    except Exception as exc:
+                        self._send(
+                            500,
+                            "text/html; charset=utf-8",
+                            nocturne_ui.render_not_found_page(f"Could not load run details: {exc}").encode("utf-8"),
+                        )
+            elif path.startswith("/thumb/"):
+                self._serve_thumb(manager, unquote(path[len("/thumb/") :]), urlparse(self.path).query)
             elif path.startswith("/download/"):
                 self._serve_file(manager, unquote(path[len("/download/") :]), download=True)
             elif path.startswith("/files/"):
@@ -964,6 +1370,21 @@ class _StudioHandler(BaseHTTPRequestHandler):
                 self._send(404, "text/plain; charset=utf-8", b"not found\n")
         except (BrokenPipeError, ConnectionResetError, OSError):
             pass
+
+    def _serve_thumb(self, manager: StudioManager, relative: str, query: str) -> None:
+        run_id, separator, subpath = relative.partition("/")
+        width = 640
+        match = re.search(r"(?:^|&)w=(\d+)", query or "")
+        if match:
+            width = int(match.group(1))
+        target = manager.thumbnail_path(run_id, subpath, width) if separator and run_id and subpath else None
+        if target is None:
+            self._send(404, "text/plain; charset=utf-8", b"not found\n")
+            return
+        try:
+            self._send(200, "image/jpeg", target.read_bytes(), {"Cache-Control": "public, max-age=86400"})
+        except OSError:
+            self._send(404, "text/plain; charset=utf-8", b"not found\n")
 
     def _serve_file(self, manager: StudioManager, relative: str, *, download: bool = False) -> None:
         run_id, separator, subpath = relative.partition("/")
@@ -1004,6 +1425,13 @@ class _StudioHandler(BaseHTTPRequestHandler):
                 self._json(200, {"job": manager.stop_active(), "state": manager.snapshot()})
             elif path == "/api/reroll":
                 self._json(200, {"job": manager.start_reroll(payload), "state": manager.snapshot()})
+            elif path == "/api/resume":
+                self._json(200, {"job": manager.start_resume(payload), "state": manager.snapshot()})
+            elif path == "/api/retry":
+                self._json(200, {"job": manager.retry_job(payload.get("job_id")), "state": manager.snapshot()})
+            elif path == "/api/favorite":
+                favorite = manager.set_favorite(payload.get("artwork_id"), bool(payload.get("favorite")))
+                self._json(200, {"artwork_id": payload.get("artwork_id"), "favorite": favorite})
             else:
                 self._send(404, "text/plain; charset=utf-8", b"not found\n")
         except StudioError as exc:
@@ -1043,8 +1471,29 @@ def serve_studio(
     return 0
 
 
-def main() -> int:
-    return serve_studio()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="painter-studio",
+        description="Run the Painter Studio web interface without starting a painting run.",
+    )
+    parser.add_argument(
+        "--host",
+        default=None,
+        help="bind address (default: PAINTER_STUDIO_HOST or 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="port (default: PAINTER_STUDIO_PORT or 8765)",
+    )
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="start the server without opening a browser tab",
+    )
+    args = parser.parse_args(argv)
+    return serve_studio(host=args.host, port=args.port, open_browser=not args.no_browser)
 
 
 if __name__ == "__main__":

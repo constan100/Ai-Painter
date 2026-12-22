@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
 import traceback
 from collections import Counter, defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -11,7 +10,7 @@ from typing import Any
 
 from PIL import Image
 
-from .config import load_settings
+from .config import MAX_CONCEPTS, load_settings
 from .filtering import filter_candidates
 from .gallery_viewer import GalleryPaintingView
 from .ideas import format_ideas_for_console, generate_ideas, prompt_for_idea
@@ -39,6 +38,7 @@ from .providers import (
 )
 from .runlog import RunLogger
 from .selection import fetch_vlm_thumbnails
+from .styles import compose_image_prompt
 from .util import utc_now, write_json
 
 
@@ -145,8 +145,8 @@ def _inspiration_drawings(states: list[dict[str, Any]], style: str) -> list[dict
     return drawings
 
 
-def _finalize_generated_only(state: dict[str, Any]) -> dict[str, Any]:
-    """Use the VLM-selected generated reference as the final image."""
+def _finalize_generated_only(state: dict[str, Any], max_side: int) -> dict[str, Any]:
+    """Resize the selected generated reference to the requested final canvas size."""
     source_dir = Path(str(state["source_dir"]))
     artifacts = state.get("artifacts") or _source_paths(source_dir)
     reference_value = state.get("painting_reference_path") or artifacts.get("reference_png")
@@ -154,15 +154,26 @@ def _finalize_generated_only(state: dict[str, Any]) -> dict[str, Any]:
     if not reference.is_file():
         raise FileNotFoundError(f"Generated reference is missing for {state.get('concept_id')}: {reference}")
     final_path = source_dir / "final.png"
-    shutil.copyfile(reference, final_path)
-    with Image.open(final_path) as final_image:
-        width, height = final_image.size
+    with Image.open(reference) as source_image:
+        source = source_image.convert("RGB")
+        source_width, source_height = source.size
+        source_long_side = max(source_width, source_height)
+        if source_long_side != max_side:
+            ratio = max_side / source_long_side
+            target_size = (max(1, round(source_width * ratio)), max(1, round(source_height * ratio)))
+            source = source.resize(target_size, Image.Resampling.LANCZOS)
+        source.save(final_path, format="PNG")
+        width, height = source.size
     state["status"] = "completed"
     state["elapsed_s"] = 0.0
     state["paint"] = {
         "mode": "generated_image_only",
         "skipped_oil_painting": True,
         "duration_s": 0.0,
+        "requested_max_side": max_side,
+        "reference_width": source_width,
+        "reference_height": source_height,
+        "resized_to_canvas": source_long_side != max_side,
     }
     state["final_export"] = {
         "path": str(final_path),
@@ -265,8 +276,8 @@ def run_inspiration_pipeline(
     if aspect_value not in {"auto", "landscape", "portrait", "square"}:
         raise ValueError("aspect must be auto, landscape, portrait, or square")
     requested_concepts = int(settings.concept_count if concept_count is None else concept_count)
-    if requested_concepts < 0:
-        raise ValueError("concept count must be zero (auto) or a positive number")
+    if not 1 <= requested_concepts <= MAX_CONCEPTS:
+        raise ValueError(f"concept count must be between 1 and {MAX_CONCEPTS}")
     source_order = parse_source_ids(source_ids if source_ids is not None else settings.multi_sources)
     oil_painting_value = bool(settings.oil_painting if oil_painting is None else oil_painting)
     hires_enabled = settings.imagegen_backend == "sd_cpp" and settings.imagegen_hires
@@ -317,7 +328,7 @@ def run_inspiration_pipeline(
     logger.event(
         "run_started",
         f"run_id={run_dir.name} flow=shared_board theme={theme!r} sources={','.join(source_order)} "
-        f"style={style_value!r} aspect={aspect_value} concepts={requested_concepts or 'auto'} "
+        f"style={style_value!r} aspect={aspect_value} concepts={requested_concepts} "
         f"selector_language_model={settings.vlm_model} imagegen={settings.imagegen_model} license_gate={settings.license_gate}",
         run_id=run_dir.name,
         theme=theme,
@@ -759,10 +770,7 @@ def run_inspiration_pipeline(
                 brief = state["brief"]
                 width, height = setup_generation_size(brief.get("aspect"), settings.imagegen_max_side)
                 jobs_for_concept: list[dict[str, Any]] = []
-                prompt_text = (
-                    brief["image_prompt"].rstrip()
-                    + f"\n\nArtistic style: {style_value}."
-                )
+                prompt_text = compose_image_prompt(brief["image_prompt"], style_value)
                 for candidate_index in range(1, 2):
                     job_id = f"{state['concept_id']}-{candidate_index}"
                     seed = deterministic_seed(
@@ -968,6 +976,8 @@ def run_inspiration_pipeline(
             if not ready:
                 raise PipelineError("No generated reference was produced")
             result["concepts"] = concept_states
+            result["pipeline_stage"] = "ready_to_paint"
+            write_json(run_dir / "result.json", result)
 
             # ----- Optional oil painting, otherwise generated finals -----
             viewer = None
@@ -1016,6 +1026,9 @@ def run_inspiration_pipeline(
                                 concept_id=concept_id,
                                 error=str(exc),
                             )
+                        result["concepts"] = concept_states
+                        result["pipeline_stage"] = "painting"
+                        write_json(run_dir / "result.json", result)
             else:
                 logger.event(
                     "oil_painting_skipped",
@@ -1023,7 +1036,7 @@ def run_inspiration_pipeline(
                 )
                 for state in ready:
                     try:
-                        _finalize_generated_only(state)
+                        _finalize_generated_only(state, requested_max_side)
                     except Exception as exc:
                         state["status"] = "failed"
                         state["error"] = _error_dict(exc)
@@ -1116,6 +1129,7 @@ def run_inspiration_pipeline(
             else:
                 result["status"] = "failed"
                 result["error"] = {"type": "PaintBatchError", "message": "Every ready painting failed"}
+            result["pipeline_stage"] = "finalized"
             result["completed_at"] = utc_now()
             write_json(run_dir / "result.json", result)
             if drawings:

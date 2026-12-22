@@ -295,7 +295,7 @@ def test_inspiration_pipeline_generates_new_references_before_parallel_painting(
     jobs = generation_calls[0]
     assert len(jobs) == 2
     assert all("image" not in job and "reference" not in job and "source_image" not in job for job in jobs)
-    assert all(job["prompt"].startswith(_valid_brief()["image_prompt"]) for job in jobs)
+    assert all(job["prompt"].startswith("cinematic, ") and _valid_brief()["image_prompt"] in job["prompt"] for job in jobs)
     assert all("Artistic style: cinematic." in job["prompt"] for job in jobs)
     assert selection_calls == []
     assert len(paint_calls) == 2

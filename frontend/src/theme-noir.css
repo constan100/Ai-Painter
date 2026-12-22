@@ -1,0 +1,265 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap');
+
+/* Noir and Champagne: loaded after style.css, so it re-themes the existing components. */
+:root{
+  --nc-bg:#0C0B0A;--nc-card:#151412;--nc-line:#2A2724;--nc-muted:#8C8577;--nc-gold:#C9B58A;--nc-ivory:#EFE8DA;--nc-soft:#B9B1A2;
+  --nc-serif:'Playfair Display',Georgia,serif;--nc-text:'EB Garamond',Georgia,serif;
+  --bg:var(--nc-bg);--panel:var(--nc-card);--panel2:var(--nc-card);--line:var(--nc-line);--ink:var(--nc-ivory);
+  --muted:var(--nc-muted);--soft:var(--nc-muted);--gold:var(--nc-gold);--gold-bright:var(--nc-gold);
+  color:var(--nc-ivory);background:var(--nc-bg);
+}
+html,body{background:var(--nc-bg)}
+body,button,input,select,textarea{font-family:var(--nc-text)}
+body{font-size:17px;-webkit-font-smoothing:antialiased}
+.app-shell{max-width:1240px;margin:0 auto;padding:0 60px}
+.app-shell h1,.app-shell h2,.app-shell h3,.app-shell .brand strong{font-family:var(--nc-serif);font-weight:400;color:var(--nc-ivory);letter-spacing:0}
+.app-shell h1 em,.app-shell h2 em{font-style:italic;color:var(--nc-gold)}
+.app-shell .eyebrow{font:400 11px var(--nc-text);letter-spacing:.3em;text-transform:uppercase;color:var(--nc-gold)}
+
+/* header */
+.app-shell .site-header{height:84px;gap:0;justify-content:space-between;border-bottom:.5px solid var(--nc-line)}
+.app-shell .brand{gap:14px}
+.app-shell .brand strong{font-size:17px;letter-spacing:.3em}
+.app-shell .brand small{font:400 11px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-muted);border-left:.5px solid var(--nc-line);padding-left:14px;margin-left:0}
+.app-shell .brand-copy{display:flex;align-items:center;gap:14px;flex-direction:row}
+.app-shell .site-header nav{display:flex;gap:36px}
+.app-shell .site-header nav a{font:400 12px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-muted);padding-bottom:6px;border-bottom:.5px solid transparent;text-decoration:none}
+.app-shell .site-header nav a.selected{color:var(--nc-gold);border-bottom-color:var(--nc-gold)}
+.app-shell .engine-badge{font:400 12px var(--nc-text);color:var(--nc-muted);border:.5px solid var(--nc-line);background:transparent;border-radius:99px;padding:5px 14px}
+.app-shell .engine-badge i{background:var(--nc-gold)}
+.app-shell .site-footer{border-top:.5px solid var(--nc-line);font:400 10px var(--nc-text);letter-spacing:.26em;color:var(--nc-muted);margin-top:70px}
+
+/* buttons and fields */
+.app-shell .button{font:400 12px var(--nc-text);letter-spacing:.28em;text-transform:uppercase;border-radius:0;padding:13px 26px;box-shadow:none;background:transparent;color:var(--nc-gold);border:.5px solid var(--nc-gold)}
+.app-shell .button:hover{background:rgba(201,181,138,.1)}
+.app-shell .button.primary{background:var(--nc-gold);color:var(--nc-bg)}
+.app-shell .button.primary:hover{background:#d8c69f}
+.app-shell .button.danger,.app-shell .button.quiet{color:var(--nc-gold);border-color:var(--nc-gold);background:transparent}
+.app-shell .button:disabled{opacity:.4}
+.app-shell .field>span,.app-shell .field label,.app-shell legend,.app-shell .vision-field-heading label{font:400 11px var(--nc-text);letter-spacing:.26em;text-transform:uppercase;color:var(--nc-muted)}
+.app-shell textarea,.app-shell input[type=text],.app-shell input[type=number],.app-shell select{background:transparent;border:0;border-bottom:.5px solid var(--nc-line);border-radius:0;color:var(--nc-ivory);font:italic 400 18px var(--nc-text);padding:6px 0 10px;box-shadow:none}
+.app-shell select{font-style:normal}
+.app-shell textarea:focus,.app-shell input:focus,.app-shell select:focus{outline:none;border-bottom-color:var(--nc-gold)}
+.app-shell .inspire-button{border:.5px solid var(--nc-line);background:transparent;color:var(--nc-gold);font:400 11px var(--nc-text);letter-spacing:.2em;text-transform:uppercase;border-radius:99px}
+.app-shell .aspect-choices{display:flex;gap:26px}
+.app-shell .aspect-choice{background:transparent;border:0;border-bottom:.5px solid transparent;border-radius:0;color:var(--nc-muted);font:400 15px var(--nc-text);padding:0 0 3px;box-shadow:none;display:inline-flex;gap:8px;align-items:center;letter-spacing:0;text-transform:none}
+.app-shell .aspect-choice.selected{color:var(--nc-gold);border-bottom-color:var(--nc-gold)}
+.app-shell .aspect-frame{display:none}
+.app-shell .more-options summary{font:400 12px var(--nc-text);letter-spacing:.2em;text-transform:uppercase;color:var(--nc-muted)}
+.app-shell .error-message{font:italic 400 14px var(--nc-text);color:#d98f7f}
+.app-shell .preflight-warning{border-radius:0;border:.5px solid #b57a6c;color:#d9a396;background:rgba(181,122,108,.08);font:400 13px var(--nc-text)}
+.app-shell .status{font:400 10px var(--nc-text);letter-spacing:.2em;text-transform:uppercase;color:var(--nc-gold);border:.5px solid var(--nc-line);background:transparent;border-radius:99px;padding:3px 10px}
+
+/* home-1: split hero */
+.app-shell .home-page{padding:0 0 64px;max-width:none}
+.app-shell .blue-hour-stage{min-height:620px;border:.5px solid var(--nc-line);box-shadow:none;margin-top:36px;background:var(--nc-bg)}
+.app-shell .blue-hour-stage:after{background:none}
+.app-shell .blue-hour-image{filter:brightness(.62) saturate(.8);background-size:cover;background-position:center;background-image:linear-gradient(90deg,rgba(12,11,10,.92) 0%,rgba(12,11,10,.35) 60%,rgba(12,11,10,.75) 100%),url('/ui/forest-nocturne.png')}
+.app-shell .blue-hour-image[style]{background-blend-mode:normal}
+.app-shell .blue-hour-copy{left:64px;top:128px;width:430px}
+.app-shell .blue-hour-copy .eyebrow{letter-spacing:.3em;color:var(--nc-gold)}
+.app-shell .blue-hour-copy h1{font:400 78px/1.02 var(--nc-serif);letter-spacing:0;color:var(--nc-ivory);margin:22px 0 24px;text-shadow:none}
+.app-shell .blue-hour-copy>p:not(.eyebrow){font:italic 400 19px/1.6 var(--nc-text);color:var(--nc-soft)}
+.app-shell .blue-brief{right:48px;top:48px;width:410px;max-height:calc(100% - 96px);padding:32px 34px 28px;background:rgba(21,20,18,.94);border:.5px solid var(--nc-line);border-radius:0;box-shadow:none;backdrop-filter:none}
+.app-shell .blue-brief h2{font:400 28px var(--nc-serif);margin:8px 0 22px}
+.app-shell .blue-brief-heading .brief-star{color:var(--nc-gold)}
+.app-shell .form-actions{display:flex;align-items:center;gap:16px;margin-top:26px}
+.app-shell .private-note{font:italic 400 13px var(--nc-text);color:var(--nc-muted)}
+
+/* recent paintings and art cards */
+.app-shell .section-heading h2,.app-shell .archive-heading h2{font:400 34px var(--nc-serif)}
+.app-shell .text-link{font:400 11px var(--nc-text);letter-spacing:.3em;text-transform:uppercase;color:var(--nc-gold)}
+.app-shell .home-archive{margin-top:64px}
+.app-shell .art-card{background:var(--nc-card);border:.5px solid var(--nc-line);border-radius:0;box-shadow:none}
+.app-shell .art-card a{color:inherit;text-decoration:none}
+.app-shell .art-copy p{font:italic 400 14px var(--nc-text);color:var(--nc-muted)}
+.app-shell .art-title-row h3{font:400 20px/1.2 var(--nc-serif)}
+.app-shell .art-links a{font:400 10px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-gold)}
+.app-shell .image-index{font:400 10px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-soft);border:.5px solid rgba(239,232,218,.35);background:rgba(12,11,10,.55);border-radius:0;padding:3px 9px}
+.app-shell .home-archive .art-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.app-shell .home-archive .art-card{display:flex}
+.app-shell .home-archive .art-card .art-image{width:150px;flex:none;aspect-ratio:auto;min-height:120px}
+.app-shell .home-archive .art-card .art-image img{width:100%;height:100%;object-fit:cover}
+.app-shell .home-archive .art-card .art-image .image-index{display:none}
+.app-shell .home-archive .art-copy{padding:16px 18px}
+
+/* gallery-1: grid */
+.app-shell .gallery-intro{margin-top:56px;align-items:end}
+.app-shell .gallery-intro h1{font:400 64px/1.1 var(--nc-serif);margin:14px 0 8px}
+.app-shell .gallery-intro p:not(.eyebrow){font:italic 400 19px var(--nc-muted);color:var(--nc-muted)}
+.app-shell .gallery-search{background:transparent;border:0;border-bottom:.5px solid var(--nc-line);border-radius:0;width:280px}
+.app-shell .gallery-search input{border:0;font-size:15px}
+.app-shell .gallery-tools{border-top:.5px solid var(--nc-line);border-bottom:.5px solid var(--nc-line);padding:16px 0;margin-top:34px;display:flex;justify-content:space-between}
+.app-shell .filter-tabs{display:flex;gap:34px}
+.app-shell .filter-tabs button{background:transparent;border:0;border-radius:0;font:400 12px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-muted);padding:0}
+.app-shell .filter-tabs button.chosen{color:var(--nc-gold);background:transparent}
+.app-shell .collection-count{font:400 12px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-muted)}
+.app-shell .constellation-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 24px;margin-top:34px}
+.app-shell .constellation-card{background:transparent;border:0}
+.app-shell .constellation-card .art-image{display:block;position:relative;height:240px;aspect-ratio:auto;overflow:hidden}
+.app-shell .constellation-card .art-image img{width:100%;height:100%;object-fit:cover}
+.app-shell .constellation-card .image-index{position:absolute;left:12px;top:12px}
+.app-shell .constellation-card .art-copy{padding:14px 0 0}
+
+/* progress-3: split card */
+.app-shell .progress-split{display:grid;grid-template-columns:330px 1fr;gap:0;padding:0;width:min(780px,calc(100% - 64px));right:auto;left:50%;top:50%;transform:translate(-50%,-50%);max-height:calc(100% - 48px);overflow:hidden}
+.app-shell .blue-hour-stage:has(.progress-split) .blue-hour-copy{display:none}
+.app-shell .ps-canvas{padding:16px;border-right:.5px solid var(--nc-line);display:flex;flex-direction:column;gap:14px}
+.app-shell .ps-frame{position:relative;flex:1;min-height:340px;background:#0c0b0a;border:.5px solid var(--nc-line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.app-shell .ps-frame img{width:100%;height:100%;object-fit:cover}
+.app-shell .ps-frame.is-waiting p{position:absolute;bottom:18px;left:0;right:0;text-align:center;font:italic 400 15px var(--nc-text);color:var(--nc-muted);margin:0}
+.app-shell .ps-frame .progress-atmosphere{position:absolute;inset:0;opacity:.7}
+.app-shell .ps-meta{display:flex;justify-content:space-between;font:400 10px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-gold)}
+.app-shell .ps-meta span:last-child{color:var(--nc-muted)}
+.app-shell .ps-side{padding:30px 34px;display:flex;flex-direction:column;min-width:0}
+.app-shell .ps-top{display:flex;justify-content:space-between;align-items:center}
+.app-shell .progress-pulse,.app-shell .progress-finished{font:400 10px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-muted)}
+.app-shell .progress-pulse i{background:var(--nc-gold)}
+.app-shell .ps-side h2{font:400 30px/1.2 var(--nc-serif);margin:12px 0 6px}
+.app-shell .ps-side .progress-subtitle{font:italic 400 15px var(--nc-text);color:var(--nc-muted);margin:0 0 14px}
+.app-shell .ps-steps{list-style:none;margin:0;padding:0}
+.app-shell .ps-steps li{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:.5px solid var(--nc-line);color:var(--nc-muted)}
+.app-shell .ps-mark{width:18px;height:18px;border-radius:50%;border:.5px solid var(--nc-line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--nc-gold);flex:none}
+.app-shell .ps-steps li.done,.app-shell .ps-steps li.current{color:var(--nc-ivory)}
+.app-shell .ps-steps li.done .ps-mark,.app-shell .ps-steps li.current .ps-mark{border-color:var(--nc-gold)}
+.app-shell .ps-steps li.current .ps-mark{background:rgba(201,181,138,.12)}
+.app-shell .ps-label{font:400 18px var(--nc-serif)}
+.app-shell .ps-note{margin-left:auto;font:400 12px var(--nc-text);letter-spacing:.18em;text-transform:uppercase;color:var(--nc-muted)}
+.app-shell .ps-state{font:italic 400 15px var(--nc-text);color:var(--nc-soft);margin:16px 0 0}
+.app-shell .ps-actions{margin-top:auto;padding-top:20px;display:flex;justify-content:flex-end;align-items:center;gap:16px}
+.app-shell .progress-new-button{background:transparent;border:0;color:var(--nc-muted);font:italic 400 14px var(--nc-text);cursor:pointer}
+
+/* detail-3: plate */
+.app-shell .back-link{display:inline-block;margin-top:34px;font:400 11px var(--nc-text);letter-spacing:.3em;text-transform:uppercase;color:var(--nc-muted);text-decoration:none}
+.app-shell .plate{text-align:center;padding:50px 0 10px}
+.app-shell .plate-frame{max-width:860px;margin:34px auto 0;border:.5px solid var(--nc-gold);padding:30px}
+.app-shell .plate-mat{border:.5px solid var(--nc-line);padding:10px;background:var(--nc-card)}
+.app-shell .plate-mat img{display:block;width:100%;max-height:640px;object-fit:contain;margin:0 auto}
+.app-shell .plate h1{font:400 50px/1.15 var(--nc-serif);margin:44px 0 10px}
+.app-shell .plate-sub{font:italic 400 19px var(--nc-muted);color:var(--nc-muted);margin:0}
+.app-shell .plate-text{max-width:640px;margin:22px auto 0;font:400 17px/1.6 var(--nc-text);color:var(--nc-soft)}
+.app-shell .plate-specs{display:flex;max-width:760px;margin:36px auto 0;border-top:.5px solid var(--nc-line);border-bottom:.5px solid var(--nc-line)}
+.app-shell .plate-specs>div{flex:1;padding:18px 8px;border-left:.5px solid var(--nc-line);min-width:0}
+.app-shell .plate-specs>div:first-child{border-left:0}
+.app-shell .plate-specs span:first-child{display:block;font:400 10px var(--nc-text);letter-spacing:.24em;text-transform:uppercase;color:var(--nc-muted)}
+.app-shell .plate-specs strong{display:block;font-weight:400;margin-top:4px;font-size:17px;color:var(--nc-ivory)}
+.app-shell .plate-specs .status{margin-top:6px;display:inline-block}
+.app-shell .plate-actions{display:flex;gap:16px;justify-content:center;margin-top:34px}
+.app-shell .story-downloads{max-width:760px;margin:26px auto 0;text-align:left;font:400 12px var(--nc-text);letter-spacing:.2em;text-transform:uppercase;color:var(--nc-muted)}
+.app-shell .story-downloads a{color:var(--nc-gold)}
+.app-shell .concept-rail,.app-shell .detail-inspiration{background:var(--nc-card);border:.5px solid var(--nc-line);border-radius:0;margin-top:28px;padding:26px 30px}
+.app-shell .detail-inspiration h2,.app-shell .concept-rail h2{font:400 26px var(--nc-serif)}
+.app-shell .idea-strip a span,.app-shell .concept-rail-item small{font:italic 400 12px var(--nc-text);color:var(--nc-muted)}
+
+@media (max-width:1000px){
+  .app-shell{padding:0 20px}
+  .app-shell .blue-hour-copy{position:relative;left:auto;top:auto;width:auto;padding:48px 24px 0}
+  .app-shell .blue-hour-copy h1{font-size:52px}
+  .app-shell .blue-brief{position:relative;right:auto;top:auto;width:auto;max-height:none;margin:24px}
+  .app-shell .progress-split{position:relative;left:auto;top:auto;transform:none;grid-template-columns:1fr;width:auto;margin:24px}
+  .app-shell .home-archive .art-grid,.app-shell .constellation-grid{grid-template-columns:1fr}
+  .app-shell .plate-specs{flex-wrap:wrap}.app-shell .plate h1{font-size:36px}
+}
+
+.app-shell .site-header{gap:32px}
+.app-shell .brand{flex:none;width:auto}
+.app-shell .brand-copy{white-space:nowrap}
+.app-shell .site-header nav{margin:0 auto}
+.app-shell .ps-actions{flex-wrap:wrap}
+.app-shell .ps-actions .button{padding:13px 20px;letter-spacing:.2em;white-space:nowrap}
+
+.app-shell .blue-hour-stage{min-height:740px}
+.app-shell .blue-brief{padding:28px 32px 24px}
+.app-shell .blue-brief textarea{min-height:64px;height:64px}
+.app-shell .form-actions{flex-wrap:wrap;margin-top:22px}
+.app-shell .form-actions .button{white-space:nowrap;padding:13px 22px;letter-spacing:.22em}
+.app-shell .home-archive .status{display:none}
+.app-shell .home-archive .art-title-row h3{font-size:19px}
+
+/* full-bleed home hero with the nav floating over the painting */
+.app-shell.is-home{max-width:none;padding:0;--nc-gutter:max(60px,calc((100vw - 1120px) / 2))}
+.app-shell.is-home .site-header{position:absolute;top:0;left:0;right:0;z-index:6;height:96px;padding:0 var(--nc-gutter);border-bottom:.5px solid rgba(239,232,218,.14);background:linear-gradient(rgba(12,11,10,.8),rgba(12,11,10,0))}
+.app-shell.is-home .home-page{padding:0 0 64px;max-width:none}
+.app-shell.is-home .blue-hour-stage{margin-top:0;width:100%;min-height:max(780px,100vh);border:0;border-bottom:.5px solid var(--nc-line)}
+.app-shell.is-home .blue-hour-image{background-position:center 40%}
+.app-shell.is-home .blue-hour-copy{left:var(--nc-gutter);top:210px;width:520px}
+.app-shell.is-home .blue-brief:not(.progress-split){right:var(--nc-gutter);top:130px;max-height:calc(100% - 170px)}
+.app-shell.is-home .progress-split{top:calc(50% + 48px)}
+.app-shell.is-home .home-job-error,
+.app-shell.is-home .home-archive{width:min(1120px,calc(100% - 120px));margin-left:auto;margin-right:auto}
+.app-shell.is-home .home-job-error{margin-top:28px}
+.app-shell.is-home .site-footer{width:min(1120px,calc(100% - 120px));margin-left:auto;margin-right:auto}
+@media (max-width:1000px){
+  .app-shell.is-home .site-header{padding:0 20px}
+  .app-shell.is-home .blue-hour-stage{min-height:0;display:block}
+  .app-shell.is-home .blue-hour-copy{padding-top:120px}
+  .app-shell.is-home .home-job-error,.app-shell.is-home .home-archive,.app-shell.is-home .site-footer{width:calc(100% - 40px)}
+}
+.app-shell .brand img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:transparent}
+
+/* detail page: tighten the space between the nav and the painting */
+.app-shell .plate-page{padding-top:24px}
+.app-shell .plate-page .back-link{margin:0}
+.app-shell .plate{padding:10px 0 10px}
+.app-shell .plate-frame{margin-top:18px}
+
+/* mobile and tablet overrides for the full-bleed home hero (must follow the desktop is-home rules) */
+@media (max-width:1000px){
+  html,body{overflow-x:hidden}
+  .app-shell.is-home .blue-hour-stage{display:block;min-height:0;padding-bottom:24px}
+  .app-shell.is-home .blue-hour-copy{position:relative;left:auto;top:auto;width:auto;max-width:none;padding:120px 24px 8px}
+  .app-shell.is-home .blue-hour-copy h1{font-size:clamp(40px,12vw,64px)}
+  .app-shell.is-home .blue-hour-copy>p:not(.eyebrow){font-size:17px}
+  .app-shell.is-home .journey-steps{display:none}
+  .app-shell.is-home .blue-brief:not(.progress-split){position:relative;right:auto;top:auto;width:auto;max-height:none;overflow:visible;margin:20px 16px 0;padding:24px 20px}
+  .app-shell.is-home .progress-split{position:relative;left:auto;top:auto;transform:none;width:auto;max-height:none;margin:110px 16px 0;grid-template-columns:1fr}
+  .app-shell.is-home .ps-canvas{border-right:0;border-bottom:.5px solid var(--nc-line)}
+  .app-shell.is-home .ps-frame{min-height:240px}
+  .app-shell.is-home .ps-side{padding:22px 20px}
+  .app-shell.is-home .ps-side h2{font-size:26px}
+}
+@media (max-width:700px){
+  .app-shell.is-home .site-header{height:68px;padding:0 16px;gap:12px}
+  .app-shell .site-header{height:68px}
+  .app-shell .site-header nav{gap:18px;margin:0 0 0 auto}
+  .app-shell .site-header nav a{font-size:11px;letter-spacing:.18em}
+  .app-shell .engine-badge{display:none}
+  .app-shell .brand strong{font-size:14px;letter-spacing:.22em}
+  .app-shell .brand img{width:28px;height:28px}
+  .app-shell .app-shell,.app-shell{padding-left:16px;padding-right:16px}
+  .app-shell.is-home{padding-left:0;padding-right:0}
+  .app-shell.is-home .home-job-error,.app-shell.is-home .home-archive,.app-shell.is-home .site-footer{width:calc(100% - 32px)}
+  .app-shell .home-archive .art-grid{grid-template-columns:1fr}
+  .app-shell .gallery-intro{flex-direction:column;align-items:flex-start;gap:20px}
+  .app-shell .gallery-intro h1{font-size:40px}
+  .app-shell .gallery-search{width:100%}
+  .app-shell .gallery-tools{flex-direction:column;gap:12px;align-items:flex-start}
+  .app-shell .filter-tabs{flex-wrap:wrap;gap:18px}
+  .app-shell .plate-frame{padding:12px}
+  .app-shell .plate h1{font-size:32px}
+  .app-shell .plate-specs{flex-wrap:wrap}
+  .app-shell .plate-specs>div{flex:1 1 50%;border-left:0;border-top:.5px solid var(--nc-line)}
+  .app-shell .plate-actions{flex-direction:column}
+  .app-shell .site-footer{flex-direction:column;gap:8px}
+}
+
+/* readability pass: small text was too bright, too thin, and too widely tracked */
+:root{--nc-gold-text:#B5A27A;--nc-muted-text:#A39C8E;--nc-label-track:.16em}
+.app-shell .eyebrow,.app-shell .text-link,.app-shell .art-links a,.app-shell .ps-meta,.app-shell .back-link{font-size:12.5px;font-weight:500;letter-spacing:var(--nc-label-track);color:var(--nc-gold-text)}
+.app-shell .field>span,.app-shell .field label,.app-shell legend,.app-shell .vision-field-heading label,
+.app-shell .site-footer,.app-shell .collection-count,.app-shell .progress-pulse,.app-shell .progress-finished,
+.app-shell .plate-specs span:first-child,.app-shell .ps-note,.app-shell .brand small,.app-shell .more-options summary,.app-shell .story-downloads{font-size:12px;font-weight:500;letter-spacing:var(--nc-label-track);color:var(--nc-muted-text)}
+.app-shell .site-header nav a,.app-shell .filter-tabs button{font-size:13px;font-weight:500;letter-spacing:.14em;color:var(--nc-muted-text)}
+.app-shell .site-header nav a.selected,.app-shell .filter-tabs button.chosen{color:var(--nc-ivory)}
+.app-shell .site-header nav a.selected{border-bottom-color:var(--nc-gold-text)}
+.app-shell .status,.app-shell .image-index,.app-shell .inspire-button{font-size:11.5px;font-weight:500;letter-spacing:.12em;color:var(--nc-gold-text)}
+.app-shell .image-index{color:var(--nc-ivory)}
+.app-shell .button{font-size:13px;font-weight:500;letter-spacing:.18em}
+.app-shell .button:not(.primary){color:var(--nc-gold-text);border-color:rgba(181,162,122,.7)}
+.app-shell .button.primary{color:#0C0B0A}
+.app-shell .private-note,.app-shell .art-copy p,.app-shell .plate-sub,.app-shell .progress-subtitle,.app-shell .ps-state,.app-shell .ps-frame.is-waiting p,.app-shell .idea-strip a span,.app-shell .concept-rail-item small{color:var(--nc-muted-text);font-size:15px}
+.app-shell .field .in,.app-shell textarea::placeholder,.app-shell input::placeholder{color:var(--nc-muted-text)}
+.app-shell .aspect-choice{font-size:16px;color:var(--nc-muted-text)}
+.app-shell .aspect-choice.selected{color:var(--nc-ivory);border-bottom-color:var(--nc-gold-text)}
+.app-shell .ps-steps li{color:var(--nc-muted-text)}
+.app-shell .brand strong{font-weight:500}

@@ -34,6 +34,7 @@ def _manager(tmp_path, monkeypatch):
         return proc
 
     monkeypatch.setattr(studio_module.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(studio_module, "run_preflight", lambda *a, **k: [])
     manager = StudioManager(settings)
     return manager, created
 
@@ -462,3 +463,19 @@ def test_studio_live_concepts_reads_real_paint_progress(tmp_path, monkeypatch):
     assert concept["preview_url"] == f"/files/{run_dir.name}/concepts/concept_1/download/reference.png"
     public = manager._public_job(job)
     assert public["live_concepts"][0]["title"] == "The Live Harbor"
+
+
+def test_concepts_are_capped_at_four_in_the_studio_api(tmp_path, monkeypatch):
+    from painter_pipeline.config import MAX_CONCEPTS
+
+    assert MAX_CONCEPTS == 4
+    manager, _created = _manager(tmp_path, monkeypatch)
+    for bad in (0, 5, 12):
+        try:
+            manager.start_run({"subject": "too many", "concepts": bad})
+        except StudioError as exc:
+            assert "between 1 and 4" in str(exc)
+        else:
+            raise AssertionError(f"{bad} concepts should be refused")
+    assert manager.start_run({"subject": "just right", "concepts": 4})["concept_count"] == 4
+    assert manager.snapshot()["defaults"]["max_concepts"] == 4

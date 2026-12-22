@@ -67,10 +67,12 @@ class LocalLLM:
             "max_tokens": int(max_tokens),
             "stream": False,
         }
-        # Bionic's llama.cpp-based endpoint accepts these optional hints. They are
-        # not sent by OpenAI itself; set PAINTER_LLM_LOW_REASONING=false to omit them.
+        # Turn hidden thinking off: the brief is a short JSON object, and on the local Gemma model "low" or
+        # enable_thinking alone still produced ~1,000 reasoning tokens per brief. Only "none" switches it off
+        # in LM Studio (about 7 s per brief instead of 22 s). chat_template_kwargs covers llama.cpp servers.
+        # Set PAINTER_LLM_LOW_REASONING=false to omit these hints and let the model think.
         if self.settings.llm_low_reasoning:
-            payload["reasoning_effort"] = "low"
+            payload["reasoning_effort"] = "none"
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         started = time.monotonic()
         try:
