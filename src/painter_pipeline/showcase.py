@@ -1,6 +1,6 @@
 """Export the favourite paintings as a static showcase that Cloudflare can serve while this PC is off.
 
-    painter-export-showcase                     # writes deploy/cloudflare/site/showcase
+    painter-export-showcase                     # writes deploy/cloudflare/showcase (commit it)
     painter-export-showcase --max 24 --out some/folder
 
 Only paintings you marked as favourites are exported: for each one a web-sized image (three sizes), and the same
@@ -88,7 +88,7 @@ def export_showcase(out_dir: Path, limit: int | None = None) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="painter-export-showcase", description="Export favourite paintings as a static gallery for the hosted site.")
-    parser.add_argument("--out", type=Path, default=Path("deploy/cloudflare/site/showcase"), help="output folder")
+    parser.add_argument("--out", type=Path, default=Path("deploy/cloudflare/showcase"), help="output folder")
     parser.add_argument("--max", type=int, default=None, help="export at most this many paintings (newest first)")
     args = parser.parse_args(argv)
     meta = export_showcase(args.out, args.max)

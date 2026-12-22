@@ -18,10 +18,12 @@ $LASTEXITCODE = $code; Stop-IfFailed "website build"
 Write-Host "2/3 Exporting favourite paintings..."
 Push-Location $root
 $extra = @(); if ($Max -gt 0) { $extra = @("--max", "$Max") }
-& "$root\.venv\Scripts\python.exe" -m painter_pipeline.showcase --out "$site\showcase" @extra
+# The export is kept in deploy\cloudflare\showcase and committed, so GitHub can deploy the site without this PC.
+& "$root\.venv\Scripts\python.exe" -m painter_pipeline.showcase --out "$PSScriptRoot\showcase" @extra
 $code = $LASTEXITCODE
 Pop-Location
 $LASTEXITCODE = $code; Stop-IfFailed "painting export"
+Copy-Item -Recurse -Force "$PSScriptRoot\showcase" "$site\showcase"
 
 if (-not $SkipDeploy) {
   Write-Host "3/3 Deploying to Cloudflare..."
