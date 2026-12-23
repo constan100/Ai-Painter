@@ -14,6 +14,8 @@ directory = "./site"
 binding = "ASSETS"
 run_worker_first = true
 not_found_handling = "single-page-application"
+# The Worker picks each page's file itself (see pageFile), so Cloudflare must not add its own redirects.
+html_handling = "none"
 
 [vars]
 ORIGIN = "https://nocturne-origin.mehdihrairi.com"

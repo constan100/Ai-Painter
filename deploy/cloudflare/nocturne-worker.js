@@ -17,17 +17,31 @@ export function studioPath(pathname) {
   return /^\/(api|files|thumb|download)(\/|$)/.test(path) ? path : null;
 }
 
+// The pages of the site and the file that holds each one. Every page and language has its own HTML file so search engines
+// find the right language, title and tags without running JavaScript; paintings (/run/...) share the app's page.
+// Returns null for anything else (scripts, images, the sitemap...), which is served as the file it names.
+export function pageFile(pathname) {
+  const path = (pathname.slice(PREFIX.length) || '/').replace(/\/+$/, '') || '/';
+  const french = path === '/fr' || path.startsWith('/fr/');
+  const rest = french ? path.slice(3) || '/' : path;
+  if (rest === '/') return french ? '/fr/index.html' : '/index.html';
+  if (rest === '/gallery') return french ? '/fr/gallery/index.html' : '/gallery/index.html';
+  if (french && rest.startsWith('/run/')) return '/fr/index.html';
+  return null;
+}
+
 const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === PREFIX) return Response.redirect(`${url.origin}${PREFIX}/`, 301);
+    if (url.pathname === `${PREFIX}/fr`) return Response.redirect(`${url.origin}${PREFIX}/fr/`, 301);
 
     const path = studioPath(url.pathname);
     if (path === null) {
       // A site file or an app page: served by Cloudflare. Unknown paths fall back to the app (single page app).
-      const asset = new URL(url.pathname.slice(PREFIX.length) || '/', url.origin);
+      const asset = new URL(pageFile(url.pathname) || url.pathname.slice(PREFIX.length) || '/', url.origin);
       return env.ASSETS.fetch(new Request(asset, request));
     }
 

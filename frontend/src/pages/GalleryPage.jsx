@@ -4,6 +4,7 @@ import { readStored, request, send, writeStored } from '../api';
 import { useAccess } from '../components/Access';
 import { ArtworkCard } from '../components/ArtworkCard';
 import { useToast } from '../components/Toasts';
+import { t } from '../i18n';
 import { FilterDrawer, applyFilters, countActive, emptyFilters, styleName } from '../components/FilterDrawer';
 
 const sorters = {
@@ -26,14 +27,14 @@ function pageItems(page, count) {
 
 function Pagination({ page, count, onPage }) {
   if (count <= 1) return null;
-  return <nav className="pagination" aria-label="Gallery pages">
-    <button type="button" className="page-step" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">← Prev</button>
+  return <nav className="pagination" aria-label={t('gallery.pages')}>
+    <button type="button" className="page-step" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={t('gallery.prevPageAria')}>{t('gallery.prevPage')}</button>
     <ol>
       {pageItems(page, count).map(item => (typeof item === 'string'
         ? <li key={item} className="page-gap" aria-hidden="true">…</li>
-        : <li key={item}><button type="button" className={item === page ? 'chosen' : ''} aria-current={item === page ? 'page' : undefined} aria-label={`Page ${item}`} onClick={() => onPage(item)}>{item}</button></li>))}
+        : <li key={item}><button type="button" className={item === page ? 'chosen' : ''} aria-current={item === page ? 'page' : undefined} aria-label={t('gallery.page', { n: item })} onClick={() => onPage(item)}>{item}</button></li>))}
     </ol>
-    <button type="button" className="page-step" disabled={page >= count} onClick={() => onPage(page + 1)} aria-label="Next page">Next →</button>
+    <button type="button" className="page-step" disabled={page >= count} onClick={() => onPage(page + 1)} aria-label={t('gallery.nextPageAria')}>{t('gallery.nextPage')}</button>
   </nav>;
 }
 
@@ -62,7 +63,7 @@ export function GalleryPage() {
   async function toggleFavorite(item) {
     const next = !item.favorite;
     setArtworks(list => list.map(art => art.artwork_id === item.artwork_id ? { ...art, favorite: next } : art));
-    try { await send('/api/favorite', { artwork_id: item.artwork_id, favorite: next }); toast(next ? 'Added to favourites.' : 'Removed from favourites.'); }
+    try { await send('/api/favorite', { artwork_id: item.artwork_id, favorite: next }); toast(next ? t('gallery.favAdded') : t('gallery.favRemoved')); }
     catch (err) {
       setArtworks(list => list.map(art => art.artwork_id === item.artwork_id ? { ...art, favorite: !next } : art));
       toast(err.message, 'error');
@@ -102,22 +103,22 @@ export function GalleryPage() {
       {/* The same looping paintings as the home page. */}
       <BackgroundLoop className="gallery-banner" />
       <BackgroundControls />
-      <div className="gallery-intro"><div><p className="eyebrow">The collection · {list.length} studies</p><h1>Constellations of Work</h1><p>Find a world to wander into.</p></div>
-        <label className="search-box gallery-search"><span aria-hidden="true">⌕</span><input aria-label="Search paintings" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search the collection…" /></label>
+      <div className="gallery-intro"><div><p className="eyebrow">{t('gallery.collection', { n: list.length })}</p><h1>{t('gallery.title')}</h1><p>{t('gallery.lead')}</p></div>
+        <label className="search-box gallery-search"><span aria-hidden="true">⌕</span><input aria-label={t('gallery.searchLabel')} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('gallery.searchPlaceholder')} /></label>
       </div>
     </div>
     <div className="gallery-tools constellation-tools" ref={top}>
       <button type="button" className={`filter-open ${activeCount ? 'active' : ''}`} onClick={() => setDrawerOpen(true)} aria-haspopup="dialog" aria-expanded={drawerOpen}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg> Filters{activeCount > 0 && <b>{activeCount}</b>}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg> {t('gallery.filters')}{activeCount > 0 && <b>{activeCount}</b>}
       </button>
       <div className="gallery-meta">
-        <label className="sort-select"><span>Sort</span><select value={sort} onChange={event => setSort(event.target.value)} aria-label="Sort paintings"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="title">Title</option><option value="style">Style</option></select></label>
-        <label className="sort-select"><span>Per page</span><select value={pageSize} onChange={event => setPageSize(Number(event.target.value))} aria-label="Paintings per page">{PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}</select></label>
-        <span className="collection-count" role="status">{filtered.length > pageSize ? `${(current - 1) * pageSize + 1}–${Math.min(filtered.length, current * pageSize)} of ${filtered.length}` : `${filtered.length} ${filtered.length === 1 ? 'painting' : 'paintings'}`}</span>
+        <label className="sort-select"><span>{t('gallery.sort')}</span><select value={sort} onChange={event => setSort(event.target.value)} aria-label={t('gallery.sortLabel')}><option value="newest">{t('gallery.newest')}</option><option value="oldest">{t('gallery.oldest')}</option><option value="title">{t('gallery.byTitle')}</option><option value="style">{t('gallery.byStyle')}</option></select></label>
+        <label className="sort-select"><span>{t('gallery.perPage')}</span><select value={pageSize} onChange={event => setPageSize(Number(event.target.value))} aria-label={t('gallery.perPageLabel')}>{PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}</select></label>
+        <span className="collection-count" role="status">{filtered.length > pageSize ? t('gallery.range', { from: (current - 1) * pageSize + 1, to: Math.min(filtered.length, current * pageSize), total: filtered.length }) : t('gallery.count', { n: filtered.length })}</span>
       </div>
     </div>
     {error && <p className="error-message" role="alert">{error}</p>}
-    {artworks === null ? <Skeletons /> : filtered.length ? <><div className="gallery-grid constellation-grid">{visible.map(item => <ArtworkCard key={item.artwork_id} item={item} compact className="constellation-card" onToggleFavorite={visitor || offline ? undefined : toggleFavorite} />)}</div><Pagination page={current} count={pageCount} onPage={goToPage} /></> : <div className="empty-archive">{filters.favorites && !list.some(item => item.favorite) ? 'No favourites yet. Tap the heart on a painting to keep it here.' : list.length ? (activeCount ? <>No paintings match these filters. <button type="button" className="link-button" onClick={() => setFilters({ ...emptyFilters })}>Reset filters</button></> : 'No studies match this search.') : 'The gallery is empty. Start a study to add the first work.'}</div>}
+    {artworks === null ? <Skeletons /> : filtered.length ? <><div className="gallery-grid constellation-grid">{visible.map(item => <ArtworkCard key={item.artwork_id} item={item} compact className="constellation-card" onToggleFavorite={visitor || offline ? undefined : toggleFavorite} />)}</div><Pagination page={current} count={pageCount} onPage={goToPage} /></> : <div className="empty-archive">{filters.favorites && !list.some(item => item.favorite) ? t('gallery.emptyFav') : list.length ? (activeCount ? <>{t('gallery.noMatchFilters')} <button type="button" className="link-button" onClick={() => setFilters({ ...emptyFilters })}>{t('gallery.resetFilters')}</button></> : t('gallery.noMatchSearch')) : t('gallery.empty')}</div>}
   <FilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} filters={filters} onChange={setFilters} styles={styles} bounds={bounds} resultCount={filtered.length} hasIncomplete={hasIncomplete} />
   </main>;
 }

@@ -847,3 +847,9 @@ html[data-theme="light"] .app-shell.is-home .site-footer.is-overlay{--nc-ivory:#
 .request-access>i{width:8px;height:8px;border-radius:50%;background:#e0584b;box-shadow:0 0 8px rgba(224,88,75,.8)}
 .login-card .login-cancel{padding:12px 18px;border:1px solid var(--nc-line,rgba(214,176,106,.3));background:transparent;color:inherit;font-size:.82rem;font-weight:400}
 .login-card .login-cancel:hover{border-color:var(--nc-gold,#d6b06a)}
+
+/* Language switch: a small link beside the theme button that opens the same page in the other language. */
+.lang-switch{display:inline-grid;place-items:center;min-width:38px;height:34px;padding:0 10px;border:1px solid rgba(239,232,218,.22);border-radius:999px;color:inherit;font:600 .72rem/1 inherit;letter-spacing:.12em;text-decoration:none;background:rgba(255,255,255,.04);transition:background .2s,border-color .2s}
+.lang-switch:hover,.lang-switch:focus-visible{background:rgba(255,255,255,.12);border-color:rgba(239,232,218,.5)}
+[data-theme="light"] .lang-switch{border-color:rgba(40,34,26,.25);background:rgba(255,255,255,.4)}
+@media (max-width:760px){.lang-switch{min-width:34px;height:32px;padding:0 8px}}
