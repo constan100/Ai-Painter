@@ -4,7 +4,9 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 // One shared store drives both pages, so the loop never restarts when moving between them
 // and the previous/next buttons change the picture everywhere.
 const BASE = `${import.meta.env.BASE_URL}backgrounds/`;
-export const BACKGROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `${BASE}bg-${n}.jpg`);
+// 2560 px wide for desktops; phones and small windows get the 1280 px copy.
+const SMALL = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
+export const BACKGROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `${BASE}bg-${n}${SMALL ? '-sm' : ''}.jpg`);
 const COUNT = BACKGROUNDS.length;
 const LOOP_SECONDS = 250; // a full loop of all ten paintings (25 s each)
 const SLIDE_MS = (LOOP_SECONDS * 1000) / COUNT;

@@ -800,3 +800,13 @@ html[data-theme="light"] .locked-studio h2{color:#1b1612}
 .offline-card b{font-weight:600;font-size:14px}
 .offline-card small{font-size:12px;opacity:.75}
 @media (max-width:700px){.offline-card{width:100%}}
+
+/* the Studio page is the hero and nothing else */
+.app-shell.is-home .home-page{padding-bottom:0}
+.app-shell.is-home .blue-hour-stage{border-bottom:0}
+
+/* desktop: the hero is exactly the window, so the Studio page never scrolls */
+@media (min-width:1001px){
+  .app-shell.is-home .blue-hour-stage{height:100vh;height:100svh;min-height:0}
+  .app-shell.is-home .home-page{padding:0}
+}
