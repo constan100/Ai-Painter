@@ -1,8 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { copyText, formatDuration, readStored, request, send, sourceNames, studioPath, styleThumb, thumbUrl, writeStored } from '../api';
+import { formatDuration, readStored, request, send, sourceNames, studioPath, styleThumb, thumbUrl, writeStored } from '../api';
 import { visionIdeas } from '../visionIdeas';
 import { useAccess } from '../components/Access';
-import { ArtworkCard, Status } from '../components/ArtworkCard';
 import { Field } from '../components/Field';
 import { BackgroundControls, BackgroundLoop } from '../components/BackgroundLoop';
 import { ActiveProgress, CompletedProgress } from '../components/Progress';
@@ -87,12 +86,6 @@ export function StudioPage({ state, onRefresh }) {
   const cardRun = completedRun && !dismissed.includes(completedRun.run_id) ? completedRun : null;
   const completedConcept = completedRun?.concepts?.find(concept => concept.final_url && concept.status === 'completed') || completedRun?.concepts?.find(concept => concept.final_url);
   const showProgressForm = !active && cardRun;
-  const failedJob = (state?.jobs || []).find(job => ['failed', 'interrupted'].includes(job.status) && !dismissed.includes(job.id));
-  const resumableJobs = (state?.jobs || []).filter(job => job.resume_available && job.run_id);
-  const artworks = runs.flatMap(run => (run.concepts || []).filter(concept => concept.final_url).map(concept => ({
-    ...concept, run_id: run.run_id, subject: run.subject, style: run.style, status: concept.status || run.status,
-    details_url: `/run/${run.run_id}#${concept.concept_id}`,
-  })));
 
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const toggleSource = id => update('sources', form.sources.includes(id) ? form.sources.filter(value => value !== id) : [...form.sources, id]);
@@ -149,15 +142,6 @@ export function StudioPage({ state, onRefresh }) {
     form.classList.add('launch-back');
     setTimeout(() => form.classList.remove('launch-back'), 1800);
   }, [active]);
-  async function resume(runId) {
-    setError('');
-    try { await send('/api/resume', { run_id: runId }); toast('Resuming from saved references.'); await onRefresh(); } catch (err) { setError(err.message); }
-  }
-  async function retry(job) {
-    setError('');
-    try { await send('/api/retry', { job_id: job.id }); toast('Trying again.'); await onRefresh(); }
-    catch (err) { toast(err.message, 'error'); }
-  }
   function dismiss(id) {
     const next = [...dismissed, id].slice(-30);
     setDismissed(next); writeStored(DISMISSED_KEY, next);
@@ -245,24 +229,6 @@ export function StudioPage({ state, onRefresh }) {
           {error && <p className="error-message" role="alert">{error}</p>}
         </form>}
       </section>
-      {!active && failedJob && <aside className="home-job-error" role="alert">
-        <div className="job-error-main">
-          <p className="eyebrow">The last painting {failedJob.status === 'interrupted' ? 'was interrupted' : 'stopped'}</p>
-          <h2>{failedJob.subject || 'Painting job'}</h2>
-          <p>{failedJob.error_hint || failedJob.error || `Worker exited with code ${failedJob.exit_code ?? 'unknown'}.`}</p>
-          <div className="job-error-actions">
-            {failedJob.can_retry && <button type="button" className="button primary" onClick={() => retry(failedJob)} disabled={blocked}>Retry</button>}
-            <button type="button" className="button quiet" onClick={() => dismiss(failedJob.id)}>Dismiss</button>
-          </div>
-        </div>
-        <details><summary>Show worker log</summary><div className="log-tools"><button type="button" className="button quiet" onClick={async () => toast(await copyText(failedJob.log_tail || '') ? 'Log copied.' : 'Could not copy the log.')}>Copy log</button></div><pre>{failedJob.log_tail || 'The worker did not write a log.'}</pre></details>
-      </aside>}
-      <section className="home-archive">
-        <div className="section-heading archive-heading"><div><p className="eyebrow">Collected in the studio</p><h2>Recent paintings</h2></div><a className="text-link" href={studioPath('/gallery')}>Enter the gallery <span>↗</span></a></div>
-        {artworks.length ? <div className="art-grid">{artworks.slice(0, 3).map(item => <ArtworkCard key={`${item.run_id}:${item.concept_id}`} item={item} />)}</div> : <div className="home-empty"><span>✦</span><p>Your first painting will find its place here.</p><a href={studioPath('/gallery')}>Explore the gallery ↗</a></div>}
-        {!active && resumableJobs.length > 0 && <div className="resume-list"><h3>Saved work</h3>{resumableJobs.map(job => <div key={job.id} className="resume-row"><span>{job.subject || job.run_id}</span><Status value={job.status} /><button className="button quiet" onClick={() => resume(job.run_id)}>Resume saved references</button></div>)}</div>}
-      </section>
     </main>
-    <footer className="site-footer"><span>NOCTURNE · PAINTER STUDIO</span><span>LOCAL CREATIVE WORKFLOW</span></footer>
   </>;
 }
