@@ -9,7 +9,7 @@ const TAB_ICONS = {
 
 export function Header({ page, state, theme, onToggleTheme }) {
   const engine = state?.generator;
-  const { visitor, offline } = useAccess();
+  const { visitor, offline, checking } = useAccess();
   return <>
   <header className="site-header">
     <a className="brand" href={studioPath('/')} aria-label="Nocturne Studio home">
@@ -24,7 +24,7 @@ export function Header({ page, state, theme, onToggleTheme }) {
     </nav>
     <div className="header-tools">
       <button type="button" className="theme-toggle" data-mode={theme} onClick={onToggleTheme} aria-label={theme === 'light' ? 'Switch to the dark theme' : 'Switch to the light theme'} title={theme === 'light' ? 'Dark theme' : 'Light theme'}><svg className="tt-icon tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" /></svg><svg className="tt-icon tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4 8.3 8.3 0 1 0 20 14.6Z" /></svg></button>
-      <div className={`engine-badge ${offline ? 'is-offline' : 'is-online'}`} title={!offline && !visitor && engine ? `${engine.backend || 'LOCAL'} · ${engine.model || 'painting engine'}` : undefined}><i /> <span>{offline ? 'Studio offline' : 'Studio online'}</span></div>
+      <div className={`engine-badge ${checking ? 'is-checking' : offline ? 'is-offline' : 'is-online'}`} title={!offline && !visitor && engine ? `${engine.backend || 'LOCAL'} · ${engine.model || 'painting engine'}` : undefined}><i /> <span>{checking ? 'Checking studio' : offline ? 'Studio offline' : 'Studio online'}</span></div>
     </div>
   </header>
   {/* Phones: the two pages move to a thumb-reach bar at the bottom (the top links are hidden by CSS). */}
