@@ -11,6 +11,9 @@ import { useToast } from '../components/Toasts';
 const FORM_KEY = 'nocturne.form.v1';
 const DISMISSED_KEY = 'nocturne.dismissed-jobs';
 
+// Offline visitors write to the owner from their own mail app.
+const ACCESS_MAILTO = `mailto:mehdihrairi6@gmail.com?subject=${encodeURIComponent('Nocturne: access request')}&body=${encodeURIComponent('Hi Mehdi,\n\nI would like access to the Nocturne studio.\n\nWho I am:\nWhat I would like to paint:\n')}`;
+
 const aspectLabels = { auto: 'Auto', landscape: 'Landscape', portrait: 'Portrait', square: 'Square' };
 
 // A style's picture, made from a painting generated in that style (a coloured block when it has none).
@@ -176,7 +179,7 @@ export function StudioPage({ state, onRefresh }) {
               <span className="style-change"><span className="sc-label">Style<span className="sc-more"> and canvas</span></span><span className="sc-round" aria-hidden="true"><i>▾</i></span></span>
             </button>
             <span className="cb-est" role="status" title={`${Number(form.concepts) > 1 ? `${form.concepts} paintings` : '1 painting'}, ${oil ? 'with oil painting' : 'no oil'}${estimate.measured ? ', from your recent runs' : ' (rough guess until you finish a run)'}`}><span aria-hidden="true">◷</span> About <b>{formatDuration(estimate.seconds)}</b></span>
-            {locked ? <button type="button" className="button primary" onClick={unlock}>Unlock the studio <span>↗</span></button> : offline ? <div className="offline-card" role="status"><i aria-hidden="true" /><span><b>Model offline</b><small>The computer that paints is switched off</small></span></div> : <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items below first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button>}
+            {locked ? <button type="button" className="button primary" onClick={unlock}>Unlock the studio <span>↗</span></button> : offline ? <a className="button primary request-access" href={ACCESS_MAILTO}><i aria-hidden="true" />Request access <span>↗</span></a> : <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items below first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button>}
           </div>
           <div id="looks-panel" className={`looks-panel ${styleOpen ? 'open' : ''}`} inert={!styleOpen}>
             <div className="looks-inner" onKeyDown={event => { if (event.key === 'Escape') setStyleOpen(false); }}>

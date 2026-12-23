@@ -838,3 +838,12 @@ html[data-theme="light"] .app-shell.is-home .site-footer.is-overlay{--nc-ivory:#
 @media (min-width:1001px){.app-shell.is-home .blue-brief.command-bar:not(.progress-split){padding-bottom:14px;max-height:calc(100% - 424px - 48px)}}
 .app-shell .engine-badge.is-checking i{background:#8C8577;box-shadow:none;animation:access-pulse 1.4s ease-in-out infinite}
 @keyframes access-pulse{50%{opacity:.35}}
+
+/* navbar: a light frosted-glass bar so it reads clearly over the pictures */
+.app-shell.is-home .site-header,.app-shell.is-gallery .site-header{background:linear-gradient(180deg,rgba(12,11,10,.52),rgba(12,11,10,.28));-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);border-bottom:1px solid rgba(239,232,218,.2);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+
+/* request access (studio offline) */
+.request-access{display:inline-flex;align-items:center;gap:10px}
+.request-access>i{width:8px;height:8px;border-radius:50%;background:#e0584b;box-shadow:0 0 8px rgba(224,88,75,.8)}
+.login-card .login-cancel{padding:12px 18px;border:1px solid var(--nc-line,rgba(214,176,106,.3));background:transparent;color:inherit;font-size:.82rem;font-weight:400}
+.login-card .login-cancel:hover{border-color:var(--nc-gold,#d6b06a)}
