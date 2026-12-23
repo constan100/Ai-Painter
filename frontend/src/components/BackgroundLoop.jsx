@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { t } from '../i18n';
 
 // Ten paintings, one per Studio style, that loop behind the Studio and Gallery heroes.
 // One shared store drives both pages, so the loop never restarts when moving between them
@@ -59,9 +60,9 @@ export function BackgroundLoop({ className }) {
 
 export function BackgroundControls() {
   const index = useSyncExternalStore(subscribe, snapshot);
-  return <div className="bg-controls" role="group" aria-label="Change the background painting">
-    <button type="button" onClick={() => step(-1)} aria-label="Previous background painting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+  return <div className="bg-controls" role="group" aria-label={t('bg.group')}>
+    <button type="button" onClick={() => step(-1)} aria-label={t('bg.prev')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
     <span aria-live="polite">{index + 1} / {COUNT}</span>
-    <button type="button" onClick={() => step(1)} aria-label="Next background painting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+    <button type="button" onClick={() => step(1)} aria-label={t('bg.next')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
   </div>;
 }

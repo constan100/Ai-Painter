@@ -10,6 +10,7 @@ import { Footer } from './components/Footer';
 import { AccessContext } from './components/Access';
 import { Login } from './components/Login';
 import { ToastProvider } from './components/Toasts';
+import { t } from './i18n';
 import { DetailPage } from './pages/DetailPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { StudioPage } from './pages/StudioPage';
@@ -65,10 +66,22 @@ function App() {
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
   };
+  // Keep the tab title and description right when the page changes without a reload.
+  useEffect(() => {
+    const key = page === 'gallery' ? 'gallery' : 'studio';
+    document.title = t(`meta.${key}.title`);
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t(`meta.${key}.description`));
+    // Single paintings come from the studio, not from this site: keep them out of search results.
+    let robots = document.querySelector('meta[name="robots"]');
+    if (page === 'detail') {
+      if (!robots) { robots = document.createElement('meta'); robots.name = 'robots'; document.head.appendChild(robots); }
+      robots.content = 'noindex';
+    } else robots?.remove();
+  }, [page]);
   useEffect(() => { document.documentElement.dataset.theme = theme; writeStored('nocturne.theme', theme); }, [theme]);
   const access = { visitor, offline, checking, unlock: () => setUnlocking(true) };
   return <AccessContext.Provider value={access}><div className={`app-shell ${page === 'studio' ? 'is-home' : ''} ${page === 'gallery' ? 'is-gallery' : ''}`}>
-    <a className="skip-link" href="#main-content">Skip to content</a>
+    <a className="skip-link" href="#main-content">{t('a11y.skip')}</a>
     <Header page={page === 'detail' ? 'gallery' : page} state={state} theme={theme} onToggleTheme={toggleTheme} />
     <div id="main-content" className="page-transition" key={page} tabIndex={-1}>
       {page === 'gallery' ? <GalleryPage /> : page === 'detail' ? <DetailPage runId={runId} /> : <StudioPage state={state} onRefresh={refresh} />}

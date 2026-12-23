@@ -6,15 +6,12 @@ export const sourceNames = {
 
 // The rail only shows steps that take real time; oil painting adds a fourth.
 const STEPS = [
-  { label: 'Explore Ideas', icon: 'search', saying: 'Gathering inspiration…' },
-  { label: 'Plan the Painting', icon: 'eye', saying: 'Planning the painting…' },
-  { label: 'Generate the Image', icon: 'palette', saying: 'Generating the image…' },
-  { label: 'Oil Painting', icon: 'brush', saying: 'Laying in the colour…' },
+  { id: 'explore', icon: 'search' },
+  { id: 'plan', icon: 'eye' },
+  { id: 'generate', icon: 'palette' },
+  { id: 'oil', icon: 'brush' },
 ];
 export const progressSteps = oil => (oil ? STEPS : STEPS.slice(0, 3));
-
-// "concept_2" -> "Painting 2" (the ids stay as they are on the server).
-export const paintingLabel = id => { const m = /^concept_(\d+)$/.exec(id || ''); return m ? `Painting ${m[1]}` : id; };
 
 // When the site is hosted apart from the studio server, build with VITE_API_BASE=https://api.example.com.
 // Left empty, the page talks to the server it was loaded from (local use, or the bundled studio).
@@ -77,13 +74,20 @@ export function send(path, payload = {}) {
 // bundled studio can also serve it at /. This is the base without its trailing slash, e.g. "/ui" or "/nocturne".
 const BASE_PREFIX = String(import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const onBase = pathname => BASE_PREFIX !== '' && (pathname === BASE_PREFIX || pathname.startsWith(`${BASE_PREFIX}/`));
-export const routePathname = () => {
-  const pathname = window.location.pathname;
-  return onBase(pathname) ? pathname.slice(BASE_PREFIX.length) : pathname;
-};
+// Pages in French live under /fr (for example /nocturne/fr/gallery); English has no prefix.
+const FRENCH = /^\/fr(?=\/|$)/;
+const afterBase = () => { const pathname = window.location.pathname; return onBase(pathname) ? pathname.slice(BASE_PREFIX.length) : pathname; };
+export const currentLang = () => (FRENCH.test(afterBase()) ? 'fr' : 'en');
+export const routePathname = () => afterBase().replace(FRENCH, '');
+const pagePrefix = (lang = currentLang()) => `${onBase(window.location.pathname) ? BASE_PREFIX : ''}${lang === 'fr' ? '/fr' : ''}`;
+// A link to a page of this site, in the language of the current page.
 export function studioPath(path = '/') {
-  const prefix = onBase(window.location.pathname) ? BASE_PREFIX : '';
-  return `${prefix}${path.startsWith('/') ? path : `/${path}`}`;
+  return `${pagePrefix()}${path.startsWith('/') ? path : `/${path}`}`;
+}
+// The same page in another language (keeps the query and the #painting).
+export function langPath(lang) {
+  const { search, hash } = window.location;
+  return `${pagePrefix(lang)}${routePathname() || '/'}${search}${hash}`;
 }
 
 export function currentRoute() {

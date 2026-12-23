@@ -7,14 +7,15 @@ import { BackgroundControls, BackgroundLoop } from '../components/BackgroundLoop
 import { ActiveProgress, CompletedProgress } from '../components/Progress';
 import { estimateSeconds } from '../progressMath';
 import { useToast } from '../components/Toasts';
+import { sourceLabel, styleLabel, t } from '../i18n';
 
 const FORM_KEY = 'nocturne.form.v1';
 const DISMISSED_KEY = 'nocturne.dismissed-jobs';
 
 // Offline visitors write to the owner from their own mail app.
-const ACCESS_MAILTO = `mailto:mehdihrairi6@gmail.com?subject=${encodeURIComponent('Nocturne: access request')}&body=${encodeURIComponent('Hi Mehdi,\n\nI would like access to the Nocturne studio.\n\nWho I am:\nWhat I would like to paint:\n')}`;
+const ACCESS_MAILTO = `mailto:mehdihrairi6@gmail.com?subject=${encodeURIComponent(t('studio.mailSubject'))}&body=${encodeURIComponent(t('studio.mailBody'))}`;
 
-const aspectLabels = { auto: 'Auto', landscape: 'Landscape', portrait: 'Portrait', square: 'Square' };
+const aspectLabels = { auto: t('studio.auto'), landscape: t('studio.landscape'), portrait: t('studio.portrait'), square: t('studio.square') };
 
 // A style's picture, made from a painting generated in that style (a coloured block when it has none).
 function StyleThumb({ style }) {
@@ -109,7 +110,7 @@ export function StudioPage({ state, onRefresh }) {
     if (box) setLaunch({ top: box.top, left: box.left, right: box.right, bottom: box.bottom, at: Date.now() });
     try {
       await send('/api/run', { ...form, concepts: clampConcepts(form.concepts, maxConcepts), oil_painting: oil, subject: form.subject.trim() });
-      setShowNewForm(false); toast('Painting started.'); await onRefresh();
+      setShowNewForm(false); toast(t('studio.started')); await onRefresh();
     } catch (err) { setError(err.message); setLaunch(null); }
     finally { setBusy(false); }
   }
@@ -121,7 +122,7 @@ export function StudioPage({ state, onRefresh }) {
     const card = document.querySelector('.progress-cine')?.getBoundingClientRect();
     stopBox.current = card ? { top: card.top, left: card.left, right: card.right, bottom: card.bottom, at: Date.now() } : null;
     setStopping(true);
-    try { await send('/api/stop'); toast('Stopping the painting…'); await onRefresh(); }
+    try { await send('/api/stop'); toast(t('studio.stopping')); await onRefresh(); }
     catch (err) { setError(err.message); setStopping(false); stopBox.current = null; }
   }
   // Safety net: never leave the card stuck on "Stopping" if the job carries on.
@@ -160,73 +161,73 @@ export function StudioPage({ state, onRefresh }) {
         <BackgroundLoop className="blue-hour-image" />
         <BackgroundControls />
         <div className="blue-hour-copy">
-          <p className="eyebrow">A canvas in the quiet hours</p>
-          <h1>Follow the<br />blue hour.</h1>
-          <p>Gather a few traces of inspiration.<br />Let the scene find its own direction.</p>
-          <div className="journey-steps" aria-label="Painting process">
-            <span><i>01</i> Imagine</span><b /><span><i>02</i> Gather</span><b /><span><i>03</i> Paint</span>
+          <p className="eyebrow">{t('studio.eyebrow')}</p>
+          <h1>{t('studio.title1')}<br />{t('studio.title2')}</h1>
+          <p>{t('studio.lead1')}<br />{t('studio.lead2')}</p>
+          <div className="journey-steps" aria-label={t('studio.processAria')}>
+            <span><i>01</i> {t('studio.step1')}</span><b /><span><i>02</i> {t('studio.step2')}</span><b /><span><i>03</i> {t('studio.step3')}</span>
           </div>
         </div>
         {active ? <ActiveProgress job={active} timing={state?.timing} onStop={stop} error={error} launch={launch} onLaunched={() => setLaunch(null)} stopping={stopping} /> : showProgressForm ? <CompletedProgress run={completedRun} concept={completedConcept} onCreate={() => dismiss(completedRun.run_id)} onView={() => dismiss(completedRun.run_id)} /> : <form className={`blue-brief command-bar ${busy ? 'launching' : ''}`} ref={formRef} onSubmit={start}>
           <div className="cb-write">
-            <div className="vision-field-heading"><label htmlFor="vision-input">Describe your scene</label><small id="vision-hint" className="field-help">Enter to begin · Shift+Enter for a new line</small><button type="button" className="inspire-button" onClick={inspire} disabled={busy}><span aria-hidden="true">✦</span> Inspire me</button></div>
-            <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder="An old stone bridge, lost in moonlit mist…" aria-describedby="vision-hint" rows="2" />
+            <div className="vision-field-heading"><label htmlFor="vision-input">{t('studio.describe')}</label><small id="vision-hint" className="field-help">{t('studio.hint')}</small><button type="button" className="inspire-button" onClick={inspire} disabled={busy}><span aria-hidden="true">✦</span> {t('studio.inspire')}</button></div>
+            <textarea id="vision-input" maxLength="500" value={form.subject} onChange={event => update('subject', event.target.value)} onKeyDown={onSubjectKey} placeholder={t('studio.placeholder')} aria-describedby="vision-hint" rows="2" />
           </div>
           <div className="cb-bar">
-            <button type="button" className="looks-pill" aria-label={`Style and canvas: ${form.style || 'none chosen'}, ${form.aspect || 'auto'} composition, ${conceptCount === 1 ? '1 painting' : `${conceptCount} paintings`}${oil ? ', painted in oils' : ''}`} aria-expanded={styleOpen} aria-controls="looks-panel" onClick={() => setStyleOpen(open => !open)}>
+            <button type="button" className="looks-pill" aria-label={t('studio.looksAria', { style: form.style ? styleLabel(form.style) : t('studio.noneChosen'), aspect: (aspectLabels[form.aspect] || aspectLabels.auto).toLowerCase(), count: t('studio.paintingCount', { n: conceptCount }), oil: oil ? t('studio.oilAria') : '' })} aria-expanded={styleOpen} aria-controls="looks-panel" onClick={() => setStyleOpen(open => !open)}>
               <StyleThumb style={form.style} />
-              <span className="looks-summary"><span className="looks-name"><b>{form.style || 'Choose a style'}</b><span className="looks-sep" aria-hidden="true" /><span className="looks-comp"><span className={`aspect-frame aspect-${form.aspect || 'auto'}`} aria-hidden="true"><i /></span><span>{aspectLabels[form.aspect] || 'Auto'}</span></span><span className="looks-sep" aria-hidden="true" /><span className="looks-count">{conceptCount === 1 ? '1 painting' : `${conceptCount} paintings`}</span></span>{oil && <small>Painted in oils</small>}</span>
-              <span className="style-change"><span className="sc-label">Style<span className="sc-more"> and canvas</span></span><span className="sc-round" aria-hidden="true"><i>▾</i></span></span>
+              <span className="looks-summary"><span className="looks-name"><b>{form.style ? styleLabel(form.style) : t('studio.chooseStyle')}</b><span className="looks-sep" aria-hidden="true" /><span className="looks-comp"><span className={`aspect-frame aspect-${form.aspect || 'auto'}`} aria-hidden="true"><i /></span><span>{aspectLabels[form.aspect] || aspectLabels.auto}</span></span><span className="looks-sep" aria-hidden="true" /><span className="looks-count">{t('studio.paintingCount', { n: conceptCount })}</span></span>{oil && <small>{t('studio.oilNote')}</small>}</span>
+              <span className="style-change"><span className="sc-label">{t('studio.styleBtn')}<span className="sc-more">{t('studio.andCanvas')}</span></span><span className="sc-round" aria-hidden="true"><i>▾</i></span></span>
             </button>
-            <span className="cb-est" role="status" title={`${Number(form.concepts) > 1 ? `${form.concepts} paintings` : '1 painting'}, ${oil ? 'with oil painting' : 'no oil'}${estimate.measured ? ', from your recent runs' : ' (rough guess until you finish a run)'}`}><span aria-hidden="true">◷</span> About <b>{formatDuration(estimate.seconds)}</b></span>
-            {locked ? <button type="button" className="button primary" onClick={unlock}>Unlock the studio <span>↗</span></button> : offline ? <a className="button primary request-access" href={ACCESS_MAILTO}><i aria-hidden="true" />Request access <span>↗</span></a> : <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? 'Resolve the items below first' : !form.subject.trim() ? 'Describe your scene first' : undefined}>{busy ? 'Preparing…' : 'Begin with a spark'} <span>↗</span></button>}
+            <span className="cb-est" role="status" title={t('studio.estTitle', { count: t('studio.paintingCount', { n: conceptCount }), oil: oil ? t('studio.estOil') : t('studio.estNoOil'), basis: estimate.measured ? t('studio.estMeasured') : t('studio.estGuess') })}><span aria-hidden="true">◷</span> {t('studio.aboutTime')} <b>{formatDuration(estimate.seconds)}</b></span>
+            {locked ? <button type="button" className="button primary" onClick={unlock}>{t('studio.unlock')} <span>↗</span></button> : offline ? <a className="button primary request-access" href={ACCESS_MAILTO}><i aria-hidden="true" />{t('studio.requestAccess')} <span>↗</span></a> : <button className="button primary" disabled={busy || blocked || !form.subject.trim()} title={blocked ? t('studio.resolveFirst') : !form.subject.trim() ? t('studio.describeFirst') : undefined}>{busy ? t('studio.preparing') : t('studio.begin')} <span>↗</span></button>}
           </div>
           <div id="looks-panel" className={`looks-panel ${styleOpen ? 'open' : ''}`} inert={!styleOpen}>
             <div className="looks-inner" onKeyDown={event => { if (event.key === 'Escape') setStyleOpen(false); }}>
               <fieldset className="style-picker">
-                <legend>Painting style</legend>
-                <div className="style-chips" role="radiogroup" aria-label="Painting style">
-                  {(state?.styles || []).map((style, index) => <button key={style} style={{ '--i': index }} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => update('style', style)} title={style}>
+                <legend>{t('studio.paintingStyle')}</legend>
+                <div className="style-chips" role="radiogroup" aria-label={t('studio.paintingStyle')}>
+                  {(state?.styles || []).map((style, index) => <button key={style} style={{ '--i': index }} type="button" role="radio" aria-checked={form.style === style} className={`style-chip ${form.style === style ? 'selected' : ''}`} onClick={() => update('style', style)} title={styleLabel(style)}>
                     <StyleThumb style={style} />
-                    <span className="style-name">{style}</span>
+                    <span className="style-name">{styleLabel(style)}</span>
                   </button>)}
                 </div>
               </fieldset>
               <div className="looks-two">
                 <fieldset className="aspect-picker">
-                  <legend>Composition</legend>
+                  <legend>{t('studio.composition')}</legend>
                   <div className="aspect-choices">
-                    {[['auto', 'Auto'], ['landscape', 'Landscape'], ['portrait', 'Portrait'], ['square', 'Square']].map(([value, label]) => <button key={value} type="button" className={`aspect-choice ${form.aspect === value ? 'selected' : ''}`} aria-pressed={form.aspect === value} onClick={() => update('aspect', value)}>
+                    {Object.entries(aspectLabels).map(([value, label]) => <button key={value} type="button" className={`aspect-choice ${form.aspect === value ? 'selected' : ''}`} aria-pressed={form.aspect === value} onClick={() => update('aspect', value)}>
                       <span className={`aspect-frame aspect-${value}`} aria-hidden="true"><i /></span><span>{label}</span>
                     </button>)}
                   </div>
                 </fieldset>
                 <div className="count-box">
-                  <span className="looks-top-label" id="paintings-label">Paintings</span>
+                  <span className="looks-top-label" id="paintings-label">{t('studio.paintings')}</span>
                   <div className="count-step" role="group" aria-labelledby="paintings-label">
-                    <button type="button" aria-label="One fewer painting" disabled={conceptCount <= 1} onClick={() => update('concepts', clampConcepts(conceptCount - 1, maxConcepts))}>−</button>
+                    <button type="button" aria-label={t('studio.fewer')} disabled={conceptCount <= 1} onClick={() => update('concepts', clampConcepts(conceptCount - 1, maxConcepts))}>−</button>
                     <output aria-live="polite">{conceptCount}</output>
-                    <button type="button" aria-label="One more painting" disabled={conceptCount >= maxConcepts} onClick={() => update('concepts', clampConcepts(conceptCount + 1, maxConcepts))}>+</button>
+                    <button type="button" aria-label={t('studio.more')} disabled={conceptCount >= maxConcepts} onClick={() => update('concepts', clampConcepts(conceptCount + 1, maxConcepts))}>+</button>
                   </div>
                 </div>
               </div>
               <button type="button" className={`oil-card ${oil ? 'on' : ''}`} role="switch" aria-checked={oil} onClick={() => update('oil_painting', !oil)}>
                 <span className="oil-sw" aria-hidden="true" />
-                <span className="oil-text"><b>Paint in oils</b><small>Slower, much richer (Hydrogen Brush).</small></span>
-                <span className="oil-eta" title="Extra time oil painting adds to this run">+{formatDuration(oilExtra)}</span>
+                <span className="oil-text"><b>{t('studio.oil')}</b><small>{t('studio.oilSub')}</small></span>
+                <span className="oil-eta" title={t('studio.oilEta')}>+{formatDuration(oilExtra)}</span>
               </button>
-              <button type="button" className="looks-done" onClick={() => setStyleOpen(false)}>Done</button>
-              <details className="more-options blue-options"><summary>Canvas and inspiration settings <span>＋</span></summary>
+              <button type="button" className="looks-done" onClick={() => setStyleOpen(false)}>{t('studio.done')}</button>
+              <details className="more-options blue-options"><summary>{t('studio.moreOptions')} <span>＋</span></summary>
             <div className="form-grid hero-form-grid">
-              <Field label="Final max edge (px)"><input type="number" min="256" step="32" value={form.resolution} onChange={event => update('resolution', event.target.value)} /><small className="field-help">Generated references upscale to this size.</small></Field>
+              <Field label={t('studio.maxEdge')}><input type="number" min="256" step="32" value={form.resolution} onChange={event => update('resolution', event.target.value)} /><small className="field-help">{t('studio.maxEdgeHelp')}</small></Field>
             </div>
-            {defaults?.inspiration !== false && <fieldset className="source-select"><legend>Inspiration sources</legend><div className="source-list">{(state?.sources || []).map(source => <label key={source.id} className={form.sources.includes(source.id) ? 'source active' : 'source'}><input type="checkbox" checked={form.sources.includes(source.id)} onChange={() => toggleSource(source.id)} />{sourceNames[source.id] || source.label}</label>)}</div></fieldset>}
+            {defaults?.inspiration !== false && <fieldset className="source-select"><legend>{t('studio.sources')}</legend><div className="source-list">{(state?.sources || []).map(source => <label key={source.id} className={form.sources.includes(source.id) ? 'source active' : 'source'}><input type="checkbox" checked={form.sources.includes(source.id)} onChange={() => toggleSource(source.id)} />{sourceLabel(source.id, sourceNames[source.id] || source.label)}</label>)}</div></fieldset>}
           </details>
             </div>
           </div>
           {blocked && <div className="preflight-warning" role="status">
-            <b>{preflight?.llm_recovering && !preflightIssues.length ? 'Reloading the local model…' : 'Not ready to paint yet'}</b>
-            {preflight?.llm_recovering && <p>The local LLM is being reloaded after the last stopped run.</p>}
+            <b>{preflight?.llm_recovering && !preflightIssues.length ? t('studio.reloading') : t('studio.notReady')}</b>
+            {preflight?.llm_recovering && <p>{t('studio.recovering')}</p>}
             <ul>{preflightIssues.map(issue => <li key={`${issue.component}-${issue.message}`}><strong>{issue.component}:</strong> {issue.message} {issue.fix}</li>)}</ul>
           </div>}
           {error && <p className="error-message" role="alert">{error}</p>}

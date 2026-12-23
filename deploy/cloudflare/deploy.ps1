@@ -8,10 +8,10 @@ function Stop-IfFailed($step) { if ($LASTEXITCODE -ne 0) { Write-Host "Failed: $
 
 Write-Host "1/3 Building the website for /nocturne..."
 Push-Location (Join-Path $root "frontend")
-$env:VITE_BASE = "/nocturne/"; $env:VITE_API_BASE = "/nocturne"
+$env:VITE_BASE = "/nocturne/"; $env:VITE_API_BASE = "/nocturne"; $env:VITE_SITE_URL = "https://www.mehdihrairi.com"
 npx vite build --outDir $site --emptyOutDir
 $code = $LASTEXITCODE
-Remove-Item Env:VITE_BASE, Env:VITE_API_BASE
+Remove-Item Env:VITE_BASE, Env:VITE_API_BASE, Env:VITE_SITE_URL
 Pop-Location
 $LASTEXITCODE = $code; Stop-IfFailed "website build"
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatDuration, progressSteps, studioPath, paintingLabel } from '../api';
+import { formatDuration, progressSteps, studioPath } from '../api';
+import { paintingLabel, t } from '../i18n';
 import { estimateSeconds, progressStage } from '../progressMath';
 
 function useNow(active) {
@@ -15,12 +16,13 @@ function useNow(active) {
 export function ProgressSteps({ stage, oil = false, complete = false }) {
   const steps = progressSteps(oil);
   const current = complete ? steps.length : Math.max(0, Math.min(stage, steps.length - 1));
-  return <ol className="ps-steps" aria-label="Painting progress">
-    {steps.map(({ label }, index) => {
+  return <ol className="ps-steps" aria-label={t('progress.label')}>
+    {steps.map(({ id }, index) => {
+      const label = t(`progress.step.${id}`);
       const done = complete || index < current;
       const now = !complete && index === current;
       return <li key={label} className={`${done ? 'done' : ''} ${now ? 'current' : ''}`} aria-current={now ? 'step' : undefined}>
-        <span className="ps-mark">{done ? '✓' : now ? '•' : ''}</span><span className="ps-label">{label}</span><span className="ps-note">{done ? 'Done' : now ? 'Now' : ''}</span>
+        <span className="ps-mark">{done ? '✓' : now ? '•' : ''}</span><span className="ps-label">{label}</span><span className="ps-note">{done ? t('progress.done') : now ? t('progress.now') : ''}</span>
       </li>;
     })}
   </ol>;
@@ -153,23 +155,24 @@ function StageRail({ stage, steps }) {
       <div className="cine-fill" style={{ width: `${percent}%` }} />
       {moving && <><div className="cine-tail" style={{ left: `${Math.max(0, percent - 9)}%`, width: `${Math.min(9, percent)}%` }} /><div className="cine-comet" style={{ left: `${percent}%` }} /></>}
     </div>
-    <ol className="cine-nodes" aria-label="Painting progress">
-      {steps.map(({ label, icon }, index) => {
+    <ol className="cine-nodes" aria-label={t('progress.label')}>
+      {steps.map(({ id, icon }, index) => {
+        const label = t(`progress.step.${id}`);
         const reached = index === 0 || pos >= index - 0.02;
         const done = index < stage && reached;
         const now = index === current && reached;
         return <li key={label} className={`cine-node ${done ? 'done' : ''} ${now ? 'cur' : ''}`} style={{ left: `${index * gap}%`, width: `${gap}%` }} aria-current={now ? 'step' : undefined}>
           <span className={`cine-icon ${popped === index && now ? 'pop' : ''}`} key={popped === index && now ? `pop-${index}` : `s-${index}`}><Icon name={icon} /><span className="cine-check" aria-hidden="true"><Icon name="check" size={12} /></span></span>
           <span className="cine-label">{label}</span>
-          <span className="cine-now">{done ? 'Done' : now ? 'Now' : ''}</span>
+          <span className="cine-now">{done ? t('progress.done') : now ? t('progress.now') : ''}</span>
         </li>;
       })}
     </ol>
   </div>;
 }
 
-const STATUS_TEXT = { preparing: 'waiting', generating: 'generating', ready: 'image ready', painting: 'painting', completed: 'done' };
-const conceptStatus = concept => (concept.status === 'painting' && concept.progress_pct != null ? `painting · ${Math.round(concept.progress_pct)}%` : STATUS_TEXT[concept.status] || concept.status);
+const STATUS_KEYS = { preparing: 'progress.waiting', generating: 'progress.generating', ready: 'progress.imageReady', painting: 'progress.painting', completed: 'progress.statusDone' };
+const conceptStatus = concept => (concept.status === 'painting' && concept.progress_pct != null ? t('progress.paintingPct', { pct: Math.round(concept.progress_pct) }) : STATUS_KEYS[concept.status] ? t(STATUS_KEYS[concept.status]) : concept.status);
 
 // One card per concept, below the progress card: waiting, being painted, or its finished image (revealed with a gold sweep).
 function GeneratedCards({ job, concepts, stage, displayedId, onPick }) {
@@ -180,12 +183,12 @@ function GeneratedCards({ job, concepts, stage, displayedId, onPick }) {
   });
   // Images are painted one after another: the first card still without a picture is the one in progress.
   const activeId = stage >= 2 ? items.find(item => !item.preview_url)?.concept_id : null;
-  return <div className="gen-cards" style={{ '--gen-cols': Math.min(total, 4) }} role="list" aria-label="Generated images">
+  return <div className="gen-cards" style={{ '--gen-cols': Math.min(total, 4) }} role="list" aria-label={t('progress.generated')}>
     {items.map((item, index) => {
       const done = Boolean(item.preview_url);
       const state = done ? 'done' : item.concept_id === activeId ? 'active' : 'wait';
-      const label = done ? conceptStatus(item) : state === 'active' ? 'painting…' : 'waiting';
-      const title = item.title && item.title !== item.concept_id ? item.title : `Painting ${index + 1}`;
+      const label = done ? conceptStatus(item) : state === 'active' ? t('progress.paintingEllipsis') : t('progress.waiting');
+      const title = item.title && item.title !== item.concept_id ? item.title : t('painting.n', { n: index + 1 });
       const body = <>
         <span className="gen-im">
           {done && <><img src={item.preview_url} alt="" /><i className="gen-sweep" /></>}
@@ -194,7 +197,7 @@ function GeneratedCards({ job, concepts, stage, displayedId, onPick }) {
         <span className="gen-meta"><span>{title}</span><em>{label}</em></span>
       </>;
       return done
-        ? <button key={item.concept_id} type="button" role="listitem" className={`gen-card ${state} ${item.concept_id === displayedId ? 'on' : ''}`} onClick={() => onPick(item.concept_id)} aria-label={`${title}, ${label}. Show it in the background`}>{body}</button>
+        ? <button key={item.concept_id} type="button" role="listitem" className={`gen-card ${state} ${item.concept_id === displayedId ? 'on' : ''}`} onClick={() => onPick(item.concept_id)} aria-label={`${title}, ${label}. ${t('progress.showBg')}`}>{body}</button>
         : <div key={item.concept_id} role="listitem" className={`gen-card ${state}`}>{body}</div>;
     })}
   </div>;
@@ -244,7 +247,7 @@ export function ActiveProgress({ job, timing, onStop, error, launch, onLaunched,
   const displayedConcept = concepts.find(concept => concept.concept_id === picked) || newest || concepts[0];
   const readyCount = concepts.filter(concept => concept.preview_url).length;
   const previewUrl = displayedConcept?.preview_url;
-  const stateText = displayedConcept?.phase_text || measured?.detail || steps[currentStage].saying;
+  const stateText = displayedConcept?.phase_text || measured?.detail || t(`progress.say.${steps[currentStage].id}`);
   const paintPct = displayedConcept?.progress_pct != null ? Math.round(displayedConcept.progress_pct) : null;
 
   const started = Date.parse(job.started_at || '') || now;
@@ -265,26 +268,26 @@ export function ActiveProgress({ job, timing, onStop, error, launch, onLaunched,
     overall = Math.round(Math.min(97, 100 * (estimate.measured ? (stageFraction + timeFraction) / 2 : Math.max(stageFraction, timeFraction * 0.8))));
     remaining = estimate.seconds - elapsed;
   }
-  const eta = remaining > 20 ? `about ${formatDuration(remaining)} left` : 'finishing up';
+  const eta = remaining > 20 ? t('progress.left', { time: formatDuration(remaining) }) : t('progress.finishing');
 
   return <div className="progress-stack" ref={stackRef}>
   <section className={`blue-brief progress-brief progress-split progress-cine ${stopping ? 'is-stopping' : ''}`} aria-labelledby="progress-title">
     <RevealBackdrop url={previewUrl} />
     <GoldLight progress={overall / 100} />
     <div className="cine-body">
-      <p className="eyebrow cine-eyebrow">Painting in progress <span className="progress-pulse"><i /> {stopping ? 'Stopping' : 'Live'}</span></p>
-      <h2 id="progress-title">Creating your <em>masterpiece</em></h2>
-      <p className="progress-subtitle">{job.subject || 'A blend of inspiration, analysis and imagination.'}{job.concept_count > 1 ? ` · ${job.concept_count} paintings${readyCount ? ` · ${readyCount} ready` : ''}` : ''}</p>
+      <p className="eyebrow cine-eyebrow">{t('progress.inProgress')} <span className="progress-pulse"><i /> {stopping ? t('progress.stopping') : t('progress.live')}</span></p>
+      <h2 id="progress-title">{t('progress.creating1')} <em>{t('progress.creating2')}</em></h2>
+      <p className="progress-subtitle">{job.subject || t('progress.defaultSub')}{job.concept_count > 1 ? ` · ${t('studio.paintingCount', { n: job.concept_count })}${readyCount ? ` · ${t('progress.ready', { n: readyCount })}` : ''}` : ''}</p>
       <StageRail stage={currentStage} steps={steps} />
       <div className="cine-strip">
-        {previewUrl && <img className="cine-thumb" src={previewUrl} alt={displayedConcept?.title || 'Painting preview'} />}
+        {previewUrl && <img className="cine-thumb" src={previewUrl} alt={displayedConcept?.title || t('progress.preview')} />}
         <div className="cine-strip-text">
           <span className="cine-state" role="status" aria-live="polite">{stateText}</span>
-          <span className="cine-meta">{formatDuration(elapsed)} elapsed · {eta}{measured || estimate.measured ? '' : ' (rough)'}{paintPct != null ? ` · brush ${paintPct}%` : ''}</span>
+          <span className="cine-meta">{t('progress.elapsed', { time: formatDuration(elapsed) })} · {eta}{measured || estimate.measured ? '' : t('progress.rough')}{paintPct != null ? t('progress.brush', { pct: paintPct }) : ''}</span>
         </div>
-        <b className="cine-percent" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={overall} aria-label="Overall progress">{overall}%</b>
+        <b className="cine-percent" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={overall} aria-label={t('progress.overall')}>{overall}%</b>
       </div>
-      <div className="cine-actions"><button className="button danger" onClick={onStop} disabled={stopping}>{stopping ? 'Stopping…' : 'Stop painting'}</button></div>
+      <div className="cine-actions"><button className="button danger" onClick={onStop} disabled={stopping}>{stopping ? t('progress.stoppingBtn') : t('progress.stop')}</button></div>
       {error && <p className="error-message" role="alert">{error}</p>}
     </div>
   </section>
@@ -297,18 +300,18 @@ export function CompletedProgress({ run, concept, onCreate, onView }) {
   const detailsHref = studioPath(`/run/${encodeURIComponent(run.run_id)}#${encodeURIComponent(concept.concept_id)}`);
   return <section className="blue-brief progress-brief progress-split completed-brief" aria-live="polite">
     <div className="ps-canvas">
-      <div className="ps-frame has-image"><img className="progress-reveal" src={concept.final_url} alt={concept.title || run.subject || 'Generated painting'} /></div>
-      <div className="ps-meta"><span>{concept.title || run.subject || 'Completed painting'}</span><span>{paintingLabel(concept.concept_id)}</span></div>
+      <div className="ps-frame has-image"><img className="progress-reveal" src={concept.final_url} alt={concept.title || run.subject || t('progress.generatedPainting')} /></div>
+      <div className="ps-meta"><span>{concept.title || run.subject || t('progress.completedPainting')}</span><span>{paintingLabel(concept.concept_id)}</span></div>
     </div>
     <div className="ps-side">
-      <div className="ps-top"><span className="eyebrow">Painting complete</span><span className="progress-finished">✓ Ready</span></div>
-      <h2>Your painting is <em>ready</em></h2>
-      <p className="progress-subtitle">The finished canvas is waiting in your gallery.</p>
+      <div className="ps-top"><span className="eyebrow">{t('progress.completeEyebrow')}</span><span className="progress-finished">{t('progress.finished')}</span></div>
+      <h2>{t('progress.readyTitle1')} <em>{t('progress.readyTitle2')}</em></h2>
+      <p className="progress-subtitle">{t('progress.readySub')}</p>
       <ProgressSteps stage={0} oil={Boolean(run.oil_painting)} complete />
-      {others.length > 0 && <div className="ps-more" aria-label="More paintings from this run">
+      {others.length > 0 && <div className="ps-more" aria-label={t('progress.morePaintings')}>
         {others.map(item => <a key={item.concept_id} href={studioPath(`/run/${encodeURIComponent(run.run_id)}#${encodeURIComponent(item.concept_id)}`)} onClick={onView} title={item.title || item.concept_id}><img src={item.final_url} alt={item.title || item.concept_id} loading="lazy" /></a>)}
       </div>}
-      <div className="ps-actions"><a className="button primary" href={detailsHref} onClick={onView}>View generated paintings <span>↗</span></a><button type="button" className="progress-new-button" onClick={onCreate}>Start another painting</button></div>
+      <div className="ps-actions"><a className="button primary" href={detailsHref} onClick={onView}>{t('progress.viewPaintings')} <span>↗</span></a><button type="button" className="progress-new-button" onClick={onCreate}>{t('progress.another')}</button></div>
     </div>
   </section>;
 }

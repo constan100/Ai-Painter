@@ -38,6 +38,7 @@ jobs:
         env:
           VITE_BASE: /nocturne/
           VITE_API_BASE: /nocturne
+          VITE_SITE_URL: https://www.mehdihrairi.com   # absolute canonical and hreflang links, and the sitemap
 
       - name: Add the example paintings
         run: |

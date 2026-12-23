@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
+import { styleLabel, t } from '../i18n';
 
 export const DATE_RANGES = [
-  { id: 'any', label: 'Any time', days: 0 },
-  { id: 'today', label: 'Today', days: 1 },
-  { id: '7', label: '7 days', days: 7 },
-  { id: '30', label: '30 days', days: 30 },
+  { id: 'any', label: t('date.any'), days: 0 },
+  { id: 'today', label: t('date.today'), days: 1 },
+  { id: '7', label: t('date.7'), days: 7 },
+  { id: '30', label: t('date.30'), days: 30 },
 ];
 export const ORIENTATIONS = ['landscape', 'portrait', 'square'];
 
@@ -67,40 +68,40 @@ export function FilterDrawer({ open, onClose, filters, onChange, styles, bounds,
 
   return <div className={`filter-drawer-root ${open ? 'open' : ''}`} aria-hidden={!open}>
     <div className="filter-dim" onClick={onClose} />
-    <aside className="filter-drawer" ref={panel} role="dialog" aria-modal="true" aria-label="Advanced filters" tabIndex={-1}>
-      <header><h2>Advanced filters</h2><button type="button" className="filter-close" onClick={onClose} aria-label="Close filters">✕</button></header>
+    <aside className="filter-drawer" ref={panel} role="dialog" aria-modal="true" aria-label={t('filters.title')} tabIndex={-1}>
+      <header><h2>{t('filters.title')}</h2><button type="button" className="filter-close" onClick={onClose} aria-label={t('filters.close')}>✕</button></header>
       <div className="filter-body">
         <section>
-          <h3>Style {filters.styles.length > 0 && <span>{filters.styles.length} selected</span>}</h3>
+          <h3>{t('filters.style')} {filters.styles.length > 0 && <span>{t('filters.selected', { n: filters.styles.length })}</span>}</h3>
           <div className="filter-pills">
-            {styles.map(([name, count]) => <button key={name} type="button" className={filters.styles.includes(name) ? 'on' : ''} aria-pressed={filters.styles.includes(name)} onClick={() => set({ styles: toggle(filters.styles, name) })}>{titleCase(name)} <small>{count}</small></button>)}
+            {styles.map(([name, count]) => <button key={name} type="button" className={filters.styles.includes(name) ? 'on' : ''} aria-pressed={filters.styles.includes(name)} onClick={() => set({ styles: toggle(filters.styles, name) })}>{titleCase(styleLabel(name))} <small>{count}</small></button>)}
           </div>
         </section>
         <section>
-          <h3>Orientation</h3>
+          <h3>{t('filters.orientation')}</h3>
           <div className="filter-pills">
-            {ORIENTATIONS.map(name => <button key={name} type="button" className={filters.orientations.includes(name) ? 'on' : ''} aria-pressed={filters.orientations.includes(name)} onClick={() => set({ orientations: toggle(filters.orientations, name) })}>{titleCase(name)}</button>)}
+            {ORIENTATIONS.map(name => <button key={name} type="button" className={filters.orientations.includes(name) ? 'on' : ''} aria-pressed={filters.orientations.includes(name)} onClick={() => set({ orientations: toggle(filters.orientations, name) })}>{t(`orientation.${name}`)}</button>)}
           </div>
         </section>
         <section>
-          <h3>Date <span>{DATE_RANGES.find(range => range.id === filters.dateRange)?.label}</span></h3>
+          <h3>{t('filters.date')} <span>{DATE_RANGES.find(range => range.id === filters.dateRange)?.label}</span></h3>
           <div className="filter-pills">
             {DATE_RANGES.map(range => <button key={range.id} type="button" className={filters.dateRange === range.id ? 'on' : ''} aria-pressed={filters.dateRange === range.id} onClick={() => set({ dateRange: range.id })}>{range.label}</button>)}
           </div>
         </section>
         {bounds.max > bounds.min && <section>
-          <h3>Resolution <span>{minSide > bounds.min ? `${minSide}+ px` : 'Any size'}</span></h3>
-          <input className="filter-range" type="range" min={bounds.min} max={bounds.max} step={64} value={minSide} onChange={event => { const value = Number(event.target.value); set({ minSide: value <= bounds.min ? null : value }); }} aria-label="Minimum size of the longest side, in pixels" />
-          <div className="filter-range-scale"><span>{bounds.min}</span><span>longest side</span><span>{bounds.max}</span></div>
+          <h3>{t('filters.resolution')} <span>{minSide > bounds.min ? `${minSide}+ px` : t('filters.anySize')}</span></h3>
+          <input className="filter-range" type="range" min={bounds.min} max={bounds.max} step={64} value={minSide} onChange={event => { const value = Number(event.target.value); set({ minSide: value <= bounds.min ? null : value }); }} aria-label={t('filters.minSide')} />
+          <div className="filter-range-scale"><span>{bounds.min}</span><span>{t('filters.longest')}</span><span>{bounds.max}</span></div>
         </section>}
         <section className="filter-switches">
-          <label><span>Favourites only</span><input type="checkbox" checked={filters.favorites} onChange={event => set({ favorites: event.target.checked })} /><i aria-hidden="true" /></label>
-          {hasIncomplete && <label><span>Hide partial and failed runs</span><input type="checkbox" checked={filters.hideIncomplete} onChange={event => set({ hideIncomplete: event.target.checked })} /><i aria-hidden="true" /></label>}
+          <label><span>{t('filters.favOnly')}</span><input type="checkbox" checked={filters.favorites} onChange={event => set({ favorites: event.target.checked })} /><i aria-hidden="true" /></label>
+          {hasIncomplete && <label><span>{t('filters.hideIncomplete')}</span><input type="checkbox" checked={filters.hideIncomplete} onChange={event => set({ hideIncomplete: event.target.checked })} /><i aria-hidden="true" /></label>}
         </section>
       </div>
       <footer>
-        <button type="button" className="filter-reset" disabled={!activeCount} onClick={() => onChange({ ...emptyFilters })}>Reset</button>
-        <button type="button" className="filter-show" onClick={onClose}>Show {resultCount} {resultCount === 1 ? 'painting' : 'paintings'}</button>
+        <button type="button" className="filter-reset" disabled={!activeCount} onClick={() => onChange({ ...emptyFilters })}>{t('filters.reset')}</button>
+        <button type="button" className="filter-show" onClick={onClose}>{t('filters.show', { n: resultCount })}</button>
       </footer>
     </aside>
   </div>;

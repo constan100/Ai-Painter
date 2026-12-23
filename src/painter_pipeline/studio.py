@@ -1425,6 +1425,11 @@ class _StudioHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         manager: StudioManager = self.server.manager  # type: ignore[attr-defined]
         path = urlparse(self.path).path
+        # French pages (/fr, /fr/gallery, /fr/run/...) are the same app; it reads the language from the address.
+        if path == "/fr" or path.startswith("/fr/"):
+            page = path[3:] or "/"
+            if page in {"/", "/gallery"} or page.startswith("/run/"):
+                path = page
         try:
             if path == "/api/session":
                 access = self._access
