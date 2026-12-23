@@ -6,12 +6,15 @@ import './theme-noir.css';
 import './improvements.css';
 import { currentRoute, readStored, request, routePathname, writeStored } from './api';
 import { Header } from './components/Header';
+import { Footer } from './components/Footer';
 import { AccessContext } from './components/Access';
 import { Login } from './components/Login';
 import { ToastProvider } from './components/Toasts';
 import { DetailPage } from './pages/DetailPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { StudioPage } from './pages/StudioPage';
+
+const ACCESS_KEY = 'nocturne.access';
 
 function initialTheme() {
   const stored = readStored('nocturne.theme', null);
@@ -22,8 +25,11 @@ function App() {
   const [state, setState] = useState(null);
   const [page, setPage] = useState(currentRoute);
   const [theme, setTheme] = useState(initialTheme);
-  const [visitor, setVisitor] = useState(false);   // not signed in: may browse the examples, cannot paint
-  const [offline, setOffline] = useState(false);   // the computer that paints is switched off
+  // Moving between pages reloads the app, so the last known access state is remembered to avoid a green-then-red flash.
+  const remembered = readStored(ACCESS_KEY, null);
+  const [visitor, setVisitor] = useState(Boolean(remembered?.visitor));   // not signed in: may browse the examples, cannot paint
+  const [offline, setOffline] = useState(Boolean(remembered?.offline));   // the computer that paints is switched off
+  const [checking, setChecking] = useState(!remembered);                  // nothing known yet: show a neutral badge
   const [unlocking, setUnlocking] = useState(false);
   const routePath = routePathname();
   const runId = page === 'detail' ? decodeURIComponent(routePath.slice('/run/'.length)) : '';
@@ -31,8 +37,8 @@ function App() {
   useEffect(() => {
     let alive = true;
     const poll = async () => {
-      try { const data = await request('/api/state'); if (alive) { setState(data); setOffline(Boolean(data.offline)); setVisitor(Boolean(data.visitor)); } }
-      catch (error) { if (alive) { setState(current => current); if (error.offline) setOffline(true); } }
+      try { const data = await request('/api/state'); if (alive) { setState(data); setOffline(Boolean(data.offline)); setVisitor(Boolean(data.visitor)); setChecking(false); writeStored(ACCESS_KEY, { offline: Boolean(data.offline), visitor: Boolean(data.visitor) }); } }
+      catch (error) { if (alive) { setState(current => current); if (error.offline) { setOffline(true); writeStored(ACCESS_KEY, { offline: true, visitor: false }); } setChecking(false); } }
     };
     // Trying to paint or change something as a visitor asks for the password.
     const onLock = () => setUnlocking(true);
@@ -60,13 +66,14 @@ function App() {
       { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
   };
   useEffect(() => { document.documentElement.dataset.theme = theme; writeStored('nocturne.theme', theme); }, [theme]);
-  const access = { visitor, offline, unlock: () => setUnlocking(true) };
+  const access = { visitor, offline, checking, unlock: () => setUnlocking(true) };
   return <AccessContext.Provider value={access}><div className={`app-shell ${page === 'studio' ? 'is-home' : ''} ${page === 'gallery' ? 'is-gallery' : ''}`}>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <Header page={page === 'detail' ? 'gallery' : page} state={state} theme={theme} onToggleTheme={toggleTheme} />
     <div id="main-content" className="page-transition" key={page} tabIndex={-1}>
       {page === 'gallery' ? <GalleryPage /> : page === 'detail' ? <DetailPage runId={runId} /> : <StudioPage state={state} onRefresh={refresh} />}
     </div>
+    <Footer overlay={page === 'studio'} />
     {unlocking && <Login onDone={() => window.location.reload()} onCancel={() => setUnlocking(false)} />}
   </div></AccessContext.Provider>;
 }
